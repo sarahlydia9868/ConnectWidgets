@@ -1,0 +1,96 @@
+use connect_widgets::{
+    build_month_grid, is_leap_year, parse_iso_parts, AutoSuggestBox, CalendarView, CodeBlock,
+    ConnectThemeProvider, DatePicker, FloatingDateTimePicker, IconName, Kbd, NumberBox,
+    PasswordBox, SuggestionItem, TextArea, TextBox, TimePicker,
+};
+use dioxus::prelude::*;
+
+#[test]
+fn computes_calendar_grid_and_iso_roundtrip() {
+    assert!(is_leap_year(2024));
+    assert!(!is_leap_year(2026));
+
+    let grid = build_month_grid(2026, 12);
+    assert_eq!(grid.len(), 42);
+    assert_eq!(grid.iter().filter(|c| c.in_current_month).count(), 31);
+
+    let parts = parse_iso_parts("2026-12-20T14:35:00Z");
+    assert_eq!(parts.year, 2026);
+    assert_eq!(parts.month, 12);
+    assert_eq!(parts.day, 20);
+    assert_eq!(parts.hour12(), 2);
+    assert_eq!(parts.period(), "PM");
+    assert_eq!(parts.to_iso_string(), "2026-12-20T14:35:00Z");
+}
+
+#[component]
+fn TextAndDateProbe() -> Element {
+    let iso = "2026-12-20T14:30:00Z".to_string();
+    rsx! {
+        ConnectThemeProvider {
+            TextBox {
+                label: Some("Maintainer Email".to_string()),
+                left_icon: Some(IconName::Mail),
+                clearable: true,
+                value: "maintainer@example.dev".to_string(),
+                on_change: move |_| {},
+            }
+            PasswordBox {
+                label: Some("Signing Key".to_string()),
+                value: "secret-token".to_string(),
+                on_change: move |_| {},
+            }
+            AutoSuggestBox {
+                label: Some("Quick Jump".to_string()),
+                value: String::new(),
+                on_change: move |_| {},
+                suggestions: vec![SuggestionItem::new("1", "ResizableWindow")],
+            }
+            NumberBox {
+                label: Some("Worker Replicas".to_string()),
+                value: 4.0,
+                min: 1.0,
+                max: 32.0,
+                on_change: move |_| {},
+            }
+            TextArea {
+                label: Some("Release Notes".to_string()),
+                value: "Glass controls".to_string(),
+                max_length: Some(240),
+                show_count: true,
+                on_change: move |_| {},
+            }
+            Kbd { "Ctrl" }
+            CodeBlock { code: "fn main() {}".to_string() }
+            DatePicker {
+                label: Some("Release Date".to_string()),
+                value_iso: iso.clone(),
+                on_change_iso: move |_| {},
+            }
+            TimePicker {
+                label: Some("Window Start".to_string()),
+                value_iso: iso.clone(),
+                on_change_iso: move |_| {},
+            }
+            FloatingDateTimePicker {
+                value_iso: iso.clone(),
+                on_change_iso: move |_| {},
+            }
+            CalendarView {
+                value_iso: iso,
+                on_change_iso: move |_| {},
+            }
+        }
+    }
+}
+
+#[test]
+fn renders_text_and_datetime_controls() {
+    let mut vdom = VirtualDom::new(TextAndDateProbe);
+    vdom.rebuild_in_place();
+    let html = dioxus_ssr::render(&vdom);
+    assert!(html.contains("Maintainer Email"));
+    assert!(html.contains("14 / 240"));
+    assert!(html.contains("December 2026"));
+    assert!(html.contains("02:30 PM"));
+}
