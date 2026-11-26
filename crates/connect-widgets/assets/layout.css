@@ -1,0 +1,295 @@
+/* Core Responsive Layout, Typography & Spacing System */
+.cw-shell {
+  display: flex;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.cw-sidebar {
+  display: none;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 272px;
+  border-top: 0;
+  border-bottom: 0;
+  border-left: 0;
+  border-radius: 0;
+  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cw-sidebar[data-collapsed="true"] {
+  width: 64px;
+}
+
+.cw-mobile-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+.cw-mobile-sidebar {
+  position: relative;
+  z-index: 10;
+  width: 288px;
+  max-width: 85vw;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-top: 0;
+  border-bottom: 0;
+  border-left: 0;
+  border-radius: 0;
+}
+
+.cw-mobile-menu-btn {
+  display: inline-flex;
+}
+
+@media (min-width: 768px) {
+  .cw-sidebar {
+    display: flex;
+  }
+  .cw-mobile-drawer-backdrop,
+  .cw-mobile-menu-btn {
+    display: none;
+  }
+}
+
+.cw-main-col {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cw-topbar {
+  height: 56px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--cw-border);
+  background: var(--cw-bg-panel);
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+.cw-main-scroll {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 16px 40px;
+}
+
+@media (min-width: 640px) {
+  .cw-topbar {
+    padding: 0 28px;
+  }
+  .cw-main-scroll {
+    padding: 28px 28px 48px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .cw-topbar {
+    padding: 0 40px;
+  }
+  .cw-main-scroll {
+    padding: 30px 40px 56px;
+  }
+}
+
+@media (min-width: 1536px) {
+  .cw-main-scroll {
+    padding: 32px 48px 60px;
+  }
+}
+
+/* Responsive Grids (Mobile Portrait -> Desktop -> Ultrawide) */
+.cw-sample-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  width: 100%;
+}
+
+@media (min-width: 1536px) {
+  .cw-sample-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cw-span-full {
+    grid-column: 1 / -1;
+  }
+}
+
+.cw-category-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .cw-category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .cw-category-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1536px) {
+  .cw-category-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.cw-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  position: relative;
+  z-index: 10;
+}
+
+@media (min-width: 1280px) {
+  .cw-hero-grid {
+    grid-template-columns: 7fr 5fr;
+  }
+}
+
+.cw-grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  width: 100%;
+}
+
+.cw-grid-3 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  width: 100%;
+}
+
+.cw-grid-5 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .cw-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cw-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cw-grid-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* Sample Card Split Layout */
+.cw-sample-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cw-sample-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cw-sample-canvas {
+  padding: 22px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  min-height: 120px;
+  min-width: 0;
+}
+
+.cw-sample-props {
+  padding: 18px 20px;
+  background: var(--cw-bg-subtle);
+  border-top: 1px solid var(--cw-border);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .cw-sample-split[data-has-props="true"] {
+    grid-template-columns: 8fr 4fr;
+  }
+  .cw-sample-split[data-has-props="true"] .cw-sample-props {
+    border-top: 0;
+    border-left: 1px solid var(--cw-border);
+    border-top-right-radius: 24px;
+  }
+}
+
+/* Flex, Stack & Text Utilities */
+.cw-stack-xs { display: flex; flex-direction: column; gap: 6px; }
+.cw-stack-sm { display: flex; flex-direction: column; gap: 10px; }
+.cw-stack-md { display: flex; flex-direction: column; gap: 16px; }
+.cw-stack-lg { display: flex; flex-direction: column; gap: 28px; }
+
+.cw-row { display: flex; align-items: center; gap: 10px; }
+.cw-row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.cw-row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+
+.cw-w-full { width: 100%; }
+.cw-flex-1 { flex: 1 1 0%; min-width: 0; }
+.cw-shrink-0 { flex-shrink: 0; }
+.cw-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cw-mono { font-family: var(--cw-font-mono); font-variant-numeric: tabular-nums; }
+.cw-tabular { font-variant-numeric: tabular-nums; }
+
+.cw-text-fg { color: var(--cw-text-primary); }
+.cw-text-muted { color: var(--cw-text-secondary); }
+.cw-text-subtle { color: var(--cw-text-muted); }
+.cw-text-accent { color: var(--cw-accent-light); }
+.cw-text-xs { font-size: 12px; line-height: 1.45; }
+.cw-text-sm { font-size: 13.5px; line-height: 1.5; }
+.cw-text-base { font-size: 15px; line-height: 1.5; }
+.cw-label-caps {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--cw-text-muted);
+}
+
+.cw-accent-dots {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+}
+
+@media (min-width: 1024px) {
+  .cw-accent-dots {
+    display: flex;
+  }
+}

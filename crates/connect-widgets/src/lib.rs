@@ -1,0 +1,11 @@
+pub mod icons;
+pub mod theme;
+
+pub const CONNECT_WIDGETS_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+pub use icons::{Icon, IconName};
+pub use theme::{
+    compute_accent_palette, embedded_stylesheet, is_light_hex, normalize_hex,
+    normalize_hex_with_fallback, use_connect_theme, AccentPalette, AccentPreset,
+    ConnectThemeContext, ConnectThemeProvider, ThemeMode, ACCENT_PRESETS, DEFAULT_ACCENT_HEX,
+};

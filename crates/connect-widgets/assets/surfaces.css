@@ -1,0 +1,216 @@
+.cw-panel {
+  background: var(--cw-bg-panel);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid var(--cw-border);
+  box-shadow: var(--cw-shadow-elevated);
+  color: var(--cw-text-primary);
+}
+
+.cw-window {
+  background: var(--cw-bg-window);
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  border: 1px solid var(--cw-border-strong);
+  box-shadow: var(--cw-shadow-window);
+  color: var(--cw-text-primary);
+}
+
+.cw-flyout {
+  background: var(--cw-bg-flyout);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border: 1px solid var(--cw-border-strong);
+  box-shadow: var(--cw-shadow-elevated);
+  color: var(--cw-text-primary);
+}
+
+.cw-card {
+  position: relative;
+  background: var(--cw-bg-card);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid var(--cw-border);
+  box-shadow: var(--cw-shadow-card);
+  color: var(--cw-text-primary);
+  transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Automatically elevate card stacking context when an anchored flyout or tooltip is open */
+.cw-card:has([aria-expanded="true"]),
+.cw-card:has(.cw-flyout-open),
+.cw-sample-section:has([aria-expanded="true"]),
+.cw-sample-section:has(.cw-flyout-open) {
+  z-index: 45;
+}
+
+.cw-card-interactive {
+  cursor: pointer;
+}
+
+.cw-card-interactive:hover,
+button.cw-card:hover:not(:disabled) {
+  background: var(--cw-bg-card-hover);
+  border-color: var(--cw-border-strong);
+  transform: translateY(-1px);
+  box-shadow:
+    0 8px 20px -4px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 0 var(--cw-specular);
+}
+
+.cw-card-active {
+  position: relative;
+  background: rgba(var(--cw-accent-rgb), 0.16);
+  border: 1.5px solid rgba(var(--cw-accent-border-rgb), 0.72);
+  box-shadow:
+    0 8px 24px -4px rgba(var(--cw-accent-rgb), 0.28),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2);
+  color: var(--cw-text-primary);
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cw-dock-btn,
+.cw-btn-standard {
+  background: var(--cw-bg-btn);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--cw-border);
+  box-shadow:
+    0 4px 12px -2px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 0 var(--cw-specular);
+  color: var(--cw-text-primary);
+  outline: none;
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cw-dock-btn:hover:not(:disabled),
+.cw-btn-standard:hover:not(:disabled) {
+  background: var(--cw-bg-btn-hover);
+  border-color: var(--cw-border-strong);
+  transform: translateY(-1px);
+  box-shadow:
+    0 6px 16px -2px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 0 var(--cw-specular);
+}
+
+.cw-dock-btn:active:not(:disabled),
+.cw-btn-standard:active:not(:disabled) {
+  transform: translateY(0.5px) scale(0.98);
+}
+
+.cw-dock-btn-active,
+.cw-btn-accent {
+  background: linear-gradient(
+    180deg,
+    rgba(var(--cw-accent-hover-top-rgb), var(--cw-accent-btn-alpha-top)) 0%,
+    rgba(var(--cw-accent-dark-rgb), var(--cw-accent-btn-alpha-bottom)) 100%
+  );
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 4px 14px -2px rgba(var(--cw-accent-rgb), 0.3),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  outline: none;
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cw-dock-btn-active:hover:not(:disabled),
+.cw-btn-accent:hover:not(:disabled) {
+  background: linear-gradient(
+    180deg,
+    rgba(var(--cw-accent-hover-top-rgb), var(--cw-accent-btn-hover-top)) 0%,
+    rgba(var(--cw-accent-hover-bottom-rgb), var(--cw-accent-btn-hover-bottom)) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.32);
+  transform: translateY(-1px);
+}
+
+.cw-btn-accent:active:not(:disabled),
+.cw-dock-btn-active:active:not(:disabled) {
+  transform: translateY(0.5px) scale(0.98);
+}
+
+.cw-btn-subtle {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--cw-text-primary);
+  outline: none;
+  transition: all 0.18s ease;
+}
+
+.cw-btn-subtle:hover:not(:disabled) {
+  background: var(--cw-bg-subtle);
+}
+
+.cw-btn-outline {
+  background: transparent;
+  border: 1px solid var(--cw-border-strong);
+  color: var(--cw-text-primary);
+  outline: none;
+  transition: all 0.18s ease;
+}
+
+.cw-btn-outline:hover:not(:disabled) {
+  border-color: var(--cw-accent-border);
+  background: var(--cw-bg-subtle);
+}
+
+.cw-btn-danger {
+  background: rgba(244, 63, 94, 0.18);
+  border: 1px solid rgba(251, 113, 133, 0.42);
+  color: #fb7185;
+  outline: none;
+  transition: all 0.18s ease;
+}
+
+.cw-btn-danger:hover:not(:disabled) {
+  background: rgba(244, 63, 94, 0.28);
+}
+
+.cw-input-surface {
+  background: var(--cw-bg-input);
+  border: 1px solid var(--cw-border-strong);
+  color: var(--cw-text-primary);
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.cw-input-surface:hover:not(:disabled) {
+  border-color: rgba(var(--cw-accent-border-rgb), 0.45);
+}
+
+.cw-input-surface:focus,
+.cw-input-surface:focus-within,
+.cw-input-surface[data-open="true"] {
+  outline: none;
+  border-color: var(--cw-accent-border);
+  box-shadow: 0 0 0 3px rgba(var(--cw-accent-rgb), 0.18);
+}
+
+.cw-pill-bar {
+  background: var(--cw-bg-btn);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--cw-border);
+  box-shadow:
+    0 4px 14px -2px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 0 var(--cw-specular);
+}
+
+.cw-pill-indicator {
+  background: linear-gradient(
+    180deg,
+    rgba(var(--cw-accent-hover-top-rgb), var(--cw-accent-btn-alpha-top)) 0%,
+    rgba(var(--cw-accent-dark-rgb), var(--cw-accent-btn-alpha-bottom)) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 4px 14px -2px rgba(var(--cw-accent-rgb), 0.28),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}

@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/connect-widgets",
+  "crates/connect-widgets-gallery",
+]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+authors = ["ConnectWidgets Maintainers"]
+
+[workspace.dependencies]
+dioxus = { version = "0.6", default-features = false }
+
+[workspace.lints.rust]
+warnings = "deny"
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+too_many_arguments = "allow"
+type_complexity = "allow"

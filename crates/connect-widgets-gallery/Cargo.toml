@@ -1,0 +1,21 @@
+[package]
+name = "connect-widgets-gallery"
+description = "Interactive cross-platform component gallery for ConnectWidgets"
+publish = false
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[features]
+default = ["desktop"]
+desktop = ["dioxus/desktop", "connect-widgets/desktop"]
+web = ["dioxus/web", "connect-widgets/web"]
+mobile = ["dioxus/mobile", "connect-widgets/mobile"]
+
+[dependencies]
+dioxus = { workspace = true, features = ["macro", "signals", "hooks", "html", "launch"] }
+connect-widgets = { path = "../connect-widgets" }
+
+[lints]
+workspace = true
