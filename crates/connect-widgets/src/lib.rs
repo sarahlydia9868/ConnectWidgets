@@ -1,6 +1,8 @@
 pub mod datetime;
 pub mod icons;
 pub mod input;
+pub mod layout;
+pub mod navigation;
 pub mod text;
 pub mod theme;
 
@@ -9,6 +11,8 @@ pub const CONNECT_WIDGETS_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub use datetime::*;
 pub use icons::{Icon, IconName};
 pub use input::*;
+pub use layout::*;
+pub use navigation::*;
 pub use text::*;
 pub use theme::{
     compute_accent_palette, embedded_stylesheet, is_light_hex, normalize_hex,
