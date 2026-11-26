@@ -1,29 +1,24 @@
-use connect_widgets::{ConnectThemeProvider, Icon, IconName, CONNECT_WIDGETS_VERSION};
-use dioxus::prelude::*;
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod app;
+mod pages;
+mod sample_card;
 
 fn main() {
-    dioxus::launch(App);
-}
+    #[cfg(feature = "desktop")]
+    {
+        use dioxus::desktop::{Config, LogicalSize, WindowBuilder};
+        let window = WindowBuilder::new()
+            .with_title("ConnectWidgets Gallery")
+            .with_inner_size(LogicalSize::new(1380.0, 880.0))
+            .with_min_inner_size(LogicalSize::new(360.0, 520.0));
+        dioxus::LaunchBuilder::desktop()
+            .with_cfg(Config::new().with_window(window))
+            .launch(app::PlaygroundApp);
+    }
 
-#[component]
-fn App() -> Element {
-    rsx! {
-        ConnectThemeProvider {
-            div {
-                class: "cw-ambient-canvas cw-shell",
-                div {
-                    class: "cw-main-scroll",
-                    div {
-                        class: "cw-panel",
-                        style: "padding: 24px; border-radius: 24px;",
-                        div {
-                            class: "cw-row",
-                            Icon { name: IconName::Sparkles, size: 18 }
-                            span { "ConnectWidgets v{CONNECT_WIDGETS_VERSION}" }
-                        }
-                    }
-                }
-            }
-        }
+    #[cfg(not(feature = "desktop"))]
+    {
+        dioxus::launch(app::PlaygroundApp);
     }
 }

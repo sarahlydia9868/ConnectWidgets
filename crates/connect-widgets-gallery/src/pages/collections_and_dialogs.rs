@@ -1,0 +1,250 @@
+use connect_widgets::{
+    BadgeSeverity, Button, ButtonVariant, ColumnAlign, ContentDialog, DataTable, FlyoutMenuItem,
+    IconName, ListItem, ListView, MenuFlyout, Popover, PresenceStatus, SectionHeader, TableCell,
+    TableColumn, TableRow, TagChip, TeachingTip, Tooltip, TreeNode, TreeView,
+};
+use dioxus::prelude::*;
+
+use crate::sample_card::{ControlSampleCard, SampleGrid};
+
+#[component]
+pub fn CollectionsPage() -> Element {
+    let mut selected_rows = use_signal(|| vec!["1".to_string()]);
+    let mut selected_node = use_signal(|| "win".to_string());
+    let mut selected_member = use_signal(|| "m1".to_string());
+    let mut tags = use_signal(|| {
+        vec![
+            "Frosted Glass".to_string(),
+            "Zero-Node CSS".to_string(),
+            "Cross-Platform".to_string(),
+            "Resizable".to_string(),
+        ]
+    });
+
+    rsx! {
+        div {
+            class: "cw-stack-lg cw-w-full",
+            SectionHeader {
+                title: "Collections & Data".to_string(),
+                subtitle: Some("Sortable data tables, nested tree views, selectable list views, and tag chips.".to_string()),
+            }
+
+            SampleGrid {
+                ControlSampleCard {
+                    full_span: true,
+                    title: "DataTable".to_string(),
+                    description: "Click column headers to sort ascending/descending and select individual or all rows.".to_string(),
+                    code: "DataTable {\n    selectable: true,\n    selected_row_ids: selected_rows(),\n    on_selection_change: Some(EventHandler::new(move |ids| selected_rows.set(ids))),\n    columns: cols,\n    rows: rows,\n}".to_string(),
+                    DataTable {
+                        selectable: true,
+                        selected_row_ids: selected_rows(),
+                        on_selection_change: Some(EventHandler::new(move |ids| selected_rows.set(ids))),
+                        columns: vec![
+                            TableColumn::new("name", "Component", true),
+                            TableColumn::new("cat", "Category", true),
+                            TableColumn::new("size", "Footprint", true).with_align(ColumnAlign::Right),
+                            TableColumn::new("status", "Channel", false).with_align(ColumnAlign::Center),
+                        ],
+                        rows: vec![
+                            TableRow {
+                                id: "1".into(),
+                                cells: vec![
+                                    TableCell::plain("ResizableWindow").bold(),
+                                    TableCell::plain("Windows"),
+                                    TableCell::plain("4.4").mono(),
+                                    TableCell::badge("Stable", BadgeSeverity::Success),
+                                ],
+                            },
+                            TableRow {
+                                id: "2".into(),
+                                cells: vec![
+                                    TableCell::plain("NavigationView").bold(),
+                                    TableCell::plain("Navigation"),
+                                    TableCell::plain("4.2").mono(),
+                                    TableCell::badge("Stable", BadgeSeverity::Success),
+                                ],
+                            },
+                            TableRow {
+                                id: "3".into(),
+                                cells: vec![
+                                    TableCell::plain("DataTable").bold(),
+                                    TableCell::plain("Collections"),
+                                    TableCell::plain("3.8").mono(),
+                                    TableCell::badge("Stable", BadgeSeverity::Success),
+                                ],
+                            },
+                            TableRow {
+                                id: "4".into(),
+                                cells: vec![
+                                    TableCell::plain("TeachingTip").bold(),
+                                    TableCell::plain("Flyouts"),
+                                    TableCell::plain("2.4").mono(),
+                                    TableCell::badge("Beta", BadgeSeverity::Caution),
+                                ],
+                            },
+                        ],
+                    }
+                }
+
+                ControlSampleCard {
+                    full_span: true,
+                    title: "TreeView, ListView & TagChip".to_string(),
+                    description: "Hierarchical tree explorer, rich item list, and removable chips.".to_string(),
+                    code: "TreeView { nodes: tree, selected_id: Some(selected_node()), on_select_node: move |id| selected_node.set(id) }\nListView { items: members, selected_id: Some(selected_member()), on_select: move |id| selected_member.set(id) }".to_string(),
+                    div {
+                        class: "cw-grid-2",
+                        TreeView {
+                            default_expanded_ids: vec!["crates".into(), "overlays".into()],
+                            selected_id: Some(selected_node()),
+                            on_select_node: move |id| selected_node.set(id),
+                            nodes: vec![TreeNode::new("crates", "crates/connect-widgets")
+                                .with_icon(IconName::Folder)
+                                .with_children(vec![
+                                    TreeNode::new("overlays", "src/overlays")
+                                        .with_icon(IconName::Folder)
+                                        .with_children(vec![
+                                            TreeNode::new("win", "resizable_window.rs").with_icon(IconName::FileCode),
+                                            TreeNode::new("flt", "floating_window.rs").with_icon(IconName::FileCode),
+                                        ]),
+                                    TreeNode::new("lib", "src/lib.rs").with_icon(IconName::FileCode),
+                                ])],
+                        }
+
+                        div {
+                            class: "cw-stack-md",
+                            ListView {
+                                selected_id: Some(selected_member()),
+                                on_select: move |id| selected_member.set(id),
+                                items: vec![
+                                    ListItem::new("m1", "Sarah Lydia")
+                                        .with_subtitle("Design Systems Lead")
+                                        .with_avatar("Sarah Lydia", PresenceStatus::Online),
+                                    ListItem::new("m2", "Alex Morgan")
+                                        .with_subtitle("Rust Systems Engineer")
+                                        .with_avatar("Alex Morgan", PresenceStatus::Busy),
+                                ],
+                            }
+
+                            div {
+                                class: "cw-row-wrap",
+                                for tag in tags.read().clone() {
+                                    {
+                                        let t_lbl = tag.clone();
+                                        let t_rm = tag.clone();
+                                        rsx! {
+                                            TagChip {
+                                                key: "{t_lbl}",
+                                                label: t_lbl,
+                                                on_remove: Some(EventHandler::new(move |_| {
+                                                    tags.write().retain(|x| x != &t_rm);
+                                                })),
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+pub fn DialogsFlyoutsPage() -> Element {
+    let mut dialog_open = use_signal(|| false);
+    let mut tip_open = use_signal(|| true);
+    let mut menu_result = use_signal(|| "None".to_string());
+
+    rsx! {
+        div {
+            class: "cw-stack-lg cw-w-full",
+            SectionHeader {
+                title: "Dialogs & Flyouts".to_string(),
+                subtitle: Some("Frosted glass modal dialogs, anchored popovers, contextual menus, tooltips, and teaching tips.".to_string()),
+            }
+
+            SampleGrid {
+                ControlSampleCard {
+                    title: "ContentDialog & ModalDialog".to_string(),
+                    description: "Frosted glass modal dialog with primary/secondary actions and scrim click dismissal.".to_string(),
+                    code: "ContentDialog {\n    is_open: dialog_open(),\n    on_close: move |_| dialog_open.set(false),\n    title: \"Publish Crate?\",\n    primary_button_text: Some(\"Publish v0.2.0\".into()),\n    \"All verification suites passed.\"\n}".to_string(),
+                    Button {
+                        variant: ButtonVariant::Accent,
+                        onclick: move |_| dialog_open.set(true),
+                        "Open ContentDialog"
+                    }
+                }
+
+                ControlSampleCard {
+                    title: "Popover, MenuFlyout, Tooltip & TeachingTip".to_string(),
+                    description: "Anchored overlays with smart viewport flip and crisp entrance animations.".to_string(),
+                    code: "Popover { label: \"Open Popover\", PopoverContent {} }\nMenuFlyout { label: \"Context Menu\", items: items, on_select: move |id| {} }\nTooltip { text: \"Shortcut: Ctrl+S\", Button { \"Hover Me\" } }".to_string(),
+                    div {
+                        class: "cw-stack-md cw-w-full",
+                        div {
+                            class: "cw-row-wrap",
+                            Popover {
+                                label: "Open Popover".to_string(),
+                                div {
+                                    class: "cw-stack-xs cw-text-xs",
+                                    div { class: "cw-text-fg", style: "font-weight:700;", "Quick Filter Flyout" }
+                                    p { class: "cw-text-muted", "Anchored frosted glass container with automatic card z-index elevation." }
+                                }
+                            }
+
+                            MenuFlyout {
+                                label: "Context Menu".to_string(),
+                                items: vec![
+                                    FlyoutMenuItem::new("Rename", "Rename").with_icon(IconName::Edit).with_shortcut("F2"),
+                                    FlyoutMenuItem::new("Duplicate", "Duplicate").with_icon(IconName::Copy).with_shortcut("Ctrl+D"),
+                                    FlyoutMenuItem::new("Delete", "Delete").with_icon(IconName::Trash).danger_with_divider(),
+                                ],
+                                on_select: move |id| menu_result.set(id),
+                            }
+
+                            Tooltip {
+                                text: "Instant hover tooltip".to_string(),
+                                Button { variant: ButtonVariant::Outline, "Hover for Tooltip" }
+                            }
+
+                            if !tip_open() {
+                                Button {
+                                    variant: ButtonVariant::Subtle,
+                                    onclick: move |_| tip_open.set(true),
+                                    "Show TeachingTip"
+                                }
+                            }
+
+                            span { class: "cw-mono cw-text-xs cw-text-muted", "Selected: {menu_result}" }
+                        }
+
+                        TeachingTip {
+                            is_open: tip_open(),
+                            on_close: move |_| tip_open.set(false),
+                            icon: Some(IconName::Lightbulb),
+                            title: "Pro Tip: Smart Collision Flip".to_string(),
+                            subtitle: "Anchored dropdowns and menus measure viewport coordinates and flip upward near screen edges.".to_string(),
+                            action_label: Some("Acknowledge".to_string()),
+                            on_action: Some(EventHandler::new(move |_| menu_result.set("Acknowledged Tip".into()))),
+                        }
+                    }
+                }
+            }
+
+            ContentDialog {
+                is_open: dialog_open(),
+                on_close: move |_| dialog_open.set(false),
+                icon: Some(IconName::Rocket),
+                title: "Publish Crate Release?".to_string(),
+                description: Some("This tags v0.2.0 for Desktop, Web, and Mobile targets.".to_string()),
+                primary_button_text: Some("Publish v0.2.0".to_string()),
+                secondary_button_text: Some("Save Draft".to_string()),
+                on_primary_click: Some(EventHandler::new(move |_| dialog_open.set(false))),
+                on_secondary_click: Some(EventHandler::new(move |_| dialog_open.set(false))),
+                "All workspace verification suites passed with zero compiler warnings."
+            }
+        }
+    }
+}

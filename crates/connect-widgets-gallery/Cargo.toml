@@ -17,5 +17,8 @@ mobile = ["dioxus/mobile", "connect-widgets/mobile"]
 dioxus = { workspace = true, features = ["macro", "signals", "hooks", "html", "launch"] }
 connect-widgets = { path = "../connect-widgets" }
 
+[dev-dependencies]
+dioxus-ssr = "0.6"
+
 [lints]
 workspace = true
