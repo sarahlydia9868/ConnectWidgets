@@ -1,4 +1,6 @@
+pub mod collections;
 pub mod datetime;
+pub mod feedback;
 pub mod icons;
 pub mod input;
 pub mod layout;
@@ -8,7 +10,9 @@ pub mod theme;
 
 pub const CONNECT_WIDGETS_VERSION: &str = env!("CARGO_PKG_VERSION");
 
+pub use collections::*;
 pub use datetime::*;
+pub use feedback::*;
 pub use icons::{Icon, IconName};
 pub use input::*;
 pub use layout::*;
