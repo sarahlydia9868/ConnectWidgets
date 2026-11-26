@@ -5,6 +5,7 @@ pub mod icons;
 pub mod input;
 pub mod layout;
 pub mod navigation;
+pub mod overlays;
 pub mod text;
 pub mod theme;
 
@@ -17,6 +18,7 @@ pub use icons::{Icon, IconName};
 pub use input::*;
 pub use layout::*;
 pub use navigation::*;
+pub use overlays::*;
 pub use text::*;
 pub use theme::{
     compute_accent_palette, embedded_stylesheet, is_light_hex, normalize_hex,
