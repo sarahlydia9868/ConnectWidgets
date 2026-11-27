@@ -1,11 +1,13 @@
 use connect_widgets::{
-    build_keyframe_curve_svg_path, clamp_trimmed_segment, clamp_trimmed_segment_bounded,
-    clamp_work_area_edge, embedded_stylesheet, evaluate_keyframe_curve, format_timecode,
+    build_eq_curve_svg_paths, build_keyframe_curve_svg_path, clamp_trimmed_segment,
+    clamp_trimmed_segment_bounded, clamp_work_area_edge, embedded_stylesheet,
+    evaluate_eq_response_db, evaluate_keyframe_curve, format_smpte_timecode, format_timecode,
     format_timecode_tenths, move_and_swap_segment, move_and_swap_segment_with_preview,
-    move_keyframe_time, snap_timeline_time, target_track_index_from_y, time_from_pointer_x,
-    toggle_keyframe_at_time, track_color_rgb, ConnectThemeProvider, CurveKeyframe, IconName,
-    KeyframeCurveEditor, KeyframeEasing, StudioTimeline, TabOption, TimelineKeyframe,
-    TimelineLeading, TimelineSegment, TimelineTrack, TrimEdge, WorkAreaEdge,
+    move_keyframe_time, norm_to_freq_hz, snap_timeline_time, target_track_index_from_y,
+    time_from_pointer_x, toggle_keyframe_at_time, track_color_rgb, ConnectThemeProvider,
+    CurveKeyframe, EqBand, EqBandKind, IconName, KeyframeCurveEditor, KeyframeEasing,
+    ParametricEqGraph, SpectrumBars, StudioTimeline, TabOption, TimelineKeyframe, TimelineLeading,
+    TimelineSegment, TimelineTrack, TransportControlBar, TrimEdge, WorkAreaEdge,
 };
 use dioxus::prelude::*;
 
@@ -181,6 +183,17 @@ fn LockedTimelineProbe() -> Element {
                     CurveKeyframe::new("k2", 8.0, 40.0).with_easing(KeyframeEasing::Ease),
                 ],
             }
+            TransportControlBar {
+                current_time: 65.5,
+                duration_secs: 120.0,
+                fps: 24,
+            }
+            ParametricEqGraph {
+                bands: vec![EqBand::new("b1", EqBandKind::Peaking, 0.5, 6.0)],
+            }
+            SpectrumBars {
+                magnitudes: vec![0.2, 0.6, 0.9],
+            }
         }
     }
 }
@@ -223,6 +236,17 @@ fn renders_studio_timeline_keyframes_work_area_and_track_states() {
     let (stroke_d, area_d) = build_keyframe_curve_svg_path(&curve_kfs, 8.0, (0.0, 100.0), (560.0, 168.0));
     assert!(stroke_d.starts_with("M "));
     assert!(area_d.ends_with(" Z"));
+    assert_eq!(format_smpte_timecode(65.5, 24), "00:01:05:12");
+    assert!((norm_to_freq_hz(0.0) - 20.0).abs() < 1e-6);
+    assert!((norm_to_freq_hz(1.0) - 20_000.0).abs() < 1e-3);
+    let eq_bands = vec![EqBand::new("b1", EqBandKind::Peaking, 0.5, 8.0)];
+    assert!((evaluate_eq_response_db(&eq_bands, 0.5) - 8.0).abs() < 1e-6);
+    let (eq_stroke, eq_area) = build_eq_curve_svg_paths(&eq_bands, (540.0, 160.0));
+    assert!(eq_stroke.starts_with("M "));
+    assert!(eq_area.ends_with(" Z"));
+    assert!(locked_html.contains("00:01:05:12"));
+    assert!(locked_html.contains("Parametric Equalizer"));
+    assert!(locked_html.contains("Audio frequency spectrum analyzer"));
 
     let css = embedded_stylesheet();
     assert!(css.contains(".cw-tl-seg-preview"));

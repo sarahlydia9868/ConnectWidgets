@@ -1,12 +1,18 @@
+pub mod audio_eq;
 pub mod dope_sheet;
 mod drag;
 pub mod keyframes;
 mod lane_items;
 pub mod model;
 mod track_row;
+pub mod transport_bar;
 pub mod view;
 pub mod waveform;
 
+pub use audio_eq::{
+    build_eq_curve_svg_paths, evaluate_eq_response_db, format_freq_hz, norm_to_freq_hz, EqBand,
+    EqBandKind, ParametricEqGraph, SpectrumBars,
+};
 pub use dope_sheet::{
     build_keyframe_curve_svg_path, evaluate_keyframe_curve, sort_curve_keyframes, CurveKeyframe,
     KeyframeCurveEditor,
@@ -22,5 +28,6 @@ pub use model::{
     TimelineSegment, TimelineTrack, TrimEdge, TIMELINE_GUTTER_WIDTH, TIMELINE_ROW_GAP,
     TIMELINE_ROW_HEIGHT, TIMELINE_ROW_PITCH,
 };
+pub use transport_bar::{format_smpte_timecode, TransportControlBar};
 pub use view::StudioTimeline;
 pub use waveform::AudioWaveformScrubber;

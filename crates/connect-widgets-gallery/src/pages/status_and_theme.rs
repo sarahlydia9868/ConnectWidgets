@@ -38,6 +38,8 @@ pub fn StatusInfoPage() -> Element {
             SampleGrid {
                 StudioTimelineSampleCard {}
 
+                crate::pages::media_transport_demo::MediaTransportDemoSection {}
+
                 crate::pages::charts_and_kanban_demo::ChartsWaveformDemoSection {}
 
                 ControlSampleCard {

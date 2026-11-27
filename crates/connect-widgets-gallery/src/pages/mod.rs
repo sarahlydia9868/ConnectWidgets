@@ -5,6 +5,7 @@ pub mod collections_and_dialogs;
 pub mod collections_studio_demo;
 pub mod color_and_shell_demo;
 pub mod home;
+pub mod media_transport_demo;
 pub mod nav_and_layout;
 pub mod node_studio_demo;
 pub mod status_and_theme;

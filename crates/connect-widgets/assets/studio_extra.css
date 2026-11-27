@@ -218,3 +218,109 @@
   flex-direction: column;
   justify-content: center;
 }
+
+/* ParametricEqGraph, SpectrumBars & TransportControlBar */
+.cw-eq-card {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--cw-bg-subtle);
+  border: 1px solid var(--cw-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cw-eq-plot {
+  position: relative;
+  width: 100%;
+  height: 164px;
+  border-radius: 14px;
+  background: var(--cw-bg-app);
+  border: 1px solid var(--cw-border-strong);
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+
+.cw-eq-node {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--cw-bg-elevated);
+  border: 1.5px solid var(--cw-accent-primary);
+  color: var(--cw-text-primary);
+  font-size: 10.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  z-index: 5;
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.cw-eq-node[data-selected="true"],
+.cw-eq-node:hover {
+  background: var(--cw-accent-primary);
+  border-color: #ffffff;
+  color: var(--cw-on-accent);
+  transform: translate(-50%, -50%) scale(1.16);
+}
+
+.cw-spectrum-strip {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--cw-bg-app);
+  border: 1px solid var(--cw-border);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  align-items: end;
+}
+
+.cw-spectrum-col {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.cw-spectrum-fill {
+  width: 100%;
+  border-radius: 4px 4px 2px 2px;
+  background: linear-gradient(180deg, var(--cw-accent-light), var(--cw-accent-primary));
+  transition: height 0.16s ease;
+}
+
+.cw-spectrum-peak {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.cw-transport-bar {
+  width: 100%;
+  padding: 8px 14px;
+  border-radius: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cw-transport-led {
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: var(--cw-bg-app);
+  border: 1px solid var(--cw-border-strong);
+  font-size: 12px;
+}
