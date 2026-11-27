@@ -271,3 +271,57 @@ button.cw-card:hover:not(:disabled)::before {
     inset 0 1px 0 0 rgba(255, 255, 255, 0.2);
   color: #ffffff;
 }
+
+.cw-seg-glider {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 10px;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, width;
+}
+
+.cw-seg-glider[data-animated="true"],
+.cw-pivot-glider[data-animated="true"] {
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.18s ease;
+}
+
+.cw-seg-tab {
+  position: relative;
+  z-index: 1;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-weight: 600;
+  cursor: pointer;
+  gap: 6px;
+  color: var(--cw-text-muted);
+  transition: color 0.22s ease, background-color 0.18s ease;
+}
+
+.cw-seg-tab:hover:not([aria-selected="true"]) {
+  color: var(--cw-text-primary);
+  background: var(--cw-bg-subtle);
+}
+
+.cw-seg-tab[aria-selected="true"] {
+  color: #ffffff;
+}
+
+.cw-pivot-glider {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: var(--cw-accent-primary);
+  box-shadow: 0 0 10px rgba(var(--cw-accent-rgb), 0.45);
+  pointer-events: none;
+  will-change: transform, width;
+}

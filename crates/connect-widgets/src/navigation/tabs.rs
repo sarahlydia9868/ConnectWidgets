@@ -1,6 +1,90 @@
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 
 use crate::icons::{Icon, IconName};
+
+#[derive(Clone, Copy, PartialEq, Default)]
+struct IndicatorGeometry {
+    left: f64,
+    width: f64,
+    ready: bool,
+    animated: bool,
+}
+
+fn use_tab_glider(
+    options: &[TabOption],
+    active_id: &str,
+    border_inset: f64,
+) -> (
+    Signal<Option<Rc<MountedData>>>,
+    Signal<Vec<(String, Rc<MountedData>)>>,
+    IndicatorGeometry,
+) {
+    let bar_el: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
+    let btn_els: Signal<Vec<(String, Rc<MountedData>)>> = use_signal(Vec::new);
+    let mut geometry = use_signal(IndicatorGeometry::default);
+    let mut tracked_key = use_signal(String::new);
+
+    let next_key = format!(
+        "{active_id}\x1e{}",
+        options
+            .iter()
+            .map(|o| format!("{}:{}", o.id, o.label))
+            .collect::<Vec<_>>()
+            .join("\x1f")
+    );
+    if *tracked_key.peek() != next_key {
+        tracked_key.set(next_key);
+    }
+
+    use_effect(move || {
+        let key = tracked_key();
+        let target_id = key.split('\x1e').next().unwrap_or_default().to_string();
+        let bar_opt = bar_el();
+        let btn_opt = btn_els
+            .read()
+            .iter()
+            .find(|(id, _)| id == &target_id)
+            .map(|(_, rc)| rc.clone());
+
+        if let (Some(bar_rc), Some(btn_rc)) = (bar_opt, btn_opt) {
+            spawn(async move {
+                if let (Ok(bar_r), Ok(btn_r)) =
+                    (bar_rc.get_client_rect().await, btn_rc.get_client_rect().await)
+                {
+                    if btn_r.size.width > 0.5 {
+                        let prev = *geometry.peek();
+                        let next = IndicatorGeometry {
+                            left: (btn_r.origin.x - bar_r.origin.x - border_inset).max(0.0),
+                            width: btn_r.size.width,
+                            ready: true,
+                            animated: prev.ready,
+                        };
+                        if prev != next {
+                            geometry.set(next);
+                        }
+                    }
+                }
+            });
+        }
+    });
+
+    (bar_el, btn_els, geometry())
+}
+
+fn register_tab_mount(
+    mut btn_els: Signal<Vec<(String, Rc<MountedData>)>>,
+    id: String,
+    data: Rc<MountedData>,
+) {
+    let mut list = btn_els.write();
+    if let Some(slot) = list.iter_mut().find(|(existing, _)| existing == &id) {
+        slot.1 = data;
+    } else {
+        list.push((id, data));
+    }
+}
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct TabOption {
@@ -30,21 +114,36 @@ pub fn SegmentedControl(
     value: String,
     on_change: EventHandler<String>,
 ) -> Element {
+    let (mut bar_el, btn_els, geo) = use_tab_glider(&options, &value, 1.0);
+    let glider_vis = if geo.ready { "opacity:1;" } else { "opacity:0;" };
+    let glider_style = format!(
+        "width:{:.1}px;transform:translate3d({:.1}px,0,0);{glider_vis}",
+        geo.width, geo.left
+    );
+
     rsx! {
         div {
             role: "tablist",
             class: "cw-pill-bar",
             style: "display:inline-flex;align-items:center;padding:4px;border-radius:14px;gap:4px;",
+            onmounted: move |evt| bar_el.set(Some(evt.data())),
+            span {
+                aria_hidden: "true",
+                "data-animated": "{geo.animated}",
+                class: "cw-pill-indicator cw-seg-glider",
+                style: "{glider_style}",
+            }
             for opt in options.iter() {
                 {
                     let active = opt.id == value;
                     let opt_id = opt.id.clone();
+                    let mount_id = opt.id.clone();
                     let opt_lbl = opt.label.clone();
                     let opt_icon = opt.icon;
-                    let item_cls = if active {
-                        "cw-pill-indicator cw-row cw-text-xs"
+                    let item_cls = if active && !geo.ready {
+                        "cw-seg-tab cw-pill-indicator cw-row cw-text-xs"
                     } else {
-                        "cw-btn-subtle cw-row cw-text-xs cw-text-muted"
+                        "cw-seg-tab cw-row cw-text-xs"
                     };
                     rsx! {
                         button {
@@ -53,7 +152,7 @@ pub fn SegmentedControl(
                             role: "tab",
                             aria_selected: "{active}",
                             class: "{item_cls}",
-                            style: "height:30px;padding:0 14px;border-radius:10px;font-weight:600;cursor:pointer;gap:6px;",
+                            onmounted: move |evt| register_tab_mount(btn_els, mount_id.clone(), evt.data()),
                             onclick: move |_| on_change.call(opt_id.clone()),
                             if let Some(ic) = opt_icon {
                                 Icon { name: ic, size: 14 }
@@ -73,18 +172,37 @@ pub fn PivotTabs(
     active_tab: String,
     on_change: EventHandler<String>,
 ) -> Element {
+    let (mut bar_el, btn_els, geo) = use_tab_glider(&tabs, &active_tab, 0.0);
+    let glider_vis = if geo.ready { "opacity:1;" } else { "opacity:0;" };
+    let glider_style = format!(
+        "width:{:.1}px;transform:translate3d({:.1}px,0,0);{glider_vis}",
+        geo.width, geo.left
+    );
+
     rsx! {
         div {
             role: "tablist",
             class: "cw-row-wrap",
-            style: "gap:22px;border-bottom:1px solid var(--cw-border);",
+            style: "position:relative;gap:22px;border-bottom:1px solid var(--cw-border);",
+            onmounted: move |evt| bar_el.set(Some(evt.data())),
+            span {
+                aria_hidden: "true",
+                "data-animated": "{geo.animated}",
+                class: "cw-pivot-glider",
+                style: "{glider_style}",
+            }
             for tab in tabs.iter() {
                 {
                     let active = tab.id == active_tab;
                     let tab_id = tab.id.clone();
+                    let mount_id = tab.id.clone();
                     let tab_lbl = tab.label.clone();
                     let tab_icon = tab.icon;
-                    let text_cls = if active { "cw-row cw-text-sm cw-text-fg" } else { "cw-row cw-text-sm cw-text-muted" };
+                    let text_cls = if active {
+                        "cw-row cw-text-sm cw-text-fg"
+                    } else {
+                        "cw-row cw-text-sm cw-text-muted"
+                    };
                     rsx! {
                         button {
                             key: "{tab_id}",
@@ -92,13 +210,14 @@ pub fn PivotTabs(
                             role: "tab",
                             aria_selected: "{active}",
                             class: "{text_cls}",
-                            style: "position:relative;padding:8px 2px 11px;font-weight:700;cursor:pointer;gap:6px;",
+                            style: "position:relative;padding:8px 2px 11px;font-weight:700;cursor:pointer;gap:6px;transition:color 0.2s ease;",
+                            onmounted: move |evt| register_tab_mount(btn_els, mount_id.clone(), evt.data()),
                             onclick: move |_| on_change.call(tab_id.clone()),
                             if let Some(ic) = tab_icon {
                                 Icon { name: ic, size: 15 }
                             }
                             span { "{tab_lbl}" }
-                            if active {
+                            if active && !geo.ready {
                                 span {
                                     style: "position:absolute;left:0;right:0;bottom:-1px;height:2.5px;border-radius:999px;background:var(--cw-accent-primary);",
                                 }
@@ -212,6 +331,8 @@ pub fn TabView(
                 }
             }
             div {
+                key: "{active_tab_id}",
+                class: "cw-anim-fade",
                 style: "padding:16px 18px;",
                 {children}
             }

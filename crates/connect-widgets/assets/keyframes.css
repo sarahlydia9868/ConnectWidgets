@@ -144,7 +144,9 @@
     animation: none;
   }
 
-  .cw-expander-grid {
+  .cw-expander-grid,
+  .cw-seg-glider,
+  .cw-pivot-glider {
     transition: none;
   }
 }

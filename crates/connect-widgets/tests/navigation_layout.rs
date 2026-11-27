@@ -81,6 +81,8 @@ fn renders_navigation_and_layout_components() {
     let html = dioxus_ssr::render(&vdom);
     assert!(html.contains("ConnectWidgets"));
     assert!(html.contains("All Controls"));
+    assert!(html.contains("cw-seg-glider"));
+    assert!(html.contains("cw-pivot-glider"));
     assert!(html.contains("Buffer Ready"));
     assert!(html.contains("Acrylic Surface Elevation"));
     assert!(html.contains("Explorer Pane"));
