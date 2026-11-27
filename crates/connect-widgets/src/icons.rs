@@ -56,6 +56,13 @@ pub enum IconName {
     Info,
     AlertTriangle,
     CheckCircle,
+    Play,
+    Pause,
+    SkipBack,
+    SkipForward,
+    Scissors,
+    Film,
+    Volume,
 }
 
 #[component]
@@ -71,7 +78,13 @@ pub fn Icon(
             width: "{s}",
             height: "{s}",
             view_box: "0 0 24 24",
-            fill: if matches!(name, IconName::Star) && class.contains("cw-star-filled") { "currentColor" } else { "none" },
+            fill: if (matches!(name, IconName::Star) && class.contains("cw-star-filled"))
+                || matches!(name, IconName::Play)
+            {
+                "currentColor"
+            } else {
+                "none"
+            },
             stroke: "currentColor",
             stroke_width: "2",
             stroke_linecap: "round",
@@ -295,6 +308,39 @@ pub fn Icon(
                 IconName::CheckCircle => rsx! {
                     path { d: "M22 11.08V12a10 10 0 1 1-5.93-9.14" }
                     polyline { points: "22 4 12 14.01 9 11.01" }
+                },
+                IconName::Play => rsx! {
+                    polygon { points: "6 4 20 12 6 20 6 4" }
+                },
+                IconName::Pause => rsx! {
+                    rect { x: "6", y: "4", width: "4", height: "16", rx: "1" }
+                    rect { x: "14", y: "4", width: "4", height: "16", rx: "1" }
+                },
+                IconName::SkipBack => rsx! {
+                    polygon { points: "19 20 9 12 19 4 19 20" }
+                    line { x1: "5", y1: "19", x2: "5", y2: "5" }
+                },
+                IconName::SkipForward => rsx! {
+                    polygon { points: "5 4 15 12 5 20 5 4" }
+                    line { x1: "19", y1: "5", x2: "19", y2: "19" }
+                },
+                IconName::Scissors => rsx! {
+                    circle { cx: "6", cy: "6", r: "3" }
+                    circle { cx: "6", cy: "18", r: "3" }
+                    line { x1: "20", y1: "4", x2: "8.12", y2: "15.88" }
+                    line { x1: "14.47", y1: "14.48", x2: "20", y2: "20" }
+                    line { x1: "8.12", y1: "8.12", x2: "12", y2: "12" }
+                },
+                IconName::Film => rsx! {
+                    rect { x: "2", y: "3", width: "20", height: "18", rx: "2.5" }
+                    line { x1: "7", y1: "3", x2: "7", y2: "21" }
+                    line { x1: "17", y1: "3", x2: "17", y2: "21" }
+                    line { x1: "2", y1: "12", x2: "22", y2: "12" }
+                },
+                IconName::Volume => rsx! {
+                    polygon { points: "11 5 6 9 2 9 2 15 6 15 11 19 11 5" }
+                    path { d: "M15.54 8.46a5 5 0 0 1 0 7.07" }
+                    path { d: "M19.07 4.93a10 10 0 0 1 0 14.14" }
                 },
             }
         }

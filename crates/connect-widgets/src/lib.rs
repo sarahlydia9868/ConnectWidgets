@@ -8,6 +8,7 @@ pub mod navigation;
 pub mod overlays;
 pub mod text;
 pub mod theme;
+pub mod timeline;
 
 pub const CONNECT_WIDGETS_VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -20,6 +21,7 @@ pub use layout::*;
 pub use navigation::*;
 pub use overlays::*;
 pub use text::*;
+pub use timeline::*;
 pub use theme::{
     compute_accent_palette, embedded_stylesheet, is_light_hex, normalize_hex,
     normalize_hex_with_fallback, use_connect_theme, AccentPalette, AccentPreset,

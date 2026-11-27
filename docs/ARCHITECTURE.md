@@ -20,7 +20,8 @@ crates/
 │   │   ├── surfaces.css          # Panels, windows, flyouts, cards, buttons, inputs
 │   │   ├── keyframes.css         # Pop, flyout, slide, fade, shimmer & expander motion
 │   │   ├── layout.css            # Responsive portrait, desktop & ultrawide grids
-│   │   └── controls.css          # Control geometry, tables, modals & 8-way resize handles
+│   │   ├── controls.css          # Control geometry, tables, modals & 8-way resize handles
+│   │   └── timeline.css          # Multi-track StudioTimeline lanes, segments & playheads
 │   ├── src/
 │   │   ├── icons.rs              # Pure RSX vector icon set
 │   │   ├── theme/                # Palette synthesis & ConnectThemeProvider
@@ -31,6 +32,7 @@ crates/
 │   │   ├── layout/               # GlassPanel, GlassCard, Divider, Expander, SplitView, ResizableSplitPane
 │   │   ├── collections/          # DataTable, PropertyList, TreeView, ListView, TagChip
 │   │   ├── overlays/             # ResizableWindow, FloatingWindow, CommandPalette, ContextMenuArea, Flyouts
+│   │   ├── timeline/             # StudioTimeline, TimelineTrack, TimelineSegment & timecode math
 │   │   └── feedback/             # StatCard, Sparkline, Timeline, InfoBar, Progress, ToastProvider, Avatar
 │   └── tests/                    # Unit, VirtualDom SSR, and file line-cap test suites
 └── connect-widgets-gallery/

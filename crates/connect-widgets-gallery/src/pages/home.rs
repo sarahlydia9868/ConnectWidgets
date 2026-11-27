@@ -135,12 +135,12 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 10] = [
     },
     CategoryMeta {
         id: GalleryPageId::StatusInfo,
-        title: "Status & Info",
-        subtitle: "KPI stat cards with SVG sparklines, timelines, severity info bars, toast notifications, progress controls, and dropzones.",
+        title: "Status, Info & Media",
+        subtitle: "Interactive multi-track StudioTimeline, KPI stat cards with SVG sparklines, activity timelines, info bars, toasts, and dropzones.",
         icon: IconName::Bell,
         controls: &[
-            "StatCard", "Sparkline", "Timeline", "InfoBar", "InfoBadge",
-            "ProgressBar", "ProgressRing", "ToastProvider", "Avatar",
+            "StudioTimeline", "StatCard", "Sparkline", "Timeline", "InfoBar",
+            "InfoBadge", "ProgressBar", "ProgressRing", "ToastProvider", "Avatar",
             "AvatarGroup", "Skeleton", "EmptyState", "FileDropzone",
         ],
     },

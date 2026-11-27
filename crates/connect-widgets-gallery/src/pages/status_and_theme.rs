@@ -7,6 +7,7 @@ use connect_widgets::{
 };
 use dioxus::prelude::*;
 
+use crate::pages::studio_timeline_demo::StudioTimelineSampleCard;
 use crate::sample_card::{ControlSampleCard, SampleGrid};
 
 #[component]
@@ -35,6 +36,8 @@ pub fn StatusInfoPage() -> Element {
             }
 
             SampleGrid {
+                StudioTimelineSampleCard {}
+
                 ControlSampleCard {
                     full_span: true,
                     title: "StatCard, Sparkline & Timeline".to_string(),

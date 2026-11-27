@@ -58,7 +58,7 @@ pub fn App() -> Element {
 - **Layout & Surfaces**: `GlassPanel`, `GlassCard`, `SectionHeader`, `Divider`, `Expander`, `Accordion`, `SplitView`, `ResizableSplitPane`.
 - **Collections & Data**: `DataTable` (sortable columns + row selection), `PropertyList`, `TreeView`, `ListView`, `TagChip`.
 - **Dialogs & Flyouts**: `ContentDialog`, `ModalDialog`, `CommandPalette`, `ContextMenuArea`, `Popover`, `MenuFlyout`, `Tooltip`, `TeachingTip`.
-- **Status, Info & Media**: `StatCard`, `Sparkline`, `Timeline`, `InfoBar`, `InfoBadge`, `ProgressBar`, `ProgressRing`, `ToastProvider`, `use_toast`, `Avatar`, `AvatarGroup`, `Skeleton`, `EmptyState`, `FileDropzone`.
+- **Status, Info & Media**: `StudioTimeline` (multi-track editor with layer tabs, scrubbing playhead, hover ghost timecode, and segment trimming), `StatCard`, `Sparkline`, `Timeline`, `InfoBar`, `InfoBadge`, `ProgressBar`, `ProgressRing`, `ToastProvider`, `use_toast`, `Avatar`, `AvatarGroup`, `Skeleton`, `EmptyState`, `FileDropzone`.
 - **Theming & Icons**: `ConnectThemeProvider`, `use_connect_theme`, `compute_accent_palette`, `ACCENT_PRESETS`, `Icon`, `IconName`.
 
 ## Running & Cross-Platform Targets
