@@ -1,8 +1,8 @@
 use connect_widgets::{
-    use_connect_theme, AutoSuggestBox, BadgeSeverity, BreadcrumbBar, BreadcrumbEntry,
-    ConnectThemeProvider, ControlSize, IconButton, IconName, InfoBadge, NavGroup, NavItem,
-    NavigationView, SuggestionItem, ThemeMode, ToastProvider, ACCENT_PRESETS,
-    CONNECT_WIDGETS_VERSION,
+    use_connect_theme, AutoSuggestBox, BadgeSeverity, BreadcrumbBar, BreadcrumbEntry, Button,
+    ButtonVariant, CommandPalette, CommandPaletteItem, ConnectThemeProvider, ControlSize, IconButton,
+    IconName, InfoBadge, Kbd, NavGroup, NavItem, NavigationView, SuggestionItem, ThemeMode,
+    ToastProvider, ACCENT_PRESETS, CONNECT_WIDGETS_VERSION,
 };
 use dioxus::prelude::*;
 
@@ -32,6 +32,29 @@ fn GalleryShell() -> Element {
     let mut theme = use_connect_theme();
     let mut active_page = use_signal(|| GalleryPageId::Home);
     let mut search_query = use_signal(String::new);
+    let mut palette_open = use_signal(|| false);
+
+    let mut palette_items = vec![
+        CommandPaletteItem::new("cmd:toggle-mode", "Toggle Dark / Light Surface Mode")
+            .with_group("Appearance")
+            .with_icon(IconName::Palette)
+            .with_keywords(vec!["theme".into(), "dark".into(), "light".into()]),
+        CommandPaletteItem::new("cmd:toggle-motion", "Toggle Reduced Motion")
+            .with_group("Appearance")
+            .with_icon(IconName::Sparkles)
+            .with_keywords(vec!["animation".into(), "accessibility".into()]),
+        CommandPaletteItem::new("nav:home", "All Controls Overview")
+            .with_group("Categories")
+            .with_icon(IconName::Home),
+    ];
+    for cat in GALLERY_CATEGORIES.iter() {
+        palette_items.push(
+            CommandPaletteItem::new(format!("nav:{}", cat.id.as_id()), cat.title)
+                .with_group("Categories")
+                .with_subtitle(cat.controls.join(", "))
+                .with_icon(cat.icon),
+        );
+    }
 
     let suggestions: Vec<SuggestionItem> = GALLERY_CATEGORIES
         .iter()
@@ -73,106 +96,145 @@ fn GalleryShell() -> Element {
     let active_hex = theme.accent_hex.read().to_ascii_lowercase();
 
     rsx! {
-        NavigationView {
-            brand_title: "ConnectWidgets".to_string(),
-            search_slot: Some(rsx! {
-                AutoSuggestBox {
-                    placeholder: "Find a control...".to_string(),
-                    value: search_query(),
-                    on_change: move |q| search_query.set(q),
-                    suggestions: suggestions,
-                    on_select_suggestion: Some(EventHandler::new(move |item: SuggestionItem| {
-                        if let Some((page_str, _)) = item.id.split_once(':') {
-                            active_page.set(GalleryPageId::from_id(page_str));
-                        }
-                        search_query.set(String::new());
-                    })),
+        div {
+            onkeydown: move |evt| {
+                let m = evt.modifiers();
+                if (m.ctrl() || m.meta())
+                    && matches!(evt.key(), Key::Character(ref ch) if ch.eq_ignore_ascii_case("k"))
+                {
+                    evt.prevent_default();
+                    palette_open.set(!palette_open());
                 }
-            }),
-            groups: vec![
-                NavGroup::new(
-                    "overview",
-                    vec![NavItem::new("home", "All Controls").with_icon(IconName::Home)],
-                ),
-                NavGroup::new("controls", nav_items).with_title("Controls"),
-            ],
-            footer_items: vec![NavItem::new("theming", "Theming & Tokens").with_icon(IconName::Palette)],
-            active_item_id: current.as_id().to_string(),
-            on_select_item: move |id: String| active_page.set(GalleryPageId::from_id(&id)),
-            top_bar_slot: Some(rsx! {
-                div {
-                    class: "cw-row-between cw-flex-1",
-                    BreadcrumbBar {
-                        items: crumbs,
-                        on_navigate: Some(EventHandler::new(move |_| active_page.set(GalleryPageId::Home))),
+            },
+            NavigationView {
+                brand_title: "ConnectWidgets".to_string(),
+                search_slot: Some(rsx! {
+                    AutoSuggestBox {
+                        placeholder: "Find a control...".to_string(),
+                        value: search_query(),
+                        on_change: move |q| search_query.set(q),
+                        suggestions: suggestions,
+                        on_select_suggestion: Some(EventHandler::new(move |item: SuggestionItem| {
+                            if let Some((page_str, _)) = item.id.split_once(':') {
+                                active_page.set(GalleryPageId::from_id(page_str));
+                            }
+                            search_query.set(String::new());
+                        })),
                     }
-
+                }),
+                groups: vec![
+                    NavGroup::new(
+                        "overview",
+                        vec![NavItem::new("home", "All Controls").with_icon(IconName::Home)],
+                    ),
+                    NavGroup::new("controls", nav_items).with_title("Controls"),
+                ],
+                footer_items: vec![NavItem::new("theming", "Theming & Tokens").with_icon(IconName::Palette)],
+                active_item_id: current.as_id().to_string(),
+                on_select_item: move |id: String| active_page.set(GalleryPageId::from_id(&id)),
+                top_bar_slot: Some(rsx! {
                     div {
-                        class: "cw-row",
+                        class: "cw-row-between cw-flex-1",
+                        BreadcrumbBar {
+                            items: crumbs,
+                            on_navigate: Some(EventHandler::new(move |_| active_page.set(GalleryPageId::Home))),
+                        }
+
                         div {
-                            class: "cw-accent-dots",
-                            for preset in ACCENT_PRESETS.iter().take(8) {
-                                {
-                                    let p_hex = preset.hex.to_string();
-                                    let p_name = preset.name;
-                                    let selected = active_hex == p_hex.to_ascii_lowercase();
-                                    let dot_style = if selected {
-                                        format!(
-                                            "width:16px;height:16px;border-radius:999px;background:{p_hex};\
-                                             box-shadow:0 0 0 2px var(--cw-bg-app),0 0 0 3.5px var(--cw-text-primary);\
-                                             transform:scale(1.18);cursor:pointer;"
-                                        )
-                                    } else {
-                                        format!(
-                                            "width:16px;height:16px;border-radius:999px;background:{p_hex};\
-                                             opacity:0.78;cursor:pointer;transition:transform 0.15s ease;"
-                                        )
-                                    };
-                                    rsx! {
-                                        button {
-                                            key: "{preset.id}",
-                                            r#type: "button",
-                                            title: "{p_name}",
-                                            aria_label: "Accent {p_name}",
-                                            style: "{dot_style}",
-                                            onclick: move |_| theme.accent_hex.set(p_hex.clone()),
+                            class: "cw-row",
+                            Button {
+                                size: ControlSize::Sm,
+                                variant: ButtonVariant::Standard,
+                                left_icon: Some(IconName::Search),
+                                onclick: move |_| palette_open.set(true),
+                                span { class: "cw-row", style: "gap:6px;",
+                                    span { "Quick Jump" }
+                                    Kbd { "Ctrl+K" }
+                                }
+                            }
+
+                            div {
+                                class: "cw-accent-dots",
+                                for preset in ACCENT_PRESETS.iter().take(8) {
+                                    {
+                                        let p_hex = preset.hex.to_string();
+                                        let p_name = preset.name;
+                                        let selected = active_hex == p_hex.to_ascii_lowercase();
+                                        let dot_style = if selected {
+                                            format!(
+                                                "width:16px;height:16px;border-radius:999px;background:{p_hex};\
+                                                 box-shadow:0 0 0 2px var(--cw-bg-app),0 0 0 3.5px var(--cw-text-primary);\
+                                                 transform:scale(1.18);cursor:pointer;"
+                                            )
+                                        } else {
+                                            format!(
+                                                "width:16px;height:16px;border-radius:999px;background:{p_hex};\
+                                                 opacity:0.78;cursor:pointer;transition:transform 0.15s ease;"
+                                            )
+                                        };
+                                        rsx! {
+                                            button {
+                                                key: "{preset.id}",
+                                                r#type: "button",
+                                                title: "{p_name}",
+                                                aria_label: "Accent {p_name}",
+                                                style: "{dot_style}",
+                                                onclick: move |_| theme.accent_hex.set(p_hex.clone()),
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        IconButton {
-                            size: ControlSize::Sm,
-                            label: mode_lbl.to_string(),
-                            icon: if is_dark { IconName::Sun } else { IconName::Moon },
-                            onclick: move |_| {
-                                let next = (*theme.mode.read()).toggle();
-                                theme.mode.set(next);
-                            },
-                        }
+                            IconButton {
+                                size: ControlSize::Sm,
+                                label: mode_lbl.to_string(),
+                                icon: if is_dark { IconName::Sun } else { IconName::Moon },
+                                onclick: move |_| {
+                                    let next = (*theme.mode.read()).toggle();
+                                    theme.mode.set(next);
+                                },
+                            }
 
-                        InfoBadge {
-                            value: format!("v{CONNECT_WIDGETS_VERSION}"),
-                            severity: BadgeSeverity::Neutral,
+                            InfoBadge {
+                                value: format!("v{CONNECT_WIDGETS_VERSION}"),
+                                severity: BadgeSeverity::Neutral,
+                            }
                         }
                     }
+                }),
+                match current {
+                    GalleryPageId::Home => rsx! {
+                        HomeOverviewPage { on_navigate: move |p| active_page.set(p) }
+                    },
+                    GalleryPageId::Windows => rsx! { WindowsPage {} },
+                    GalleryPageId::BasicInput => rsx! { BasicInputPage {} },
+                    GalleryPageId::TextFields => rsx! { TextFieldsPage {} },
+                    GalleryPageId::DateTime => rsx! { DateTimePage {} },
+                    GalleryPageId::Navigation => rsx! { NavigationPage {} },
+                    GalleryPageId::Layout => rsx! { LayoutPage {} },
+                    GalleryPageId::Collections => rsx! { CollectionsPage {} },
+                    GalleryPageId::DialogsFlyouts => rsx! { DialogsFlyoutsPage {} },
+                    GalleryPageId::StatusInfo => rsx! { StatusInfoPage {} },
+                    GalleryPageId::Theming => rsx! { ThemingPage {} },
                 }
-            }),
-            match current {
-                GalleryPageId::Home => rsx! {
-                    HomeOverviewPage { on_navigate: move |p| active_page.set(p) }
+            }
+
+            CommandPalette {
+                is_open: palette_open(),
+                on_close: move |_| palette_open.set(false),
+                items: palette_items,
+                on_select: move |cmd: String| {
+                    if cmd == "cmd:toggle-mode" {
+                        let next = (*theme.mode.read()).toggle();
+                        theme.mode.set(next);
+                    } else if cmd == "cmd:toggle-motion" {
+                        let cur = *theme.reduced_motion.read();
+                        theme.reduced_motion.set(!cur);
+                    } else if let Some(page_id) = cmd.strip_prefix("nav:") {
+                        active_page.set(GalleryPageId::from_id(page_id));
+                    }
                 },
-                GalleryPageId::Windows => rsx! { WindowsPage {} },
-                GalleryPageId::BasicInput => rsx! { BasicInputPage {} },
-                GalleryPageId::TextFields => rsx! { TextFieldsPage {} },
-                GalleryPageId::DateTime => rsx! { DateTimePage {} },
-                GalleryPageId::Navigation => rsx! { NavigationPage {} },
-                GalleryPageId::Layout => rsx! { LayoutPage {} },
-                GalleryPageId::Collections => rsx! { CollectionsPage {} },
-                GalleryPageId::DialogsFlyouts => rsx! { DialogsFlyoutsPage {} },
-                GalleryPageId::StatusInfo => rsx! { StatusInfoPage {} },
-                GalleryPageId::Theming => rsx! { ThemingPage {} },
             }
         }
     }

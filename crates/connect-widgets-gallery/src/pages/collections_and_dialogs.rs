@@ -1,7 +1,8 @@
 use connect_widgets::{
-    BadgeSeverity, Button, ButtonVariant, ColumnAlign, ContentDialog, DataTable, FlyoutMenuItem,
-    IconName, ListItem, ListView, MenuFlyout, Popover, PresenceStatus, SectionHeader, TableCell,
-    TableColumn, TableRow, TagChip, TeachingTip, Tooltip, TreeNode, TreeView,
+    BadgeSeverity, Button, ButtonVariant, ColumnAlign, CommandPalette, CommandPaletteItem,
+    ContentDialog, ContextMenuArea, DataTable, FlyoutMenuItem, Icon, IconName, ListItem, ListView,
+    MenuFlyout, Popover, PresenceStatus, SectionHeader, TableCell, TableColumn, TableRow, TagChip,
+    TeachingTip, Tooltip, TreeNode, TreeView,
 };
 use dioxus::prelude::*;
 
@@ -154,26 +155,70 @@ pub fn CollectionsPage() -> Element {
 #[component]
 pub fn DialogsFlyoutsPage() -> Element {
     let mut dialog_open = use_signal(|| false);
+    let mut palette_open = use_signal(|| false);
     let mut tip_open = use_signal(|| true);
     let mut menu_result = use_signal(|| "None".to_string());
+    let mut ctx_result = use_signal(|| "Right-click the frosted canvas".to_string());
 
     rsx! {
         div {
             class: "cw-stack-lg cw-w-full",
             SectionHeader {
                 title: "Dialogs & Flyouts".to_string(),
-                subtitle: Some("Frosted glass modal dialogs, anchored popovers, contextual menus, tooltips, and teaching tips.".to_string()),
+                subtitle: Some("Frosted glass modal dialogs, spotlight command palettes, right-click context menus, popovers, tooltips, and teaching tips.".to_string()),
             }
 
             SampleGrid {
                 ControlSampleCard {
                     title: "ContentDialog & ModalDialog".to_string(),
-                    description: "Frosted glass modal dialog with primary/secondary actions and scrim click dismissal.".to_string(),
-                    code: "ContentDialog {\n    is_open: dialog_open(),\n    on_close: move |_| dialog_open.set(false),\n    title: \"Publish Crate?\",\n    primary_button_text: Some(\"Publish v0.2.0\".into()),\n    \"All verification suites passed.\"\n}".to_string(),
+                    description: "Frosted glass modal dialog with primary/secondary actions, scrim click, and Escape dismissal.".to_string(),
+                    code: "ContentDialog {\n    is_open: dialog_open(),\n    on_close: move |_| dialog_open.set(false),\n    on_dismiss: Some(EventHandler::new(move |_| dialog_open.set(false))),\n    title: \"Publish Crate?\",\n    primary_button_text: Some(\"Publish\".into()),\n    \"All verification suites passed.\"\n}".to_string(),
                     Button {
                         variant: ButtonVariant::Accent,
                         onclick: move |_| dialog_open.set(true),
                         "Open ContentDialog"
+                    }
+                }
+
+                ControlSampleCard {
+                    title: "CommandPalette & ContextMenuArea".to_string(),
+                    description: "Keyboard-driven spotlight command launcher and viewport-clamped right-click context menu region.".to_string(),
+                    code: "CommandPalette { is_open: open(), on_close: move |_| open.set(false), items: cmds, on_select: move |id| {} }\nContextMenuArea { items: ctx_items, on_select: move |id| {}, SurfaceRegion {} }".to_string(),
+                    div {
+                        class: "cw-stack-md cw-w-full",
+                        div {
+                            class: "cw-row-wrap",
+                            Button {
+                                variant: ButtonVariant::Accent,
+                                left_icon: Some(IconName::Search),
+                                onclick: move |_| palette_open.set(true),
+                                "Open CommandPalette"
+                            }
+                            span { class: "cw-mono cw-text-xs cw-text-muted", "{ctx_result}" }
+                        }
+                        ContextMenuArea {
+                            items: vec![
+                                FlyoutMenuItem::new("Inspect Element", "Inspect Element")
+                                    .with_icon(IconName::Code)
+                                    .with_shortcut("Ctrl+Shift+I"),
+                                FlyoutMenuItem::new("Copy Style Tokens", "Copy Style Tokens")
+                                    .with_icon(IconName::Copy)
+                                    .with_shortcut("Ctrl+C"),
+                                FlyoutMenuItem::new("Reset Workspace", "Reset Workspace")
+                                    .with_icon(IconName::Trash)
+                                    .danger_with_divider(),
+                            ],
+                            on_select: move |action| ctx_result.set(format!("Context action: {action}")),
+                            div {
+                                class: "cw-card cw-row",
+                                style: "border-radius:16px;padding:18px 20px;border-style:dashed;justify-content:center;gap:10px;user-select:none;",
+                                Icon { name: IconName::MousePointer, size: 16, class: "cw-text-accent".to_string() }
+                                span {
+                                    class: "cw-text-xs cw-text-muted",
+                                    "Right-click anywhere inside this frosted surface to open ContextMenuArea"
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -231,6 +276,27 @@ pub fn DialogsFlyoutsPage() -> Element {
                         }
                     }
                 }
+            }
+
+            CommandPalette {
+                is_open: palette_open(),
+                on_close: move |_| palette_open.set(false),
+                items: vec![
+                    CommandPaletteItem::new("Build Release", "Build Release Binary")
+                        .with_group("Workspace")
+                        .with_subtitle("Compile optimized cross-platform target")
+                        .with_icon(IconName::Rocket)
+                        .with_shortcut("Ctrl+B"),
+                    CommandPaletteItem::new("Run Test Suite", "Run Workspace Tests")
+                        .with_group("Workspace")
+                        .with_subtitle("Execute unit, SSR, and hygiene checks")
+                        .with_icon(IconName::Terminal)
+                        .with_shortcut("Ctrl+T"),
+                    CommandPaletteItem::new("Export Tokens", "Export Theme CSS Variables")
+                        .with_group("Design System")
+                        .with_icon(IconName::Palette),
+                ],
+                on_select: move |id| ctx_result.set(format!("Executed: {id}")),
             }
 
             ContentDialog {

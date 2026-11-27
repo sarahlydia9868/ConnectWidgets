@@ -117,9 +117,12 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 10] = [
     CategoryMeta {
         id: GalleryPageId::DialogsFlyouts,
         title: "Dialogs & Flyouts",
-        subtitle: "Modal content dialogs, anchored popovers, menu flyouts, tooltips, and teaching tips.",
+        subtitle: "Modal content dialogs, spotlight command palettes, right-click context menus, popovers, tooltips, and teaching tips.",
         icon: IconName::MessageSquare,
-        controls: &["ContentDialog", "ModalDialog", "Popover", "MenuFlyout", "Tooltip", "TeachingTip"],
+        controls: &[
+            "ContentDialog", "ModalDialog", "CommandPalette", "ContextMenuArea",
+            "Popover", "MenuFlyout", "Tooltip", "TeachingTip",
+        ],
     },
     CategoryMeta {
         id: GalleryPageId::StatusInfo,

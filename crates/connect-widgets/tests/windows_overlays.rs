@@ -1,5 +1,6 @@
 use connect_widgets::{
-    compute_resized_rect, Button, ConnectThemeProvider, ContentDialog, DrawerShell, DrawerTab,
+    clamp_context_menu_coords, compute_resized_rect, filter_palette_items, Button, CommandPalette,
+    CommandPaletteItem, ConnectThemeProvider, ContentDialog, ContextMenuArea, DrawerShell, DrawerTab,
     FloatingPosition, FloatingWindow, FlyoutMenuItem, IconName, MenuFlyout, Popover,
     ResizableWindow, ResizeDirection, TeachingTip, Tooltip, WindowRect,
 };
@@ -30,6 +31,23 @@ fn computes_eight_way_resize_geometry_and_clamping() {
     let clamped = compute_resized_rect(origin, ResizeDirection::Se, -400.0, -400.0, 300.0, 200.0, 1400.0, 900.0);
     assert_eq!(clamped.width, 300.0);
     assert_eq!(clamped.height, 200.0);
+}
+
+#[test]
+fn filters_command_palette_and_clamps_context_menu_bounds() {
+    let items = vec![
+        CommandPaletteItem::new("build", "Build Release")
+            .with_group("Workspace")
+            .with_keywords(vec!["cargo".into(), "compile".into()]),
+        CommandPaletteItem::new("theme", "Switch Theme Mode").with_group("Appearance"),
+    ];
+    let matched = filter_palette_items(&items, "compile");
+    assert_eq!(matched.len(), 1);
+    assert_eq!(matched[0].id, "build");
+
+    let (cx, cy) = clamp_context_menu_coords(1250.0, 820.0, (1280.0, 840.0), 205.0, 140.0);
+    assert!(cx <= 1280.0 - 205.0 - 12.0 + 0.01);
+    assert!(cy <= 840.0 - 140.0 - 12.0 + 0.01);
 }
 
 #[component]
@@ -97,6 +115,21 @@ fn WindowsOverlaysProbe() -> Element {
                 subtitle: "Cross-platform glass surfaces.".to_string(),
                 action_label: Some("Acknowledge".to_string()),
             }
+            CommandPalette {
+                is_open: true,
+                on_close: move |_| {},
+                items: vec![
+                    CommandPaletteItem::new("build", "Build Release")
+                        .with_group("Workspace")
+                        .with_shortcut("Ctrl+B"),
+                ],
+                on_select: move |_| {},
+            }
+            ContextMenuArea {
+                items: vec![FlyoutMenuItem::new("inspect", "Inspect Surface")],
+                on_select: move |_| {},
+                div { "Right-Click Target" }
+            }
         }
     }
 }
@@ -113,4 +146,6 @@ fn renders_resizable_window_floating_window_dialogs_and_flyouts() {
     assert!(html.contains("Publish Release?"));
     assert!(html.contains("Drawer Body"));
     assert!(html.contains("Pro Tip"));
+    assert!(html.contains("Build Release"));
+    assert!(html.contains("Right-Click Target"));
 }
