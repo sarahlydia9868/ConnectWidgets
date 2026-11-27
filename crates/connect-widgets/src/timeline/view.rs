@@ -20,6 +20,7 @@ pub fn StudioTimeline(
     #[props(default)] active_tab: String,
     #[props(default)] on_tab_change: Option<EventHandler<String>>,
     #[props(default = false)] playing: bool,
+    #[props(default = true)] loop_playback: bool,
     #[props(default)] on_toggle_play: Option<EventHandler<bool>>,
     #[props(default)] on_select_segment: Option<EventHandler<(usize, usize)>>,
     #[props(default)] on_trim_segment: Option<EventHandler<(usize, usize, f64, f64)>>,
@@ -37,6 +38,73 @@ pub fn StudioTimeline(
     let mut lane_bounds: Signal<Option<(f64, f64)>> = use_signal(|| None);
     let mut hover_time: Signal<Option<f64>> = use_signal(|| None);
     let mut drag = use_signal(|| TimelineDrag::Idle);
+    let mut live_playhead = use_signal(|| clamped_playhead);
+    let mut live_playing = use_signal(|| playing);
+    let mut playback_run = use_signal(|| 0_u64);
+
+    if (*live_playhead.peek() - clamped_playhead).abs() > 1e-4 {
+        live_playhead.set(clamped_playhead);
+    }
+    if *live_playing.peek() != playing {
+        live_playing.set(playing);
+    }
+
+    use_effect(use_reactive!(|(playing,)| {
+        let current_run = *playback_run.peek() + 1;
+        playback_run.set(current_run);
+        if !playing {
+            return;
+        }
+        if *live_playhead.peek() >= safe_dur - 0.02 {
+            live_playhead.set(0.0);
+            on_scrub.call(0.0);
+        }
+        spawn(async move {
+            let mut eval = document::eval(
+                r#"
+                let prev = performance.now();
+                let stopped = false;
+                dioxus.recv().then(() => { stopped = true; }).catch(() => { stopped = true; });
+                const step = (now) => {
+                    if (stopped) return;
+                    const dt = Math.min(Math.max((now - prev) / 1000, 0), 0.1);
+                    prev = now;
+                    dioxus.send(dt);
+                    requestAnimationFrame(step);
+                };
+                requestAnimationFrame(step);
+                "#,
+            );
+            while let Ok(dt) = eval.recv::<f64>().await {
+                if *playback_run.peek() != current_run || !*live_playing.peek() {
+                    let _ = eval.send(true);
+                    break;
+                }
+                if matches!(*drag.peek(), TimelineDrag::Idle) {
+                    let cur = *live_playhead.peek();
+                    let mut next = cur + dt;
+                    if next >= safe_dur {
+                        if loop_playback {
+                            next %= safe_dur;
+                        } else {
+                            next = safe_dur;
+                            live_playing.set(false);
+                            live_playhead.set(next);
+                            on_scrub.call(next);
+                            if let Some(cb) = &on_toggle_play {
+                                cb.call(false);
+                            }
+                            let _ = eval.send(true);
+                            break;
+                        }
+                    }
+                    live_playhead.set(next);
+                    on_scrub.call(next);
+                }
+            }
+            let _ = eval.send(true);
+        });
+    }));
 
     let active_drag = drag();
     let is_dragging = !matches!(active_drag, TimelineDrag::Idle);
@@ -252,6 +320,8 @@ pub fn StudioTimeline(
                         track_idx,
                         track,
                         safe_dur,
+                        clamped_playhead,
+                        playing,
                         drag,
                         ruler_el,
                         lane_bounds,
@@ -284,9 +354,8 @@ pub fn StudioTimeline(
                                 transform:translateX(-1px);background:var(--cw-accent-primary);\
                                 box-shadow:0 0 10px var(--cw-accent-glow);",
                         span {
-                            style: "position:absolute;top:-7px;left:50%;transform:translateX(-50%);width:12px;height:12px;\
-                                    border-radius:999px;background:var(--cw-accent-primary);border:2px solid var(--cw-bg-app);\
-                                    box-shadow:0 2px 8px rgba(0,0,0,0.45);pointer-events:auto;cursor:grab;",
+                            "data-playing": "{playing}",
+                            class: "cw-tl-playhead-cap",
                             onmousedown: move |evt| {
                                 evt.stop_propagation();
                                 evt.prevent_default();

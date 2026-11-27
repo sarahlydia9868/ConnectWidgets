@@ -34,6 +34,7 @@ fn StudioTimelineProbe() -> Element {
             StudioTimeline {
                 duration: 12.0,
                 playhead: 3.4,
+                playing: true,
                 on_scrub: move |_| {},
                 tabs: vec![
                     TabOption::new("all", "All Layers").with_icon(IconName::Layers),
@@ -74,6 +75,9 @@ fn renders_studio_timeline_with_tabs_playhead_and_trim_handles() {
     assert!(html.contains("Main Clip"));
     assert!(html.contains("Trim segment start"));
     assert!(html.contains("Trim segment end"));
+    assert!(html.contains("cw-tl-playhead-cap"));
+    assert!(html.contains("data-playing=\"true\""));
+    assert!(html.contains("data-playing-through=\"true\""));
     assert!(html.contains("No zoom keyframes"));
     assert!(html.contains("Generate"));
 }

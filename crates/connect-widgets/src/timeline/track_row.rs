@@ -82,6 +82,8 @@ fn render_segment_item(
     seg_idx: usize,
     seg: &TimelineSegment,
     duration: f64,
+    playhead: f64,
+    playing: bool,
     mut drag: Signal<TimelineDrag>,
     ruler_el: Signal<Option<Rc<MountedData>>>,
     mut lane_bounds: Signal<Option<(f64, f64)>>,
@@ -94,6 +96,7 @@ fn render_segment_item(
     let seg_lbl = seg.label.clone();
     let seg_det = seg.detail.clone();
     let selected = seg.selected;
+    let playing_through = playing && playhead >= seg.start && playhead <= seg.end;
     let orig_s = seg.start;
     let orig_e = seg.end;
 
@@ -103,6 +106,7 @@ fn render_segment_item(
             role: "button",
             tabindex: "0",
             "data-selected": "{selected}",
+            "data-playing-through": "{playing_through}",
             class: "cw-tl-segment",
             style: "left:{left_pct:.3}%;width:{width_pct:.3}%;",
             onmousedown: move |evt| evt.stop_propagation(),
@@ -182,6 +186,8 @@ pub(super) fn render_timeline_track_row(
     track_idx: usize,
     track: &TimelineTrack,
     safe_dur: f64,
+    playhead: f64,
+    playing: bool,
     drag: Signal<TimelineDrag>,
     ruler_el: Signal<Option<Rc<MountedData>>>,
     lane_bounds: Signal<Option<(f64, f64)>>,
@@ -294,6 +300,8 @@ pub(super) fn render_timeline_track_row(
                             seg_idx,
                             seg,
                             safe_dur,
+                            playhead,
+                            playing,
                             drag,
                             ruler_el,
                             lane_bounds,

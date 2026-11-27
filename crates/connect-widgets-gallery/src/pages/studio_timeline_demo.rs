@@ -195,13 +195,7 @@ pub fn StudioTimelineSampleCard() -> Element {
                 playhead: playhead(),
                 on_scrub: move |t| playhead.set(t),
                 playing: playing(),
-                on_toggle_play: Some(EventHandler::new(move |next| {
-                    playing.set(next);
-                    if next {
-                        let stepped = (playhead() + 1.2) % duration;
-                        playhead.set(stepped);
-                    }
-                })),
+                on_toggle_play: Some(EventHandler::new(move |next| playing.set(next))),
                 tabs: vec![
                     TabOption::new("all", "All Layers").with_icon(IconName::Layers),
                     TabOption::new("video", "Video & Zoom").with_icon(IconName::Film),

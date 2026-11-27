@@ -13,7 +13,7 @@ web = ["dioxus/web"]
 mobile = ["dioxus/mobile"]
 
 [dependencies]
-dioxus = { workspace = true, features = ["macro", "signals", "hooks", "html"] }
+dioxus = { workspace = true, features = ["macro", "signals", "hooks", "html", "document"] }
 
 [dev-dependencies]
 dioxus-ssr = "0.6"
