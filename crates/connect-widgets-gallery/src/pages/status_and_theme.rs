@@ -256,7 +256,17 @@ pub fn ThemingPage() -> Element {
     let mut theme = use_connect_theme();
     let current_mode = (*theme.mode.read()).as_str().to_string();
     let accent_hex = theme.accent_hex.read().clone();
+    let is_auto_accent = *theme.auto_accent.read();
+    let sys_accent = theme.system_accent_hex.read().clone();
     let palette = theme.palette();
+
+    let auto_subtitle = match &sys_accent {
+        Some(hex) => format!(
+            "Automatically follow the OS accent color from Windows UISettings and Android Material You (Detected: {}).",
+            hex.to_ascii_uppercase()
+        ),
+        None => "Automatically follow the OS accent color from Windows UISettings and Android Material You / AccentColor.".to_string(),
+    };
 
     let tokens = [
         ("--cw-accent-primary", palette.primary.clone()),
@@ -271,7 +281,7 @@ pub fn ThemingPage() -> Element {
             class: "cw-stack-lg cw-w-full",
             SectionHeader {
                 title: "Theming & Design Tokens".to_string(),
-                subtitle: Some("Switch dark and light frosted glass modes and inspect synthesized CSS custom properties.".to_string()),
+                subtitle: Some("Switch dark and light frosted glass modes, sync Windows & Android system accent colors, and inspect synthesized CSS custom properties.".to_string()),
             }
 
             GlassCard {
@@ -307,10 +317,26 @@ pub fn ThemingPage() -> Element {
                         }
                     }
 
+                    div {
+                        class: "cw-card",
+                        style: "border-radius:16px;padding:14px 18px;",
+                        ToggleSwitchRow {
+                            title: "Auto System Accent (Windows & Android)".to_string(),
+                            subtitle: Some(auto_subtitle),
+                            checked: is_auto_accent,
+                            on_toggle: move |next| theme.set_auto_accent(next),
+                        }
+                    }
+
                     ColorSwatchPicker {
                         label: "Accent Color Palette".to_string(),
                         value: accent_hex.clone(),
-                        on_change: move |hex| theme.accent_hex.set(hex),
+                        auto_accent: Some(is_auto_accent),
+                        system_accent_hex: sys_accent,
+                        on_toggle_auto_accent: Some(EventHandler::new(move |next| {
+                            theme.set_auto_accent(next);
+                        })),
+                        on_change: move |hex| theme.set_custom_accent(hex),
                     }
 
                     div {
@@ -332,8 +358,9 @@ pub fn ThemingPage() -> Element {
                     CodeBlock {
                         language: "rust".to_string(),
                         code: format!(
-                            "ConnectThemeProvider {{\n    default_mode: ThemeMode::{:?},\n    default_accent_hex: \"{}\".to_string(),\n    App {}\n}}",
+                            "ConnectThemeProvider {{\n    default_mode: ThemeMode::{:?},\n    default_auto_accent: {},\n    default_accent_hex: \"{}\".to_string(),\n    App {}\n}}",
                             *theme.mode.read(),
+                            is_auto_accent,
                             accent_hex,
                             "{}"
                         ),

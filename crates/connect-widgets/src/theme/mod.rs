@@ -1,5 +1,6 @@
 pub mod palette;
 pub mod provider;
+pub mod system_accent;
 
 pub use palette::{
     compute_accent_palette, is_light_hex, normalize_hex, normalize_hex_with_fallback,
@@ -7,4 +8,8 @@ pub use palette::{
 };
 pub use provider::{
     embedded_stylesheet, use_connect_theme, ConnectThemeContext, ConnectThemeProvider,
+};
+pub use system_accent::{
+    detect_system_accent_hex, parse_android_hex_token, parse_android_overlay_accent_hex,
+    parse_css_color_to_hex,
 };

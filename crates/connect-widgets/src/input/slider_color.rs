@@ -129,6 +129,9 @@ pub fn ColorSwatchPicker(
     on_change: EventHandler<String>,
     #[props(default)] presets: Option<Vec<ColorSwatch>>,
     #[props(default = DEFAULT_ACCENT_HEX.to_string())] default_color: String,
+    #[props(default)] auto_accent: Option<bool>,
+    #[props(default)] system_accent_hex: Option<String>,
+    #[props(default)] on_toggle_auto_accent: Option<EventHandler<bool>>,
 ) -> Element {
     let swatches: Vec<ColorSwatch> = presets.unwrap_or_else(|| {
         ACCENT_PRESETS
@@ -140,7 +143,15 @@ pub fn ColorSwatchPicker(
             .collect()
     });
     let norm = value.to_ascii_lowercase();
-    let is_default = norm == default_color.to_ascii_lowercase();
+    let is_auto = auto_accent.unwrap_or(false);
+    let is_default = !is_auto && norm == default_color.to_ascii_lowercase();
+    let auto_title = match &system_accent_hex {
+        Some(sys_hex) => format!(
+            "Auto system accent (Windows / Android · {})",
+            sys_hex.to_ascii_uppercase()
+        ),
+        None => "Auto system accent (Windows / Android)".to_string(),
+    };
 
     rsx! {
         div {
@@ -154,13 +165,30 @@ pub fn ColorSwatchPicker(
                     "{label}"
                 }
                 div {
-                    class: "cw-row",
+                    class: "cw-row-wrap",
+                    style: "gap: 8px;",
+                    if let Some(auto_cb) = on_toggle_auto_accent {
+                        button {
+                            r#type: "button",
+                            title: "{auto_title}",
+                            aria_pressed: "{is_auto}",
+                            class: if is_auto {
+                                "cw-btn-accent cw-row cw-text-xs"
+                            } else {
+                                "cw-btn-standard cw-row cw-text-xs"
+                            },
+                            style: "padding: 4px 10px; border-radius: 999px; cursor: pointer; font-weight: 700; gap: 5px;",
+                            onclick: move |_| auto_cb.call(!is_auto),
+                            Icon { name: IconName::Sparkles, size: 12 }
+                            span { "Auto (System)" }
+                        }
+                    }
                     span {
                         class: "cw-mono cw-text-xs cw-text-muted",
                         style: "text-transform: uppercase;",
                         "{value}"
                     }
-                    if !is_default {
+                    if !is_default && !is_auto {
                         button {
                             r#type: "button",
                             class: "cw-btn-subtle cw-row cw-text-xs cw-text-accent",
@@ -177,7 +205,7 @@ pub fn ColorSwatchPicker(
                 style: "display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; justify-items: center;",
                 for sw in swatches.iter() {
                     {
-                        let active = norm == sw.hex.to_ascii_lowercase();
+                        let active = !is_auto && norm == sw.hex.to_ascii_lowercase();
                         let light = is_light_hex(&sw.hex);
                         let sw_hex = sw.hex.clone();
                         let sw_name = sw.name.clone();

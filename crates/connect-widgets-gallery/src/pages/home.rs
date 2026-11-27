@@ -162,9 +162,14 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 11] = [
     CategoryMeta {
         id: GalleryPageId::Theming,
         title: "Theming & Tokens",
-        subtitle: "Dynamic accent shade synthesis, dark & light frosted glass modes, and scoped CSS custom properties.",
+        subtitle: "Dynamic accent shade synthesis, Windows & Android system accent sync, dark & light frosted glass modes, and scoped CSS custom properties.",
         icon: IconName::Palette,
-        controls: &["ConnectThemeProvider", "use_connect_theme", "compute_accent_palette"],
+        controls: &[
+            "ConnectThemeProvider",
+            "use_connect_theme",
+            "detect_system_accent_hex",
+            "compute_accent_palette",
+        ],
     },
 ];
 

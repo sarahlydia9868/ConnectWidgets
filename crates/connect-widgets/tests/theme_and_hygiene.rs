@@ -2,8 +2,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use connect_widgets::{
-    compute_accent_palette, embedded_stylesheet, is_light_hex, normalize_hex,
-    ConnectThemeProvider, Icon, IconName, ThemeMode, ACCENT_PRESETS, DEFAULT_ACCENT_HEX,
+    compute_accent_palette, detect_system_accent_hex, embedded_stylesheet, is_light_hex,
+    normalize_hex, parse_android_hex_token, parse_android_overlay_accent_hex,
+    parse_css_color_to_hex, ColorSwatchPicker, ConnectThemeProvider, Icon, IconName, ThemeMode,
+    ACCENT_PRESETS, DEFAULT_ACCENT_HEX,
 };
 use dioxus::prelude::*;
 
@@ -42,6 +44,56 @@ fn normalizes_hex_and_synthesizes_palette() {
     assert_eq!(pal.primary, "#0ea5e9");
     assert_eq!(pal.rgb, "14, 165, 233");
     assert!(pal.to_inline_css_vars().contains("--cw-accent-primary:#0ea5e9;"));
+
+    // Android Material You / Monet overlay JSON & ARGB hex parsing
+    let monet_json = r#"{"android.theme.customization.color_source":"preset","android.theme.customization.theme_style":"TONAL_SPOT","android.theme.customization.system_palette":"746BC1"}"#;
+    assert_eq!(
+        parse_android_overlay_accent_hex(monet_json).as_deref(),
+        Some("#746bc1")
+    );
+    let monet_argb = r#"{"android.theme.customization.accent_color":"FF38BDF8","android.theme.customization.system_palette":"746BC1"}"#;
+    assert_eq!(
+        parse_android_overlay_accent_hex(monet_argb).as_deref(),
+        Some("#38bdf8")
+    );
+    assert_eq!(parse_android_hex_token("0038BDF8"), None);
+    assert_eq!(parse_android_overlay_accent_hex("null"), None);
+
+    // Chromium / Android System WebView computed AccentColor parsing
+    assert_eq!(
+        parse_css_color_to_hex("rgb(0, 120, 212)").as_deref(),
+        Some("#0078d4")
+    );
+    assert_eq!(
+        parse_css_color_to_hex("rgba(56, 189, 248, 0.9)").as_deref(),
+        Some("#38bdf8")
+    );
+    assert_eq!(parse_css_color_to_hex("#38f").as_deref(), Some("#3388ff"));
+    assert_eq!(parse_css_color_to_hex("rgba(0, 0, 0, 0)"), None);
+    assert_eq!(parse_css_color_to_hex("auto"), None);
+
+    if let Some(sys_hex) = detect_system_accent_hex() {
+        assert_eq!(sys_hex.len(), 7);
+        assert!(sys_hex.starts_with('#'));
+    }
+}
+
+#[component]
+fn AutoAccentProbe() -> Element {
+    rsx! {
+        ConnectThemeProvider {
+            default_mode: ThemeMode::Dark,
+            default_auto_accent: true,
+            ColorSwatchPicker {
+                label: "Accent Color Palette".to_string(),
+                value: "#3b82f6".to_string(),
+                auto_accent: Some(true),
+                system_accent_hex: Some("#0078d4".to_string()),
+                on_toggle_auto_accent: Some(EventHandler::new(move |_| {})),
+                on_change: move |_| {},
+            }
+        }
+    }
 }
 
 #[component]
@@ -74,6 +126,13 @@ fn renders_theme_provider_and_embedded_css() {
     let css = embedded_stylesheet();
     assert!(css.contains(".cw-btn:focus-visible"));
     assert!(css.contains("[data-cw-reduced-motion=\"true\"]"));
+
+    let mut auto_vdom = VirtualDom::new(AutoAccentProbe);
+    auto_vdom.rebuild_in_place();
+    let auto_html = dioxus_ssr::render(&auto_vdom);
+    assert!(auto_html.contains("data-cw-auto-accent=\"true\""));
+    assert!(auto_html.contains("Auto (System)"));
+    assert!(auto_html.contains("aria-pressed=\"true\""));
 }
 
 #[test]

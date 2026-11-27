@@ -25,7 +25,9 @@ pub use overlays::*;
 pub use text::*;
 pub use timeline::*;
 pub use theme::{
-    compute_accent_palette, embedded_stylesheet, is_light_hex, normalize_hex,
-    normalize_hex_with_fallback, use_connect_theme, AccentPalette, AccentPreset,
-    ConnectThemeContext, ConnectThemeProvider, ThemeMode, ACCENT_PRESETS, DEFAULT_ACCENT_HEX,
+    compute_accent_palette, detect_system_accent_hex, embedded_stylesheet, is_light_hex,
+    normalize_hex, normalize_hex_with_fallback, parse_android_hex_token,
+    parse_android_overlay_accent_hex, parse_css_color_to_hex, use_connect_theme, AccentPalette,
+    AccentPreset, ConnectThemeContext, ConnectThemeProvider, ThemeMode, ACCENT_PRESETS,
+    DEFAULT_ACCENT_HEX,
 };

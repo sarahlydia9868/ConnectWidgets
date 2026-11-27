@@ -21,6 +21,7 @@ use crate::pages::{
 pub fn PlaygroundApp() -> Element {
     rsx! {
         ConnectThemeProvider {
+            default_auto_accent: true,
             ToastProvider {
                 GalleryShell {}
             }
@@ -40,6 +41,18 @@ fn GalleryShell() -> Element {
             .with_group("Appearance")
             .with_icon(IconName::Palette)
             .with_keywords(vec!["theme".into(), "dark".into(), "light".into()]),
+        CommandPaletteItem::new(
+            "cmd:toggle-auto-accent",
+            "Toggle Auto System Accent (Windows / Android)",
+        )
+        .with_group("Appearance")
+        .with_icon(IconName::Sparkles)
+        .with_keywords(vec![
+            "accent".into(),
+            "windows".into(),
+            "android".into(),
+            "system".into(),
+        ]),
         CommandPaletteItem::new("cmd:toggle-motion", "Toggle Reduced Motion")
             .with_group("Appearance")
             .with_icon(IconName::Sparkles)
@@ -95,6 +108,7 @@ fn GalleryShell() -> Element {
         "Switch to Dark mode"
     };
     let active_hex = theme.accent_hex.read().to_ascii_lowercase();
+    let is_auto_accent = *theme.auto_accent.read();
 
     rsx! {
         div {
@@ -156,11 +170,25 @@ fn GalleryShell() -> Element {
 
                             div {
                                 class: "cw-accent-dots",
+                                button {
+                                    r#type: "button",
+                                    title: "Auto system accent (Windows / Android)",
+                                    aria_label: "Auto system accent",
+                                    aria_pressed: "{is_auto_accent}",
+                                    class: if is_auto_accent {
+                                        "cw-btn-accent cw-mono"
+                                    } else {
+                                        "cw-btn-standard cw-mono"
+                                    },
+                                    style: "height:22px;padding:0 7px;border-radius:999px;font-size:10px;font-weight:700;cursor:pointer;",
+                                    onclick: move |_| theme.set_auto_accent(!is_auto_accent),
+                                    "Auto"
+                                }
                                 for preset in ACCENT_PRESETS.iter().take(8) {
                                     {
                                         let p_hex = preset.hex.to_string();
                                         let p_name = preset.name;
-                                        let selected = active_hex == p_hex.to_ascii_lowercase();
+                                        let selected = !is_auto_accent && active_hex == p_hex.to_ascii_lowercase();
                                         let dot_style = if selected {
                                             format!(
                                                 "width:16px;height:16px;border-radius:999px;background:{p_hex};\
@@ -180,7 +208,7 @@ fn GalleryShell() -> Element {
                                                 title: "{p_name}",
                                                 aria_label: "Accent {p_name}",
                                                 style: "{dot_style}",
-                                                onclick: move |_| theme.accent_hex.set(p_hex.clone()),
+                                                onclick: move |_| theme.set_custom_accent(p_hex.clone()),
                                             }
                                         }
                                     }
@@ -230,6 +258,9 @@ fn GalleryShell() -> Element {
                     if cmd == "cmd:toggle-mode" {
                         let next = (*theme.mode.read()).toggle();
                         theme.mode.set(next);
+                    } else if cmd == "cmd:toggle-auto-accent" {
+                        let cur = *theme.auto_accent.read();
+                        theme.set_auto_accent(!cur);
                     } else if cmd == "cmd:toggle-motion" {
                         let cur = *theme.reduced_motion.read();
                         theme.reduced_motion.set(!cur);
