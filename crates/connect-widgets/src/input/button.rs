@@ -3,6 +3,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 use crate::icons::{Icon, IconName};
+use crate::overlays::AnchoredFlyout;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum ButtonVariant {
@@ -211,28 +212,8 @@ pub fn SplitButton(
     on_select_item: EventHandler<String>,
 ) -> Element {
     let mut open = use_signal(|| false);
-    let mut flip_up = use_signal(|| false);
     let mut anchor_data: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
-
-    let toggle_menu = move |_| {
-        if disabled {
-            return;
-        }
-        let next = !open();
-        open.set(next);
-        if next {
-            spawn(async move {
-                if let Some(el) = anchor_data() {
-                    if let Ok(rect) = el.get_client_rect().await {
-                        flip_up.set(rect.origin.y > 460.0);
-                    }
-                }
-            });
-        }
-    };
-
     let is_open = open();
-    let flip_attr = if flip_up() { "top" } else { "bottom" };
 
     rsx! {
         div {
@@ -256,7 +237,11 @@ pub fn SplitButton(
                     aria_label: "More {label} options",
                     aria_expanded: "{is_open}",
                     class: "cw-btn {size.btn_class()} {variant.css_class()} cw-split-caret",
-                    onclick: toggle_menu,
+                    onclick: move |_| {
+                        if !disabled {
+                            open.set(!is_open);
+                        }
+                    },
                     Icon {
                         name: if is_open { IconName::ChevronUp } else { IconName::ChevronDown },
                         size: 14,
@@ -264,38 +249,33 @@ pub fn SplitButton(
                 }
             }
 
-            if is_open {
-                div {
-                    class: "cw-backdrop-dismiss",
-                    onclick: move |_| open.set(false),
-                }
-                div {
-                    role: "menu",
-                    "data-align": "end",
-                    "data-flip": "{flip_attr}",
-                    class: "cw-flyout cw-anim-flyout cw-dropdown-panel",
-                    for item in items.iter() {
-                        {
-                            let item_id = item.id.clone();
-                            let item_label = item.label.clone();
-                            let item_icon = item.icon;
-                            rsx! {
-                                button {
-                                    key: "{item_id}",
-                                    r#type: "button",
-                                    role: "menuitem",
-                                    class: "cw-menu-item",
-                                    onclick: move |_| {
-                                        open.set(false);
-                                        on_select_item.call(item_id.clone());
-                                    },
-                                    span {
-                                        class: "cw-row",
-                                        if let Some(ic) = item_icon {
-                                            Icon { name: ic, size: 15, class: "cw-text-muted".to_string() }
-                                        }
-                                        span { "{item_label}" }
+            AnchoredFlyout {
+                open: is_open,
+                anchor: anchor_data,
+                align_end: true,
+                min_width: 190.0,
+                on_close: move |_| open.set(false),
+                for item in items.iter() {
+                    {
+                        let item_id = item.id.clone();
+                        let item_label = item.label.clone();
+                        let item_icon = item.icon;
+                        rsx! {
+                            button {
+                                key: "{item_id}",
+                                r#type: "button",
+                                role: "menuitem",
+                                class: "cw-menu-item",
+                                onclick: move |_| {
+                                    open.set(false);
+                                    on_select_item.call(item_id.clone());
+                                },
+                                span {
+                                    class: "cw-row",
+                                    if let Some(ic) = item_icon {
+                                        Icon { name: ic, size: 15, class: "cw-text-muted".to_string() }
                                     }
+                                    span { "{item_label}" }
                                 }
                             }
                         }
@@ -317,10 +297,8 @@ pub fn DropDownButton(
     on_select_item: EventHandler<String>,
 ) -> Element {
     let mut open = use_signal(|| false);
-    let mut flip_up = use_signal(|| false);
     let mut anchor_data: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let is_open = open();
-    let flip_attr = if flip_up() { "top" } else { "bottom" };
 
     rsx! {
         div {
@@ -333,16 +311,8 @@ pub fn DropDownButton(
                 aria_haspopup: "menu",
                 class: "cw-btn {size.btn_class()} {variant.css_class()}",
                 onclick: move |_| {
-                    let next = !open();
-                    open.set(next);
-                    if next {
-                        spawn(async move {
-                            if let Some(el) = anchor_data() {
-                                if let Ok(rect) = el.get_client_rect().await {
-                                    flip_up.set(rect.origin.y > 460.0);
-                                }
-                            }
-                        });
+                    if !disabled {
+                        open.set(!is_open);
                     }
                 },
                 if let Some(ic) = icon {
@@ -355,38 +325,32 @@ pub fn DropDownButton(
                 }
             }
 
-            if is_open {
-                div {
-                    class: "cw-backdrop-dismiss",
-                    onclick: move |_| open.set(false),
-                }
-                div {
-                    role: "menu",
-                    "data-flip": "{flip_attr}",
-                    class: "cw-flyout cw-anim-flyout cw-dropdown-panel",
-                    style: "min-width: 190px;",
-                    for item in items.iter() {
-                        {
-                            let item_id = item.id.clone();
-                            let item_label = item.label.clone();
-                            let item_icon = item.icon;
-                            rsx! {
-                                button {
-                                    key: "{item_id}",
-                                    r#type: "button",
-                                    role: "menuitem",
-                                    class: "cw-menu-item",
-                                    onclick: move |_| {
-                                        open.set(false);
-                                        on_select_item.call(item_id.clone());
-                                    },
-                                    span {
-                                        class: "cw-row",
-                                        if let Some(ic) = item_icon {
-                                            Icon { name: ic, size: 15, class: "cw-text-muted".to_string() }
-                                        }
-                                        span { "{item_label}" }
+            AnchoredFlyout {
+                open: is_open,
+                anchor: anchor_data,
+                min_width: 195.0,
+                on_close: move |_| open.set(false),
+                for item in items.iter() {
+                    {
+                        let item_id = item.id.clone();
+                        let item_label = item.label.clone();
+                        let item_icon = item.icon;
+                        rsx! {
+                            button {
+                                key: "{item_id}",
+                                r#type: "button",
+                                role: "menuitem",
+                                class: "cw-menu-item",
+                                onclick: move |_| {
+                                    open.set(false);
+                                    on_select_item.call(item_id.clone());
+                                },
+                                span {
+                                    class: "cw-row",
+                                    if let Some(ic) = item_icon {
+                                        Icon { name: ic, size: 15, class: "cw-text-muted".to_string() }
                                     }
+                                    span { "{item_label}" }
                                 }
                             }
                         }

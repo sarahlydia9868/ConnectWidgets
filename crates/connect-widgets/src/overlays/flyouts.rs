@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
+use super::anchored_flyout::AnchoredFlyout;
 use crate::icons::{Icon, IconName};
 use crate::input::{Button, ButtonVariant, ControlSize};
 
@@ -14,12 +15,8 @@ pub fn Popover(
     children: Element,
 ) -> Element {
     let mut open = use_signal(|| false);
-    let mut flip_up = use_signal(|| false);
     let mut anchor_data: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
-
     let is_open = open();
-    let flip_attr = if flip_up() { "top" } else { "bottom" };
-    let align_attr = if align_end { "end" } else { "start" };
 
     rsx! {
         div {
@@ -28,31 +25,18 @@ pub fn Popover(
             Button {
                 variant: variant,
                 left_icon: icon,
-                onclick: move |_| {
-                    let next = !open();
-                    open.set(next);
-                    if next {
-                        spawn(async move {
-                            if let Some(el) = anchor_data() {
-                                if let Ok(rect) = el.get_client_rect().await {
-                                    flip_up.set(rect.origin.y > 440.0);
-                                }
-                            }
-                        });
-                    }
-                },
+                onclick: move |_| open.set(!is_open),
                 "{label}"
             }
-            if is_open {
-                div { class: "cw-backdrop-dismiss", onclick: move |_| open.set(false) }
-                div {
-                    role: "dialog",
-                    "data-align": "{align_attr}",
-                    "data-flip": "{flip_attr}",
-                    class: "cw-flyout cw-anim-flyout cw-dropdown-panel",
-                    style: "min-width:240px;padding:16px;",
-                    {children}
-                }
+            AnchoredFlyout {
+                open: is_open,
+                anchor: anchor_data,
+                align_end: align_end,
+                min_width: 240.0,
+                role: "dialog".to_string(),
+                extra_style: "padding:16px;".to_string(),
+                on_close: move |_| open.set(false),
+                {children}
             }
         }
     }
@@ -109,12 +93,8 @@ pub fn MenuFlyout(
     on_select: EventHandler<String>,
 ) -> Element {
     let mut open = use_signal(|| false);
-    let mut flip_up = use_signal(|| false);
     let mut anchor_data: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
-
     let is_open = open();
-    let flip_attr = if flip_up() { "top" } else { "bottom" };
-    let align_attr = if align_end { "end" } else { "start" };
 
     rsx! {
         div {
@@ -124,67 +104,52 @@ pub fn MenuFlyout(
                 variant: variant,
                 left_icon: icon,
                 right_icon: Some(if is_open { IconName::ChevronUp } else { IconName::ChevronDown }),
-                onclick: move |_| {
-                    let next = !open();
-                    open.set(next);
-                    if next {
-                        spawn(async move {
-                            if let Some(el) = anchor_data() {
-                                if let Ok(rect) = el.get_client_rect().await {
-                                    flip_up.set(rect.origin.y > 440.0);
-                                }
-                            }
-                        });
-                    }
-                },
+                onclick: move |_| open.set(!is_open),
                 "{label}"
             }
 
-            if is_open {
-                div { class: "cw-backdrop-dismiss", onclick: move |_| open.set(false) }
-                div {
-                    role: "menu",
-                    "data-align": "{align_attr}",
-                    "data-flip": "{flip_attr}",
-                    class: "cw-flyout cw-anim-flyout cw-dropdown-panel",
-                    style: "min-width:210px;",
-                    for item in items.iter() {
-                        {
-                            let id = item.id.clone();
-                            let lbl = item.label.clone();
-                            let ic = item.icon;
-                            let sc = item.shortcut.clone();
-                            let danger = item.danger;
-                            let div_before = item.divider_before;
-                            let disabled = item.disabled;
-                            rsx! {
-                                div {
-                                    key: "{id}",
-                                    if div_before {
-                                        div { style: "height:1px;background:var(--cw-border);margin:4px 0;" }
+            AnchoredFlyout {
+                open: is_open,
+                anchor: anchor_data,
+                align_end: align_end,
+                min_width: 210.0,
+                on_close: move |_| open.set(false),
+                for item in items.iter() {
+                    {
+                        let id = item.id.clone();
+                        let lbl = item.label.clone();
+                        let ic = item.icon;
+                        let sc = item.shortcut.clone();
+                        let danger = item.danger;
+                        let div_before = item.divider_before;
+                        let disabled = item.disabled;
+                        rsx! {
+                            div {
+                                key: "{id}",
+                                if div_before {
+                                    div { style: "height:1px;background:var(--cw-border);margin:4px 0;" }
+                                }
+                                button {
+                                    r#type: "button",
+                                    role: "menuitem",
+                                    disabled: disabled,
+                                    "data-danger": "{danger}",
+                                    class: "cw-menu-item",
+                                    onclick: move |_| {
+                                        if !disabled {
+                                            open.set(false);
+                                            on_select.call(id.clone());
+                                        }
+                                    },
+                                    span {
+                                        class: "cw-row",
+                                        if let Some(icon_name) = ic {
+                                            Icon { name: icon_name, size: 14 }
+                                        }
+                                        span { "{lbl}" }
                                     }
-                                    button {
-                                        r#type: "button",
-                                        role: "menuitem",
-                                        disabled: disabled,
-                                        "data-danger": "{danger}",
-                                        class: "cw-menu-item",
-                                        onclick: move |_| {
-                                            if !disabled {
-                                                open.set(false);
-                                                on_select.call(id.clone());
-                                            }
-                                        },
-                                        span {
-                                            class: "cw-row",
-                                            if let Some(icon_name) = ic {
-                                                Icon { name: icon_name, size: 14 }
-                                            }
-                                            span { "{lbl}" }
-                                        }
-                                        if let Some(shortcut) = sc {
-                                            span { class: "cw-mono cw-text-xs cw-text-subtle", "{shortcut}" }
-                                        }
+                                    if let Some(shortcut) = sc {
+                                        span { class: "cw-mono cw-text-xs cw-text-subtle", "{shortcut}" }
                                     }
                                 }
                             }
@@ -202,20 +167,43 @@ pub fn Tooltip(
     children: Element,
 ) -> Element {
     let mut visible = use_signal(|| false);
+    let mut coords: Signal<(f64, f64, bool)> = use_signal(|| (0.0, 0.0, false));
+    let mut anchor_data: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let is_vis = visible();
+    let (cx, cy, ready) = coords();
+    let (tip_cls, tip_vis) = if ready {
+        ("cw-flyout cw-anim-fade cw-text-xs", "opacity:1;")
+    } else {
+        ("cw-flyout cw-text-xs", "opacity:0;")
+    };
 
     rsx! {
         span {
             class: if is_vis { "cw-anchor-wrap cw-flyout-open" } else { "cw-anchor-wrap" },
-            onmouseenter: move |_| visible.set(true),
-            onmouseleave: move |_| visible.set(false),
+            onmounted: move |evt| anchor_data.set(Some(evt.data())),
+            onmouseenter: move |_| {
+                visible.set(true);
+                spawn(async move {
+                    if let Some(el) = anchor_data() {
+                        if let Ok(r) = el.get_client_rect().await {
+                            let center_x = r.origin.x + r.size.width / 2.0;
+                            let top_y = (r.origin.y - 8.0).max(8.0);
+                            coords.set((center_x, top_y, true));
+                        }
+                    }
+                });
+            },
+            onmouseleave: move |_| {
+                visible.set(false);
+                coords.set((0.0, 0.0, false));
+            },
             {children}
             if is_vis {
                 span {
                     role: "tooltip",
-                    class: "cw-flyout cw-anim-pop cw-text-xs",
-                    style: "position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);\
-                            z-index:85;padding:6px 11px;border-radius:10px;white-space:nowrap;pointer-events:none;font-weight:600;",
+                    class: "{tip_cls}",
+                    style: "position:fixed;left:{cx:.1}px;top:{cy:.1}px;transform:translate(-50%,-100%);\
+                            z-index:9300;padding:6px 11px;border-radius:10px;white-space:nowrap;pointer-events:none;font-weight:600;{tip_vis}",
                     "{text}"
                 }
             }

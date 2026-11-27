@@ -3,6 +3,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 use crate::icons::{Icon, IconName};
+use crate::overlays::AnchoredFlyout;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct SuggestionItem {
@@ -37,7 +38,6 @@ pub fn AutoSuggestBox(
     #[props(default = false)] disabled: bool,
 ) -> Element {
     let mut open = use_signal(|| false);
-    let mut flip_up = use_signal(|| false);
     let mut anchor_data: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
 
     let q = value.trim().to_ascii_lowercase();
@@ -58,36 +58,27 @@ pub fn AutoSuggestBox(
     };
 
     let is_open = open() && !filtered.is_empty();
-    let flip_attr = if flip_up() { "top" } else { "bottom" };
+    let aria = label.clone().unwrap_or_else(|| placeholder.clone());
 
     rsx! {
         div {
             class: if is_open { "cw-stack-xs cw-anchor-block cw-flyout-open" } else { "cw-stack-xs cw-anchor-block" },
-            onmounted: move |evt| anchor_data.set(Some(evt.data())),
             if let Some(lbl) = &label {
                 label { class: "cw-field-label", "{lbl}" }
             }
             div {
                 class: "cw-input-surface cw-input-wrap",
                 "data-open": "{is_open}",
+                onmounted: move |evt| anchor_data.set(Some(evt.data())),
                 Icon { name: IconName::Search, size: 14, class: "cw-text-subtle".to_string() }
                 input {
                     r#type: "text",
                     disabled: disabled,
                     placeholder: "{placeholder}",
                     value: "{value}",
-                    aria_label: label.clone().unwrap_or_else(|| placeholder.clone()),
+                    aria_label: "{aria}",
                     class: "cw-input-bare",
-                    onfocus: move |_| {
-                        open.set(true);
-                        spawn(async move {
-                            if let Some(el) = anchor_data() {
-                                if let Ok(rect) = el.get_client_rect().await {
-                                    flip_up.set(rect.origin.y > 460.0);
-                                }
-                            }
-                        });
-                    },
+                    onfocus: move |_| open.set(true),
                     oninput: move |evt| {
                         on_change.call(evt.value());
                         open.set(true);
@@ -105,44 +96,41 @@ pub fn AutoSuggestBox(
                 }
             }
 
-            if is_open {
-                div {
-                    class: "cw-backdrop-dismiss",
-                    onclick: move |_| open.set(false),
-                }
-                div {
-                    role: "listbox",
-                    "data-flip": "{flip_attr}",
-                    class: "cw-flyout cw-anim-flyout cw-dropdown-panel",
-                    for item in filtered.iter() {
-                        {
-                            let entry = item.clone();
-                            let entry_id = entry.id.clone();
-                            let entry_lbl = entry.label.clone();
-                            let entry_sub = entry.subtitle.clone();
-                            rsx! {
-                                button {
-                                    key: "{entry_id}",
-                                    r#type: "button",
-                                    role: "option",
-                                    class: "cw-menu-item",
-                                    onclick: move |_| {
-                                        on_change.call(entry.label.clone());
-                                        if let Some(handler) = &on_select_suggestion {
-                                            handler.call(entry.clone());
-                                        }
-                                        open.set(false);
-                                    },
+            AnchoredFlyout {
+                open: is_open,
+                anchor: anchor_data,
+                match_width: true,
+                min_width: 180.0,
+                role: "listbox".to_string(),
+                on_close: move |_| open.set(false),
+                for item in filtered.iter() {
+                    {
+                        let entry = item.clone();
+                        let entry_id = entry.id.clone();
+                        let entry_lbl = entry.label.clone();
+                        let entry_sub = entry.subtitle.clone();
+                        rsx! {
+                            button {
+                                key: "{entry_id}",
+                                r#type: "button",
+                                role: "option",
+                                class: "cw-menu-item",
+                                onclick: move |_| {
+                                    on_change.call(entry.label.clone());
+                                    if let Some(handler) = &on_select_suggestion {
+                                        handler.call(entry.clone());
+                                    }
+                                    open.set(false);
+                                },
+                                div {
+                                    class: "cw-stack-xs cw-flex-1",
                                     div {
-                                        class: "cw-stack-xs cw-flex-1",
-                                        div {
-                                            class: "cw-text-sm cw-text-fg cw-truncate",
-                                            style: "font-weight: 600;",
-                                            "{entry_lbl}"
-                                        }
-                                        if let Some(sub) = entry_sub {
-                                            div { class: "cw-text-xs cw-text-muted cw-truncate", "{sub}" }
-                                        }
+                                        class: "cw-text-sm cw-text-fg cw-truncate",
+                                        style: "font-weight: 600;",
+                                        "{entry_lbl}"
+                                    }
+                                    if let Some(sub) = entry_sub {
+                                        div { class: "cw-text-xs cw-text-muted cw-truncate", "{sub}" }
                                     }
                                 }
                             }
@@ -170,6 +158,7 @@ pub fn NumberBox(
     } else {
         format!("{value:.2}")
     };
+    let aria = label.clone().unwrap_or_else(|| "Number input".to_string());
 
     rsx! {
         div {
@@ -181,15 +170,16 @@ pub fn NumberBox(
                 class: "cw-input-surface",
                 style: "height:38px;border-radius:12px;display:inline-flex;align-items:center;overflow:hidden;width:100%;",
                 input {
-                    r#type: "number",
+                    r#type: "text",
+                    inputmode: "decimal",
                     disabled: disabled,
                     value: "{formatted}",
-                    step: "{step}",
-                    aria_label: label.unwrap_or_else(|| "Number input".to_string()),
+                    aria_label: "{aria}",
                     class: "cw-input-bare cw-mono",
                     style: "padding: 0 14px;",
                     oninput: move |evt| {
-                        if let Ok(parsed) = evt.value().parse::<f64>() {
+                        let raw = evt.value();
+                        if let Ok(parsed) = raw.trim().parse::<f64>() {
                             on_change.call(clamp(parsed));
                         }
                     },
@@ -201,7 +191,7 @@ pub fn NumberBox(
                         aria_label: "Decrement",
                         disabled: disabled || value <= min,
                         class: "cw-btn-subtle",
-                        style: "width:32px;height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;",
+                        style: "width:34px;height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;",
                         onclick: move |_| on_change.call(clamp(value - step)),
                         Icon { name: IconName::Minus, size: 14 }
                     }
@@ -210,7 +200,7 @@ pub fn NumberBox(
                         aria_label: "Increment",
                         disabled: disabled || value >= max,
                         class: "cw-btn-subtle",
-                        style: "width:32px;height:100%;border-left:1px solid var(--cw-border);display:flex;align-items:center;justify-content:center;cursor:pointer;",
+                        style: "width:34px;height:100%;border-left:1px solid var(--cw-border);display:flex;align-items:center;justify-content:center;cursor:pointer;",
                         onclick: move |_| on_change.call(clamp(value + step)),
                         Icon { name: IconName::Plus, size: 14 }
                     }

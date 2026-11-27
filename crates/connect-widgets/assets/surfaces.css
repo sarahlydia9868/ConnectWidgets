@@ -1,19 +1,45 @@
+/*
+ * Backdrop blur is placed on ::before pseudo-layers (z-index: -1) rather than
+ * on .cw-panel / .cw-window / .cw-card directly so containers never trap
+ * viewport-fixed (position: fixed) flyout menus inside overflow: auto/hidden boxes.
+ */
 .cw-panel {
-  background: var(--cw-bg-panel);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  position: relative;
+  z-index: 0;
   border: 1px solid var(--cw-border);
   box-shadow: var(--cw-shadow-elevated);
   color: var(--cw-text-primary);
 }
 
+.cw-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--cw-bg-panel);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  pointer-events: none;
+}
+
 .cw-window {
-  background: var(--cw-bg-window);
-  backdrop-filter: blur(24px) saturate(175%);
-  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  z-index: 0;
   border: 1px solid var(--cw-border-strong);
   box-shadow: var(--cw-shadow-window);
   color: var(--cw-text-primary);
+}
+
+.cw-window::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--cw-bg-window);
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  pointer-events: none;
 }
 
 .cw-flyout {
@@ -27,24 +53,36 @@
 
 .cw-card {
   position: relative;
-  background: var(--cw-bg-card);
-  backdrop-filter: blur(16px) saturate(150%);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  z-index: 0;
   border: 1px solid var(--cw-border);
   box-shadow: var(--cw-shadow-card);
   color: var(--cw-text-primary);
-  transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+  transition: border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Automatically elevate card stacking context when an anchored flyout or tooltip is open */
+.cw-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--cw-bg-card);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  pointer-events: none;
+  transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Elevate ancestor stacking context whenever an anchored flyout or tooltip is open */
 .cw-card:has([aria-expanded="true"]),
 .cw-card:has(.cw-flyout-open),
 .cw-sample-section:has([aria-expanded="true"]),
-.cw-sample-section:has(.cw-flyout-open) {
-  z-index: 45;
+.cw-sample-section:has(.cw-flyout-open),
+.cw-window:has([aria-expanded="true"]),
+.cw-window:has(.cw-flyout-open) {
+  z-index: 500 !important;
 }
 
 .cw-card-interactive {
@@ -53,7 +91,6 @@
 
 .cw-card-interactive:hover,
 button.cw-card:hover:not(:disabled) {
-  background: var(--cw-bg-card-hover);
   border-color: var(--cw-border-strong);
   transform: translateY(-1px);
   box-shadow:
@@ -61,15 +98,32 @@ button.cw-card:hover:not(:disabled) {
     inset 0 1px 0 0 var(--cw-specular);
 }
 
+.cw-card-interactive:hover::before,
+button.cw-card:hover:not(:disabled)::before {
+  background: var(--cw-bg-card-hover);
+}
+
 .cw-card-active {
   position: relative;
-  background: rgba(var(--cw-accent-rgb), 0.16);
+  z-index: 0;
   border: 1.5px solid rgba(var(--cw-accent-border-rgb), 0.72);
   box-shadow:
     0 8px 24px -4px rgba(var(--cw-accent-rgb), 0.28),
     inset 0 1px 0 0 rgba(255, 255, 255, 0.2);
   color: var(--cw-text-primary);
   transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cw-card-active::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: rgba(var(--cw-accent-rgb), 0.16);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  pointer-events: none;
 }
 
 .cw-dock-btn,
@@ -193,6 +247,9 @@ button.cw-card:hover:not(:disabled) {
 }
 
 .cw-pill-bar {
+  position: relative;
+  width: fit-content;
+  align-self: flex-start;
   background: var(--cw-bg-btn);
   backdrop-filter: blur(18px) saturate(160%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);

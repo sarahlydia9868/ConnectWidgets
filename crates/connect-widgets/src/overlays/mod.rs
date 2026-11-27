@@ -1,8 +1,10 @@
+pub mod anchored_flyout;
 pub mod dialogs_drawer;
 pub mod floating_window;
 pub mod flyouts;
 pub mod resizable_window;
 
+pub use anchored_flyout::{measure_flyout_placement, AnchoredFlyout, FlyoutPlacement};
 pub use dialogs_drawer::{ContentDialog, DrawerShell, DrawerTab, ModalDialog};
 pub use floating_window::{FloatingPosition, FloatingWindow};
 pub use flyouts::{FlyoutMenuItem, MenuFlyout, Popover, TeachingTip, Tooltip};

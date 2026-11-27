@@ -1,6 +1,10 @@
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 
-use super::palette::{compute_accent_palette, normalize_hex, AccentPalette, ThemeMode, DEFAULT_ACCENT_HEX};
+use super::palette::{
+    compute_accent_palette, normalize_hex, AccentPalette, ThemeMode, DEFAULT_ACCENT_HEX,
+};
 
 const TOKENS_CSS: &str = include_str!("../../assets/tokens.css");
 const SURFACES_CSS: &str = include_str!("../../assets/surfaces.css");
@@ -12,16 +16,28 @@ pub fn embedded_stylesheet() -> String {
     format!("{TOKENS_CSS}\n{SURFACES_CSS}\n{KEYFRAMES_CSS}\n{LAYOUT_CSS}\n{CONTROLS_CSS}")
 }
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy)]
 pub struct ConnectThemeContext {
     pub mode: Signal<ThemeMode>,
     pub accent_hex: Signal<String>,
     pub reduced_motion: Signal<bool>,
+    pub viewport_el: Signal<Option<Rc<MountedData>>>,
 }
 
 impl ConnectThemeContext {
     pub fn palette(&self) -> AccentPalette {
         compute_accent_palette(&self.accent_hex.read())
+    }
+
+    pub async fn viewport_size(&self) -> (f64, f64) {
+        if let Some(el) = (self.viewport_el)() {
+            if let Ok(rect) = el.get_client_rect().await {
+                let w = if rect.size.width > 0.0 { rect.size.width } else { 1280.0 };
+                let h = if rect.size.height > 0.0 { rect.size.height } else { 840.0 };
+                return (w, h);
+            }
+        }
+        (1280.0, 840.0)
     }
 }
 
@@ -40,11 +56,13 @@ pub fn ConnectThemeProvider(
     let mode = use_signal(|| default_mode);
     let accent_hex = use_signal(|| normalize_hex(&default_accent_hex));
     let reduced = use_signal(|| reduced_motion);
+    let mut viewport_el: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
 
     let ctx = ConnectThemeContext {
         mode,
         accent_hex,
         reduced_motion: reduced,
+        viewport_el,
     };
     use_context_provider(|| ctx);
 
@@ -61,6 +79,7 @@ pub fn ConnectThemeProvider(
             "data-cw-reduced-motion": if *reduced.read() { "true" } else { "false" },
             class: "cw-root {class}",
             style: "{inline_vars}",
+            onmounted: move |evt| viewport_el.set(Some(evt.data())),
             {children}
         }
     }

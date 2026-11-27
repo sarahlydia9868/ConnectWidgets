@@ -3,6 +3,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 use crate::icons::{Icon, IconName};
+use crate::overlays::AnchoredFlyout;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct SelectOption {
@@ -48,7 +49,6 @@ pub fn ComboBox(
 ) -> Element {
     let mut open = use_signal(|| false);
     let mut query = use_signal(String::new);
-    let mut flip_up = use_signal(|| false);
     let mut anchor_data: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
 
     let selected = options.iter().find(|o| o.value == value).cloned();
@@ -69,12 +69,15 @@ pub fn ComboBox(
         .collect();
 
     let is_open = open();
-    let flip_attr = if flip_up() { "top" } else { "bottom" };
+    let btn_style = if disabled {
+        "justify-content:space-between;opacity:0.45;cursor:not-allowed;"
+    } else {
+        "justify-content:space-between;cursor:pointer;"
+    };
 
     rsx! {
         div {
             class: if is_open { "cw-stack-xs cw-anchor-block cw-flyout-open" } else { "cw-stack-xs cw-anchor-block" },
-            onmounted: move |evt| anchor_data.set(Some(evt.data())),
             if let Some(lbl) = &label {
                 label { class: "cw-field-label", "{lbl}" }
             }
@@ -86,25 +89,12 @@ pub fn ComboBox(
                 aria_expanded: "{is_open}",
                 "data-open": "{is_open}",
                 class: "cw-input-surface cw-input-wrap",
-                style: if disabled {
-                    "justify-content:space-between;opacity:0.45;cursor:not-allowed;"
-                } else {
-                    "justify-content:space-between;cursor:pointer;"
-                },
+                style: "{btn_style}",
+                onmounted: move |evt| anchor_data.set(Some(evt.data())),
                 onclick: move |_| {
                     if !disabled {
-                        let next = !open();
                         query.set(String::new());
-                        open.set(next);
-                        if next {
-                            spawn(async move {
-                                if let Some(el) = anchor_data() {
-                                    if let Ok(rect) = el.get_client_rect().await {
-                                        flip_up.set(rect.origin.y > 440.0);
-                                    }
-                                }
-                            });
-                        }
+                        open.set(!is_open);
                     }
                 },
                 span {
@@ -130,76 +120,73 @@ pub fn ComboBox(
                 }
             }
 
-            if is_open {
-                div {
-                    class: "cw-backdrop-dismiss",
-                    onclick: move |_| open.set(false),
-                }
-                div {
-                    role: "listbox",
-                    "data-flip": "{flip_attr}",
-                    class: "cw-flyout cw-anim-flyout cw-dropdown-panel",
-                    if searchable {
-                        div {
-                            class: "cw-input-surface cw-row",
-                            style: "padding: 6px 10px; border-radius: 10px; margin-bottom: 4px;",
-                            Icon { name: IconName::Search, size: 14, class: "cw-text-subtle".to_string() }
-                            input {
-                                r#type: "text",
-                                value: "{query}",
-                                placeholder: "{search_placeholder}",
-                                class: "cw-input-bare cw-text-xs",
-                                oninput: move |e| query.set(e.value()),
-                            }
+            AnchoredFlyout {
+                open: is_open,
+                anchor: anchor_data,
+                match_width: true,
+                min_width: 170.0,
+                role: "listbox".to_string(),
+                on_close: move |_| open.set(false),
+                if searchable {
+                    div {
+                        class: "cw-input-surface cw-row",
+                        style: "padding: 6px 10px; border-radius: 10px; margin-bottom: 4px;",
+                        Icon { name: IconName::Search, size: 14, class: "cw-text-subtle".to_string() }
+                        input {
+                            r#type: "text",
+                            value: "{query}",
+                            placeholder: "{search_placeholder}",
+                            class: "cw-input-bare cw-text-xs",
+                            oninput: move |e| query.set(e.value()),
                         }
                     }
+                }
 
-                    if filtered.is_empty() {
-                        div {
-                            class: "cw-text-xs cw-text-subtle",
-                            style: "padding: 10px 12px; text-align: center;",
-                            "No matching options"
-                        }
-                    } else {
-                        for opt in filtered.iter() {
-                            {
-                                let active = opt.value == value;
-                                let opt_val = opt.value.clone();
-                                let opt_lbl = opt.label.clone();
-                                let opt_desc = opt.description.clone();
-                                let opt_icon = opt.icon;
-                                let opt_disabled = opt.disabled;
-                                rsx! {
-                                    button {
-                                        key: "{opt_val}",
-                                        r#type: "button",
-                                        role: "option",
-                                        aria_selected: "{active}",
-                                        disabled: opt_disabled,
-                                        "data-active": "{active}",
-                                        class: "cw-menu-item",
-                                        onclick: move |_| {
-                                            if !opt_disabled {
-                                                on_change.call(opt_val.clone());
-                                                open.set(false);
-                                            }
-                                        },
+                if filtered.is_empty() {
+                    div {
+                        class: "cw-text-xs cw-text-subtle",
+                        style: "padding: 10px 12px; text-align: center;",
+                        "No matching options"
+                    }
+                } else {
+                    for opt in filtered.iter() {
+                        {
+                            let active = opt.value == value;
+                            let opt_val = opt.value.clone();
+                            let opt_lbl = opt.label.clone();
+                            let opt_desc = opt.description.clone();
+                            let opt_icon = opt.icon;
+                            let opt_disabled = opt.disabled;
+                            rsx! {
+                                button {
+                                    key: "{opt_val}",
+                                    r#type: "button",
+                                    role: "option",
+                                    aria_selected: "{active}",
+                                    disabled: opt_disabled,
+                                    "data-active": "{active}",
+                                    class: "cw-menu-item",
+                                    onclick: move |_| {
+                                        if !opt_disabled {
+                                            on_change.call(opt_val.clone());
+                                            open.set(false);
+                                        }
+                                    },
+                                    span {
+                                        class: "cw-row cw-flex-1",
+                                        if let Some(ic) = opt_icon {
+                                            Icon { name: ic, size: 15 }
+                                        }
                                         span {
-                                            class: "cw-row cw-flex-1",
-                                            if let Some(ic) = opt_icon {
-                                                Icon { name: ic, size: 15 }
-                                            }
-                                            span {
-                                                class: "cw-stack-xs cw-flex-1",
-                                                span { class: "cw-truncate", "{opt_lbl}" }
-                                                if let Some(desc) = opt_desc {
-                                                    span { class: "cw-text-xs cw-text-muted cw-truncate", "{desc}" }
-                                                }
+                                            class: "cw-stack-xs cw-flex-1",
+                                            span { class: "cw-truncate", "{opt_lbl}" }
+                                            if let Some(desc) = opt_desc {
+                                                span { class: "cw-text-xs cw-text-muted cw-truncate", "{desc}" }
                                             }
                                         }
-                                        if active {
-                                            Icon { name: IconName::Check, size: 15, class: "cw-text-accent".to_string() }
-                                        }
+                                    }
+                                    if active {
+                                        Icon { name: IconName::Check, size: 15, class: "cw-text-accent".to_string() }
                                     }
                                 }
                             }

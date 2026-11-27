@@ -3,6 +3,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 use crate::icons::{Icon, IconName};
+use crate::overlays::AnchoredFlyout;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct BreadcrumbEntry {
@@ -109,10 +110,8 @@ pub fn CommandBar(
     on_command: EventHandler<String>,
 ) -> Element {
     let mut overflow_open = use_signal(|| false);
-    let mut flip_up = use_signal(|| false);
     let mut anchor_data: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let is_open = overflow_open();
-    let flip_attr = if flip_up() { "top" } else { "bottom" };
 
     rsx! {
         div {
@@ -157,51 +156,37 @@ pub fn CommandBar(
                         aria_expanded: "{is_open}",
                         class: "cw-btn-subtle",
                         style: "width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;",
-                        onclick: move |_| {
-                            let next = !overflow_open();
-                            overflow_open.set(next);
-                            if next {
-                                spawn(async move {
-                                    if let Some(el) = anchor_data() {
-                                        if let Ok(rect) = el.get_client_rect().await {
-                                            flip_up.set(rect.origin.y > 460.0);
-                                        }
-                                    }
-                                });
-                            }
-                        },
+                        onclick: move |_| overflow_open.set(!is_open),
                         Icon { name: IconName::MoreHorizontal, size: 16 }
                     }
 
-                    if is_open {
-                        div { class: "cw-backdrop-dismiss", onclick: move |_| overflow_open.set(false) }
-                        div {
-                            role: "menu",
-                            "data-align": "end",
-                            "data-flip": "{flip_attr}",
-                            class: "cw-flyout cw-anim-flyout cw-dropdown-panel",
-                            for cmd in secondary_commands.iter() {
-                                {
-                                    let cmd_id = cmd.id.clone();
-                                    let cmd_lbl = cmd.label.clone();
-                                    let cmd_icon = cmd.icon;
-                                    rsx! {
-                                        button {
-                                            key: "{cmd_id}",
-                                            r#type: "button",
-                                            role: "menuitem",
-                                            class: "cw-menu-item",
-                                            onclick: move |_| {
-                                                overflow_open.set(false);
-                                                on_command.call(cmd_id.clone());
-                                            },
-                                            span {
-                                                class: "cw-row",
-                                                if let Some(ic) = cmd_icon {
-                                                    Icon { name: ic, size: 14, class: "cw-text-muted".to_string() }
-                                                }
-                                                span { "{cmd_lbl}" }
+                    AnchoredFlyout {
+                        open: is_open,
+                        anchor: anchor_data,
+                        align_end: true,
+                        min_width: 180.0,
+                        on_close: move |_| overflow_open.set(false),
+                        for cmd in secondary_commands.iter() {
+                            {
+                                let cmd_id = cmd.id.clone();
+                                let cmd_lbl = cmd.label.clone();
+                                let cmd_icon = cmd.icon;
+                                rsx! {
+                                    button {
+                                        key: "{cmd_id}",
+                                        r#type: "button",
+                                        role: "menuitem",
+                                        class: "cw-menu-item",
+                                        onclick: move |_| {
+                                            overflow_open.set(false);
+                                            on_command.call(cmd_id.clone());
+                                        },
+                                        span {
+                                            class: "cw-row",
+                                            if let Some(ic) = cmd_icon {
+                                                Icon { name: ic, size: 14, class: "cw-text-muted".to_string() }
                                             }
+                                            span { "{cmd_lbl}" }
                                         }
                                     }
                                 }

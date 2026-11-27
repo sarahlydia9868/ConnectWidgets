@@ -7,6 +7,7 @@ use super::date_utils::{
     MONTH_NAMES_SHORT, WEEKDAY_SHORT,
 };
 use crate::icons::{Icon, IconName};
+use crate::overlays::AnchoredFlyout;
 
 #[component]
 pub fn CalendarView(
@@ -284,16 +285,13 @@ pub fn DatePicker(
     #[props(default = false)] disabled: bool,
 ) -> Element {
     let mut open = use_signal(|| false);
-    let mut flip_up = use_signal(|| false);
     let mut anchor_data: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let parts = parse_iso_parts(&value_iso);
     let is_open = open();
-    let flip_attr = if flip_up() { "top" } else { "bottom" };
 
     rsx! {
         div {
             class: if is_open { "cw-stack-xs cw-anchor-block cw-flyout-open" } else { "cw-stack-xs cw-anchor-block" },
-            onmounted: move |evt| anchor_data.set(Some(evt.data())),
             if let Some(lbl) = &label {
                 label { class: "cw-field-label", "{lbl}" }
             }
@@ -304,39 +302,31 @@ pub fn DatePicker(
                 "data-open": "{is_open}",
                 class: "cw-input-surface cw-input-wrap",
                 style: "justify-content:space-between;cursor:pointer;",
+                onmounted: move |evt| anchor_data.set(Some(evt.data())),
                 onclick: move |_| {
                     if !disabled {
-                        let next = !open();
-                        open.set(next);
-                        if next {
-                            spawn(async move {
-                                if let Some(el) = anchor_data() {
-                                    if let Ok(rect) = el.get_client_rect().await {
-                                        flip_up.set(rect.origin.y > 400.0);
-                                    }
-                                }
-                            });
-                        }
+                        open.set(!is_open);
                     }
                 },
                 span { class: "cw-tabular cw-text-fg", style: "font-weight:500;", "{parts.format_date_short()}" }
                 Icon { name: IconName::Calendar, size: 15, class: "cw-text-muted".to_string() }
             }
 
-            if is_open {
-                div { class: "cw-backdrop-dismiss", onclick: move |_| open.set(false) }
-                div {
-                    "data-flip": "{flip_attr}",
-                    class: "cw-anim-flyout cw-dropdown-panel",
-                    style: "padding:0;min-width:auto;max-height:none;overflow:visible;",
-                    CalendarView {
-                        value_iso: value_iso,
-                        on_change_iso: move |iso| {
-                            on_change_iso.call(iso);
-                            open.set(false);
-                        },
-                        on_done: move |_| open.set(false),
-                    }
+            AnchoredFlyout {
+                open: is_open,
+                anchor: anchor_data,
+                min_width: 266.0,
+                estimated_height: 330.0,
+                role: "dialog".to_string(),
+                extra_style: "padding:0;max-height:none;overflow:visible;border:0;background:transparent;box-shadow:none;backdrop-filter:none;".to_string(),
+                on_close: move |_| open.set(false),
+                CalendarView {
+                    value_iso: value_iso,
+                    on_change_iso: move |iso| {
+                        on_change_iso.call(iso);
+                        open.set(false);
+                    },
+                    on_done: move |_| open.set(false),
                 }
             }
         }
@@ -351,16 +341,13 @@ pub fn TimePicker(
     #[props(default = false)] disabled: bool,
 ) -> Element {
     let mut open = use_signal(|| false);
-    let mut flip_up = use_signal(|| false);
     let mut anchor_data: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let parts = parse_iso_parts(&value_iso);
     let is_open = open();
-    let flip_attr = if flip_up() { "top" } else { "bottom" };
 
     rsx! {
         div {
             class: if is_open { "cw-stack-xs cw-anchor-block cw-flyout-open" } else { "cw-stack-xs cw-anchor-block" },
-            onmounted: move |evt| anchor_data.set(Some(evt.data())),
             if let Some(lbl) = &label {
                 label { class: "cw-field-label", "{lbl}" }
             }
@@ -371,35 +358,27 @@ pub fn TimePicker(
                 "data-open": "{is_open}",
                 class: "cw-input-surface cw-input-wrap",
                 style: "justify-content:space-between;cursor:pointer;",
+                onmounted: move |evt| anchor_data.set(Some(evt.data())),
                 onclick: move |_| {
                     if !disabled {
-                        let next = !open();
-                        open.set(next);
-                        if next {
-                            spawn(async move {
-                                if let Some(el) = anchor_data() {
-                                    if let Ok(rect) = el.get_client_rect().await {
-                                        flip_up.set(rect.origin.y > 420.0);
-                                    }
-                                }
-                            });
-                        }
+                        open.set(!is_open);
                     }
                 },
                 span { class: "cw-tabular cw-text-fg", style: "font-weight:500;", "{parts.format_time_12h()}" }
                 Icon { name: IconName::Clock, size: 15, class: "cw-text-muted".to_string() }
             }
 
-            if is_open {
-                div { class: "cw-backdrop-dismiss", onclick: move |_| open.set(false) }
-                div {
-                    "data-flip": "{flip_attr}",
-                    class: "cw-flyout cw-anim-flyout cw-dropdown-panel",
-                    style: "min-width:auto;max-height:none;padding:12px;border-radius:22px;",
-                    TimeScrollColumns {
-                        parts: parts,
-                        on_change_parts: move |next: DateTimeParts| on_change_iso.call(next.to_iso_string()),
-                    }
+            AnchoredFlyout {
+                open: is_open,
+                anchor: anchor_data,
+                min_width: 185.0,
+                estimated_height: 290.0,
+                role: "dialog".to_string(),
+                extra_style: "padding:12px;border-radius:22px;max-height:none;".to_string(),
+                on_close: move |_| open.set(false),
+                TimeScrollColumns {
+                    parts: parts,
+                    on_change_parts: move |next: DateTimeParts| on_change_iso.call(next.to_iso_string()),
                 }
             }
         }
@@ -413,16 +392,13 @@ pub fn FloatingDateTimePicker(
     #[props(default = "Select date and time".to_string())] aria_label: String,
 ) -> Element {
     let mut open = use_signal(|| false);
-    let mut flip_up = use_signal(|| false);
     let mut anchor_data: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let parts = parse_iso_parts(&value_iso);
     let is_open = open();
-    let flip_attr = if flip_up() { "top" } else { "bottom" };
 
     rsx! {
         div {
             class: if is_open { "cw-anchor-block cw-flyout-open" } else { "cw-anchor-block" },
-            onmounted: move |evt| anchor_data.set(Some(evt.data())),
             button {
                 r#type: "button",
                 aria_label: "{aria_label}",
@@ -430,40 +406,29 @@ pub fn FloatingDateTimePicker(
                 "data-open": "{is_open}",
                 class: "cw-input-surface cw-input-wrap",
                 style: "justify-content:space-between;cursor:pointer;",
-                onclick: move |_| {
-                    let next = !open();
-                    open.set(next);
-                    if next {
-                        spawn(async move {
-                            if let Some(el) = anchor_data() {
-                                if let Ok(rect) = el.get_client_rect().await {
-                                    flip_up.set(rect.origin.y > 380.0);
-                                }
-                            }
-                        });
-                    }
-                },
+                onmounted: move |evt| anchor_data.set(Some(evt.data())),
+                onclick: move |_| open.set(!is_open),
                 span { class: "cw-tabular cw-truncate cw-text-fg", style: "font-weight:500;", "{parts.format_combined()}" }
                 Icon { name: IconName::Calendar, size: 15, class: "cw-text-muted".to_string() }
             }
 
-            if is_open {
-                div { class: "cw-backdrop-dismiss", onclick: move |_| open.set(false) }
-                div {
-                    role: "dialog",
-                    "data-flip": "{flip_attr}",
-                    class: "cw-flyout cw-anim-pop cw-dropdown-panel",
-                    style: "min-width:auto;max-height:none;padding:12px;border-radius:22px;flex-direction:row;gap:12px;",
-                    CalendarView {
-                        value_iso: value_iso.clone(),
-                        on_change_iso: move |iso| on_change_iso.call(iso),
-                        on_done: move |_| open.set(false),
-                    }
-                    div { style: "width:1px;align-self:stretch;background:var(--cw-border);" }
-                    TimeScrollColumns {
-                        parts: parts,
-                        on_change_parts: move |next: DateTimeParts| on_change_iso.call(next.to_iso_string()),
-                    }
+            AnchoredFlyout {
+                open: is_open,
+                anchor: anchor_data,
+                min_width: 455.0,
+                estimated_height: 340.0,
+                role: "dialog".to_string(),
+                extra_style: "padding:12px;border-radius:22px;max-height:none;flex-direction:row;gap:12px;".to_string(),
+                on_close: move |_| open.set(false),
+                CalendarView {
+                    value_iso: value_iso.clone(),
+                    on_change_iso: move |iso| on_change_iso.call(iso),
+                    on_done: move |_| open.set(false),
+                }
+                div { style: "width:1px;align-self:stretch;background:var(--cw-border);" }
+                TimeScrollColumns {
+                    parts: parts,
+                    on_change_parts: move |next: DateTimeParts| on_change_iso.call(next.to_iso_string()),
                 }
             }
         }
