@@ -53,13 +53,22 @@ pub fn StudioTimelineSampleCard() -> Element {
                 color_hex: "#3b82f6".into(),
                 category: TrackCategory::VideoMotion,
                 removable: false,
-                clips: vec![DemoClip {
-                    id: "v-0".into(),
-                    start: 0.0,
-                    end: 12.0,
-                    label: "Main Capture".into(),
-                    detail_suffix: None,
-                }],
+                clips: vec![
+                    DemoClip {
+                        id: "v-0".into(),
+                        start: 0.0,
+                        end: 5.2,
+                        label: "Intro Shot".into(),
+                        detail_suffix: None,
+                    },
+                    DemoClip {
+                        id: "v-1".into(),
+                        start: 5.8,
+                        end: 11.6,
+                        label: "Main Capture".into(),
+                        detail_suffix: None,
+                    },
+                ],
                 empty_prompt: None,
                 empty_action: None,
             },
@@ -74,7 +83,7 @@ pub fn StudioTimelineSampleCard() -> Element {
                     DemoClip {
                         id: "t-0".into(),
                         start: 0.6,
-                        end: 5.4,
+                        end: 5.2,
                         label: "Title Overlay".into(),
                         detail_suffix: None,
                     },
@@ -139,8 +148,10 @@ pub fn StudioTimelineSampleCard() -> Element {
         })
         .collect();
 
-    let visible_ids: Vec<String> = visible_source.iter().map(|t| t.id.clone()).collect();
-    let trim_ids = visible_ids.clone();
+    let select_ids: Vec<String> = visible_source.iter().map(|t| t.id.clone()).collect();
+    let trim_ids = select_ids.clone();
+    let move_ids = select_ids.clone();
+    let reorder_ids = select_ids.clone();
 
     let ui_tracks: Vec<TimelineTrack> = visible_source
         .iter()
@@ -181,15 +192,15 @@ pub fn StudioTimelineSampleCard() -> Element {
 
     let status_badge = match &current_sel {
         Some((tid, sidx)) => format!("Selected: {tid}[{sidx}]"),
-        None => "Click any clip to inspect".to_string(),
+        None => "Click or drag any clip".to_string(),
     };
 
     rsx! {
         ControlSampleCard {
             full_span: true,
             title: "StudioTimeline (Interactive Multi-Track Editor)".to_string(),
-            description: "Switch layer tabs on top, hover for ghost timecode preview, click/drag ruler or lanes to scrub the playhead, hover segments to drag trim handles, or split clips at the playhead.".to_string(),
-            code: "StudioTimeline {\n    duration: 12.0,\n    playhead: playhead(),\n    on_scrub: move |t| playhead.set(t),\n    tabs: vec![TabOption::new(\"all\", \"All Layers\"), TabOption::new(\"video\", \"Video & Zoom\")],\n    active_tab: tab(),\n    on_tab_change: Some(EventHandler::new(move |t| tab.set(t))),\n    tracks: tracks,\n    on_select_segment: Some(EventHandler::new(select_seg)),\n    on_trim_segment: Some(EventHandler::new(trim_seg)),\n}".to_string(),
+            description: "Drag left track headers up/down to reorder tracks, drag clips left/right (pushing cleanly without overlap and swapping order when dragged all the way across a neighbor), hover edges to trim, or press Play.".to_string(),
+            code: "StudioTimeline {\n    duration: 12.0,\n    playhead: playhead(),\n    playing: playing(),\n    on_scrub: move |t| playhead.set(t),\n    tracks: tracks,\n    on_move_segments: Some(EventHandler::new(move_segs)),\n    on_reorder_track: Some(EventHandler::new(reorder_tracks)),\n    on_trim_segment: Some(EventHandler::new(trim_seg)),\n}".to_string(),
             StudioTimeline {
                 duration: duration,
                 playhead: playhead(),
@@ -278,28 +289,31 @@ pub fn StudioTimelineSampleCard() -> Element {
                         left_icon: Some(IconName::Scissors),
                         onclick: move |_| {
                             let t = playhead();
+                            let target_tid = selected_clip()
+                                .map(|(tid, _)| tid)
+                                .unwrap_or_else(|| "video".to_string());
                             let mut list = tracks.write();
-                            if let Some(v_track) = list.iter_mut().find(|tr| tr.id == "video") {
-                                if let Some(pos) = v_track
+                            if let Some(tr) = list.iter_mut().find(|x| x.id == target_tid) {
+                                if let Some(pos) = tr
                                     .clips
                                     .iter()
-                                    .position(|c| t > c.start + 0.5 && t < c.end - 0.5)
+                                    .position(|c| t > c.start + 0.45 && t < c.end - 0.45)
                                 {
-                                    let orig = v_track.clips[pos].clone();
-                                    v_track.clips[pos].end = t;
+                                    let orig = tr.clips[pos].clone();
+                                    tr.clips[pos].end = t;
                                     let n = next_extra_id();
                                     next_extra_id.set(n + 1);
-                                    v_track.clips.insert(
+                                    tr.clips.insert(
                                         pos + 1,
                                         DemoClip {
-                                            id: format!("v-split-{n}"),
+                                            id: format!("split-{n}"),
                                             start: t,
                                             end: orig.end,
-                                            label: format!("Clip {}", pos + 2),
-                                            detail_suffix: None,
+                                            label: format!("{} B", orig.label),
+                                            detail_suffix: orig.detail_suffix,
                                         },
                                     );
-                                    selected_clip.set(Some(("video".to_string(), pos + 1)));
+                                    selected_clip.set(Some((target_tid, pos + 1)));
                                 }
                             }
                         },
@@ -311,7 +325,7 @@ pub fn StudioTimelineSampleCard() -> Element {
                     }
                 }),
                 on_select_segment: Some(EventHandler::new(move |(v_idx, s_idx): (usize, usize)| {
-                    if let Some(tid) = visible_ids.get(v_idx) {
+                    if let Some(tid) = select_ids.get(v_idx) {
                         selected_clip.set(Some((tid.clone(), s_idx)));
                     }
                 })),
@@ -327,6 +341,51 @@ pub fn StudioTimelineSampleCard() -> Element {
                         }
                     },
                 )),
+                on_move_segments: Some(EventHandler::new(
+                    move |(v_idx, updated_segs, new_idx): (usize, Vec<TimelineSegment>, usize)| {
+                        if let Some(tid) = move_ids.get(v_idx) {
+                            if let Some(tr) = tracks.write().iter_mut().find(|x| &x.id == tid) {
+                                let prev_clips = tr.clips.clone();
+                                tr.clips = updated_segs
+                                    .into_iter()
+                                    .map(|seg| {
+                                        let suffix = prev_clips
+                                            .iter()
+                                            .find(|c| c.id == seg.id)
+                                            .and_then(|c| c.detail_suffix.clone());
+                                        DemoClip {
+                                            id: seg.id,
+                                            start: seg.start,
+                                            end: seg.end,
+                                            label: seg.label,
+                                            detail_suffix: suffix,
+                                        }
+                                    })
+                                    .collect();
+                            }
+                            selected_clip.set(Some((tid.clone(), new_idx)));
+                        }
+                    },
+                )),
+                on_reorder_track: Some(EventHandler::new(move |(from_v, to_v): (usize, usize)| {
+                    let Some(from_id) = reorder_ids.get(from_v) else {
+                        return;
+                    };
+                    let Some(to_id) = reorder_ids.get(to_v) else {
+                        return;
+                    };
+                    let mut list = tracks.write();
+                    let Some(src_pos) = list.iter().position(|t| &t.id == from_id) else {
+                        return;
+                    };
+                    let Some(dst_pos) = list.iter().position(|t| &t.id == to_id) else {
+                        return;
+                    };
+                    if src_pos != dst_pos {
+                        let moved = list.remove(src_pos);
+                        list.insert(dst_pos, moved);
+                    }
+                })),
                 on_remove_track: Some(EventHandler::new(move |tid: String| {
                     tracks.write().retain(|t| t.id != tid);
                     if selected_clip().as_ref().is_some_and(|(s, _)| s == &tid) {

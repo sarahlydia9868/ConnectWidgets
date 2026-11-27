@@ -2,7 +2,9 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
-use super::model::{format_timecode, format_timecode_tenths, time_from_pointer_x, TimelineTrack};
+use super::model::{
+    format_timecode, format_timecode_tenths, time_from_pointer_x, TimelineSegment, TimelineTrack,
+};
 use super::track_row::{
     apply_timeline_pointer, begin_timeline_scrub, render_timeline_track_row, TimelineDrag,
 };
@@ -24,6 +26,8 @@ pub fn StudioTimeline(
     #[props(default)] on_toggle_play: Option<EventHandler<bool>>,
     #[props(default)] on_select_segment: Option<EventHandler<(usize, usize)>>,
     #[props(default)] on_trim_segment: Option<EventHandler<(usize, usize, f64, f64)>>,
+    #[props(default)] on_move_segments: Option<EventHandler<(usize, Vec<TimelineSegment>, usize)>>,
+    #[props(default)] on_reorder_track: Option<EventHandler<(usize, usize)>>,
     #[props(default)] on_remove_track: Option<EventHandler<String>>,
     #[props(default)] on_empty_track_action: Option<EventHandler<String>>,
     #[props(default)] add_track_slot: Option<Element>,
@@ -36,12 +40,18 @@ pub fn StudioTimeline(
 
     let mut ruler_el: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let mut lane_bounds: Signal<Option<(f64, f64)>> = use_signal(|| None);
+    let mut tracks_el: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
+    let mut tracks_bounds: Signal<Option<(f64, f64)>> = use_signal(|| None);
     let mut hover_time: Signal<Option<f64>> = use_signal(|| None);
     let mut drag = use_signal(|| TimelineDrag::Idle);
+    let mut live_tracks = use_signal(|| tracks.clone());
     let mut live_playhead = use_signal(|| clamped_playhead);
     let mut live_playing = use_signal(|| playing);
     let mut playback_run = use_signal(|| 0_u64);
 
+    if *live_tracks.peek() != tracks {
+        live_tracks.set(tracks.clone());
+    }
     if (*live_playhead.peek() - clamped_playhead).abs() > 1e-4 {
         live_playhead.set(clamped_playhead);
     }
@@ -110,7 +120,9 @@ pub fn StudioTimeline(
     let is_dragging = !matches!(active_drag, TimelineDrag::Idle);
     let shield_cursor = match active_drag {
         TimelineDrag::Idle => "",
-        TimelineDrag::Scrub => "grabbing",
+        TimelineDrag::Scrub
+        | TimelineDrag::MoveSegment { .. }
+        | TimelineDrag::ReorderTrack { .. } => "grabbing",
         TimelineDrag::Trim { .. } => "ew-resize",
     };
 
@@ -119,6 +131,9 @@ pub fn StudioTimeline(
         let pct = ((ht / safe_dur) * 100.0).clamp(0.0, 100.0);
         (ht, pct)
     });
+    let track_count = tracks.len();
+    let has_move_segments = on_move_segments.is_some();
+    let has_reorder_track = on_reorder_track.is_some();
 
     rsx! {
         if is_dragging {
@@ -129,28 +144,39 @@ pub fn StudioTimeline(
                         drag.set(TimelineDrag::Idle);
                         return;
                     }
-                    let cx = evt.data().client_coordinates().x;
+                    let coords = evt.data().client_coordinates();
                     apply_timeline_pointer(
-                        cx,
-                        drag(),
+                        coords.x,
+                        coords.y,
+                        drag,
                         lane_bounds(),
+                        tracks_bounds(),
+                        live_tracks,
                         safe_dur,
                         hover_time,
                         on_scrub,
                         on_trim_segment,
+                        on_move_segments,
+                        on_reorder_track,
                     );
                 },
                 onmouseup: move |_| drag.set(TimelineDrag::Idle),
                 ontouchmove: move |evt| {
                     if let Some(t) = evt.data().touches().first() {
+                        let coords = t.client_coordinates();
                         apply_timeline_pointer(
-                            t.client_coordinates().x,
-                            drag(),
+                            coords.x,
+                            coords.y,
+                            drag,
                             lane_bounds(),
+                            tracks_bounds(),
+                            live_tracks,
                             safe_dur,
                             hover_time,
                             on_scrub,
                             on_trim_segment,
+                            on_move_segments,
+                            on_reorder_track,
                         );
                     }
                 },
@@ -315,22 +341,39 @@ pub fn StudioTimeline(
                     }
                 }
 
-                for (track_idx, track) in tracks.iter().enumerate() {
-                    {render_timeline_track_row(
-                        track_idx,
-                        track,
-                        safe_dur,
-                        clamped_playhead,
-                        playing,
-                        drag,
-                        ruler_el,
-                        lane_bounds,
-                        on_scrub,
-                        on_select_segment,
-                        on_trim_segment,
-                        on_remove_track,
-                        on_empty_track_action,
-                    )}
+                div {
+                    class: "cw-tl-tracks-list",
+                    onmounted: move |evt| {
+                        let rc = evt.data();
+                        tracks_el.set(Some(rc.clone()));
+                        spawn(async move {
+                            if let Ok(r) = rc.get_client_rect().await {
+                                tracks_bounds.set(Some((r.origin.y, r.size.height)));
+                            }
+                        });
+                    },
+                    for (track_idx, track) in tracks.iter().enumerate() {
+                        {render_timeline_track_row(
+                            track_idx,
+                            track_count,
+                            track,
+                            safe_dur,
+                            clamped_playhead,
+                            playing,
+                            drag,
+                            ruler_el,
+                            lane_bounds,
+                            tracks_el,
+                            tracks_bounds,
+                            on_scrub,
+                            on_select_segment,
+                            on_trim_segment,
+                            has_move_segments,
+                            has_reorder_track,
+                            on_remove_track,
+                            on_empty_track_action,
+                        )}
+                    }
                 }
 
                 div {
