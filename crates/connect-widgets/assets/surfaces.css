@@ -226,6 +226,27 @@ button.cw-card:hover:not(:disabled)::before {
   background: rgba(244, 63, 94, 0.28);
 }
 
+/* Keyboard focus-visible rings across interactive frosted surfaces */
+.cw-btn:focus-visible,
+.cw-icon-btn:focus-visible,
+.cw-dock-btn:focus-visible,
+.cw-switch-track:focus-visible,
+.cw-checkbox-box:focus-visible,
+.cw-radio-circle:focus-visible,
+.cw-seg-tab:focus-visible,
+.cw-nav-item:focus-visible,
+.cw-menu-item:focus-visible,
+.cw-hyperlink:focus-visible {
+  outline: 2px solid var(--cw-accent-border);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px rgba(var(--cw-accent-rgb), 0.22);
+}
+
+.cw-menu-item[data-highlighted="true"] {
+  background: var(--cw-bg-card-hover);
+  border-color: rgba(var(--cw-accent-border-rgb), 0.38);
+}
+
 .cw-input-surface {
   background: var(--cw-bg-input);
   border: 1px solid var(--cw-border-strong);

@@ -292,6 +292,12 @@ pub fn DatePicker(
     rsx! {
         div {
             class: if is_open { "cw-stack-xs cw-anchor-block cw-flyout-open" } else { "cw-stack-xs cw-anchor-block" },
+            onkeydown: move |evt| {
+                if is_open && evt.key() == Key::Escape {
+                    evt.prevent_default();
+                    open.set(false);
+                }
+            },
             if let Some(lbl) = &label {
                 label { class: "cw-field-label", "{lbl}" }
             }
@@ -348,6 +354,12 @@ pub fn TimePicker(
     rsx! {
         div {
             class: if is_open { "cw-stack-xs cw-anchor-block cw-flyout-open" } else { "cw-stack-xs cw-anchor-block" },
+            onkeydown: move |evt| {
+                if is_open && evt.key() == Key::Escape {
+                    evt.prevent_default();
+                    open.set(false);
+                }
+            },
             if let Some(lbl) = &label {
                 label { class: "cw-field-label", "{lbl}" }
             }
@@ -399,6 +411,12 @@ pub fn FloatingDateTimePicker(
     rsx! {
         div {
             class: if is_open { "cw-anchor-block cw-flyout-open" } else { "cw-anchor-block" },
+            onkeydown: move |evt| {
+                if is_open && evt.key() == Key::Escape {
+                    evt.prevent_default();
+                    open.set(false);
+                }
+            },
             button {
                 r#type: "button",
                 aria_label: "{aria_label}",

@@ -49,6 +49,7 @@ pub fn ComboBox(
 ) -> Element {
     let mut open = use_signal(|| false);
     let mut query = use_signal(String::new);
+    let mut highlight_idx = use_signal(|| 0_usize);
     let mut anchor_data: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
 
     let selected = options.iter().find(|o| o.value == value).cloned();
@@ -69,6 +70,12 @@ pub fn ComboBox(
         .collect();
 
     let is_open = open();
+    let active_hi = if filtered.is_empty() {
+        0
+    } else {
+        highlight_idx().min(filtered.len() - 1)
+    };
+    let key_items = filtered.clone();
     let btn_style = if disabled {
         "justify-content:space-between;opacity:0.45;cursor:not-allowed;"
     } else {
@@ -78,6 +85,50 @@ pub fn ComboBox(
     rsx! {
         div {
             class: if is_open { "cw-stack-xs cw-anchor-block cw-flyout-open" } else { "cw-stack-xs cw-anchor-block" },
+            onkeydown: move |evt| {
+                if !is_open {
+                    if matches!(evt.key(), Key::ArrowDown | Key::ArrowUp) && !disabled {
+                        evt.prevent_default();
+                        query.set(String::new());
+                        highlight_idx.set(0);
+                        open.set(true);
+                    }
+                    return;
+                }
+                match evt.key() {
+                    Key::Escape => {
+                        evt.prevent_default();
+                        open.set(false);
+                    }
+                    Key::ArrowDown => {
+                        if !key_items.is_empty() {
+                            evt.prevent_default();
+                            highlight_idx.set((active_hi + 1) % key_items.len());
+                        }
+                    }
+                    Key::ArrowUp => {
+                        if !key_items.is_empty() {
+                            evt.prevent_default();
+                            let prev = if active_hi == 0 {
+                                key_items.len() - 1
+                            } else {
+                                active_hi - 1
+                            };
+                            highlight_idx.set(prev);
+                        }
+                    }
+                    Key::Enter => {
+                        if let Some(opt) = key_items.get(active_hi) {
+                            if !opt.disabled {
+                                evt.prevent_default();
+                                on_change.call(opt.value.clone());
+                                open.set(false);
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            },
             if let Some(lbl) = &label {
                 label { class: "cw-field-label", "{lbl}" }
             }
@@ -94,6 +145,7 @@ pub fn ComboBox(
                 onclick: move |_| {
                     if !disabled {
                         query.set(String::new());
+                        highlight_idx.set(0);
                         open.set(!is_open);
                     }
                 },
@@ -137,7 +189,10 @@ pub fn ComboBox(
                             value: "{query}",
                             placeholder: "{search_placeholder}",
                             class: "cw-input-bare cw-text-xs",
-                            oninput: move |e| query.set(e.value()),
+                            oninput: move |e| {
+                                query.set(e.value());
+                                highlight_idx.set(0);
+                            },
                         }
                     }
                 }
@@ -149,9 +204,10 @@ pub fn ComboBox(
                         "No matching options"
                     }
                 } else {
-                    for opt in filtered.iter() {
+                    for (idx, opt) in filtered.iter().enumerate() {
                         {
                             let active = opt.value == value;
+                            let highlighted = idx == active_hi;
                             let opt_val = opt.value.clone();
                             let opt_lbl = opt.label.clone();
                             let opt_desc = opt.description.clone();
@@ -165,7 +221,9 @@ pub fn ComboBox(
                                     aria_selected: "{active}",
                                     disabled: opt_disabled,
                                     "data-active": "{active}",
+                                    "data-highlighted": "{highlighted}",
                                     class: "cw-menu-item",
+                                    onmouseenter: move |_| highlight_idx.set(idx),
                                     onclick: move |_| {
                                         if !opt_disabled {
                                             on_change.call(opt_val.clone());

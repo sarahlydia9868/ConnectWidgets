@@ -150,3 +150,23 @@
     transition: none;
   }
 }
+
+[data-cw-reduced-motion="true"] .cw-animate-number-pop,
+[data-cw-reduced-motion="true"] .cw-anim-pop,
+[data-cw-reduced-motion="true"] .cw-anim-flyout,
+[data-cw-reduced-motion="true"] .cw-anim-slide-right,
+[data-cw-reduced-motion="true"] .cw-anim-slide-left,
+[data-cw-reduced-motion="true"] .cw-anim-slide-up,
+[data-cw-reduced-motion="true"] .cw-anim-fade,
+[data-cw-reduced-motion="true"] .cw-spin {
+  animation: none !important;
+}
+
+[data-cw-reduced-motion="true"] .cw-expander-grid,
+[data-cw-reduced-motion="true"] .cw-seg-glider,
+[data-cw-reduced-motion="true"] .cw-pivot-glider,
+[data-cw-reduced-motion="true"] .cw-switch-track,
+[data-cw-reduced-motion="true"] .cw-switch-thumb,
+[data-cw-reduced-motion="true"] .cw-card {
+  transition: none !important;
+}

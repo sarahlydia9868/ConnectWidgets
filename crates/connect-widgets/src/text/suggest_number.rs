@@ -38,6 +38,7 @@ pub fn AutoSuggestBox(
     #[props(default = false)] disabled: bool,
 ) -> Element {
     let mut open = use_signal(|| false);
+    let mut highlight_idx = use_signal(|| 0_usize);
     let mut anchor_data: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
 
     let q = value.trim().to_ascii_lowercase();
@@ -58,7 +59,13 @@ pub fn AutoSuggestBox(
     };
 
     let is_open = open() && !filtered.is_empty();
+    let active_hi = if filtered.is_empty() {
+        0
+    } else {
+        highlight_idx().min(filtered.len() - 1)
+    };
     let aria = label.clone().unwrap_or_else(|| placeholder.clone());
+    let key_items = filtered.clone();
 
     rsx! {
         div {
@@ -73,15 +80,67 @@ pub fn AutoSuggestBox(
                 Icon { name: IconName::Search, size: 14, class: "cw-text-subtle".to_string() }
                 input {
                     r#type: "text",
+                    role: "combobox",
+                    aria_expanded: "{is_open}",
+                    aria_autocomplete: "list",
                     disabled: disabled,
                     placeholder: "{placeholder}",
                     value: "{value}",
                     aria_label: "{aria}",
                     class: "cw-input-bare",
-                    onfocus: move |_| open.set(true),
+                    onfocus: move |_| {
+                        highlight_idx.set(0);
+                        open.set(true);
+                    },
                     oninput: move |evt| {
                         on_change.call(evt.value());
+                        highlight_idx.set(0);
                         open.set(true);
+                    },
+                    onkeydown: move |evt| {
+                        match evt.key() {
+                            Key::Escape => {
+                                if open() {
+                                    evt.prevent_default();
+                                    open.set(false);
+                                }
+                            }
+                            Key::ArrowDown => {
+                                evt.prevent_default();
+                                if !open() {
+                                    open.set(true);
+                                    highlight_idx.set(0);
+                                } else if !key_items.is_empty() {
+                                    highlight_idx.set((active_hi + 1) % key_items.len());
+                                }
+                            }
+                            Key::ArrowUp => {
+                                evt.prevent_default();
+                                if !open() {
+                                    open.set(true);
+                                } else if !key_items.is_empty() {
+                                    let prev = if active_hi == 0 {
+                                        key_items.len() - 1
+                                    } else {
+                                        active_hi - 1
+                                    };
+                                    highlight_idx.set(prev);
+                                }
+                            }
+                            Key::Enter => {
+                                if is_open {
+                                    if let Some(chosen) = key_items.get(active_hi).cloned() {
+                                        evt.prevent_default();
+                                        on_change.call(chosen.label.clone());
+                                        if let Some(handler) = &on_select_suggestion {
+                                            handler.call(chosen);
+                                        }
+                                        open.set(false);
+                                    }
+                                }
+                            }
+                            _ => {}
+                        }
                     },
                 }
                 if !value.is_empty() && !disabled {
@@ -90,7 +149,10 @@ pub fn AutoSuggestBox(
                         aria_label: "Clear search",
                         class: "cw-text-subtle",
                         style: "cursor:pointer;display:flex;padding:2px;",
-                        onclick: move |_| on_change.call(String::new()),
+                        onclick: move |_| {
+                            on_change.call(String::new());
+                            highlight_idx.set(0);
+                        },
                         Icon { name: IconName::X, size: 14 }
                     }
                 }
@@ -103,18 +165,22 @@ pub fn AutoSuggestBox(
                 min_width: 180.0,
                 role: "listbox".to_string(),
                 on_close: move |_| open.set(false),
-                for item in filtered.iter() {
+                for (idx, item) in filtered.iter().enumerate() {
                     {
                         let entry = item.clone();
                         let entry_id = entry.id.clone();
                         let entry_lbl = entry.label.clone();
                         let entry_sub = entry.subtitle.clone();
+                        let highlighted = idx == active_hi;
                         rsx! {
                             button {
                                 key: "{entry_id}",
                                 r#type: "button",
                                 role: "option",
+                                aria_selected: "{highlighted}",
+                                "data-highlighted": "{highlighted}",
                                 class: "cw-menu-item",
+                                onmouseenter: move |_| highlight_idx.set(idx),
                                 onclick: move |_| {
                                     on_change.call(entry.label.clone());
                                     if let Some(handler) = &on_select_suggestion {

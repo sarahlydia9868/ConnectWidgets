@@ -56,7 +56,6 @@ pub struct CategoryMeta {
     pub id: GalleryPageId,
     pub title: &'static str,
     pub subtitle: &'static str,
-    pub count: u32,
     pub icon: IconName,
     pub controls: &'static [&'static str],
 }
@@ -66,7 +65,6 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 10] = [
         id: GalleryPageId::Windows,
         title: "Windows & Shells",
         subtitle: "8-way resizable desktop windows, draggable floating glass windows, and multi-tab slide-over drawers.",
-        count: 4,
         icon: IconName::AppWindow,
         controls: &["ResizableWindow", "FloatingWindow", "DrawerShell", "WindowRect"],
     },
@@ -74,7 +72,6 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 10] = [
         id: GalleryPageId::BasicInput,
         title: "Basic Input",
         subtitle: "Buttons, split & dropdown menus, switches, checkboxes, radios, combo boxes, sliders, ratings, and swatches.",
-        count: 13,
         icon: IconName::MousePointer,
         controls: &[
             "Button", "IconButton", "ToggleButton", "SplitButton", "DropDownButton",
@@ -86,7 +83,6 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 10] = [
         id: GalleryPageId::TextFields,
         title: "Text & Fields",
         subtitle: "Single-line inputs, revealable password fields, auto-suggest search, numeric steppers, text areas, and keycaps.",
-        count: 7,
         icon: IconName::Type,
         controls: &["TextBox", "PasswordBox", "SearchBox", "AutoSuggestBox", "NumberBox", "TextArea", "Kbd", "CodeBlock"],
     },
@@ -94,7 +90,6 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 10] = [
         id: GalleryPageId::DateTime,
         title: "Date & Time",
         subtitle: "Inline month/year calendars, anchored date/time flyouts, and combined datetime pickers.",
-        count: 4,
         icon: IconName::Calendar,
         controls: &["CalendarView", "DatePicker", "TimePicker", "FloatingDateTimePicker"],
     },
@@ -102,7 +97,6 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 10] = [
         id: GalleryPageId::Navigation,
         title: "Navigation",
         subtitle: "Collapsible navigation rails, sliding segmented pills, underline pivots, closable tabs, command bars, and pagination.",
-        count: 7,
         icon: IconName::Compass,
         controls: &["NavigationView", "SegmentedControl", "PivotTabs", "TabView", "BreadcrumbBar", "CommandBar", "Pagination"],
     },
@@ -110,7 +104,6 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 10] = [
         id: GalleryPageId::Layout,
         title: "Layout & Surfaces",
         subtitle: "Tactile frosted panels, interactive cards, animated expanders, accordions, split views, and labeled dividers.",
-        count: 7,
         icon: IconName::Layers,
         controls: &["GlassPanel", "GlassCard", "SectionHeader", "Divider", "Expander", "Accordion", "SplitView"],
     },
@@ -118,7 +111,6 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 10] = [
         id: GalleryPageId::Collections,
         title: "Collections & Data",
         subtitle: "Sortable & selectable data tables, hierarchical tree views, rich list views, and removable tag chips.",
-        count: 4,
         icon: IconName::FolderTree,
         controls: &["DataTable", "TreeView", "ListView", "TagChip"],
     },
@@ -126,7 +118,6 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 10] = [
         id: GalleryPageId::DialogsFlyouts,
         title: "Dialogs & Flyouts",
         subtitle: "Modal content dialogs, anchored popovers, menu flyouts, tooltips, and teaching tips.",
-        count: 6,
         icon: IconName::MessageSquare,
         controls: &["ContentDialog", "ModalDialog", "Popover", "MenuFlyout", "Tooltip", "TeachingTip"],
     },
@@ -134,7 +125,6 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 10] = [
         id: GalleryPageId::StatusInfo,
         title: "Status & Info",
         subtitle: "Severity info bars, toast notifications, progress bars/rings, badges, avatars, skeletons, and dropzones.",
-        count: 10,
         icon: IconName::Bell,
         controls: &["InfoBar", "InfoBadge", "ProgressBar", "ProgressRing", "ToastProvider", "Avatar", "AvatarGroup", "Skeleton", "EmptyState", "FileDropzone"],
     },
@@ -142,7 +132,6 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 10] = [
         id: GalleryPageId::Theming,
         title: "Theming & Tokens",
         subtitle: "Dynamic accent shade synthesis, dark & light frosted glass modes, and scoped CSS custom properties.",
-        count: 3,
         icon: IconName::Palette,
         controls: &["ConnectThemeProvider", "use_connect_theme", "compute_accent_palette"],
     },
@@ -220,7 +209,7 @@ pub fn HomeOverviewPage(on_navigate: EventHandler<GalleryPageId>) -> Element {
                                                         border:1px solid rgba(var(--cw-accent-border-rgb),0.4);display:flex;align-items:center;justify-content:center;",
                                                 Icon { name: cat.icon, size: 19, class: "cw-text-accent".to_string() }
                                             }
-                                            InfoBadge { value: cat.count.to_string(), severity: BadgeSeverity::Neutral }
+                                            InfoBadge { value: cat.controls.len().to_string(), severity: BadgeSeverity::Neutral }
                                         }
                                         div {
                                             h3 {

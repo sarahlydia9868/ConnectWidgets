@@ -90,6 +90,7 @@ fn renders_text_and_datetime_controls() {
     vdom.rebuild_in_place();
     let html = dioxus_ssr::render(&vdom);
     assert!(html.contains("Maintainer Email"));
+    assert!(html.contains("role=\"combobox\""));
     assert!(html.contains("14 / 240"));
     assert!(html.contains("December 2026"));
     assert!(html.contains("02:30 PM"));

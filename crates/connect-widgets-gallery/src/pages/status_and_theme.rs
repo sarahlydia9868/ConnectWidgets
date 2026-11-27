@@ -2,7 +2,7 @@ use connect_widgets::{
     use_connect_theme, use_toast, Avatar, AvatarGroup, BadgeSeverity, Button, ButtonVariant,
     CodeBlock, ColorSwatchPicker, ControlSize, EmptyState, FileDropzone, GlassCard, IconName,
     InfoBadge, InfoBar, PresenceStatus, ProgressBar, ProgressRing, SectionHeader, SegmentedControl,
-    Skeleton, Slider, StatusSeverity, TabOption, ThemeMode,
+    Skeleton, Slider, StatusSeverity, TabOption, ThemeMode, ToggleSwitchRow,
 };
 use dioxus::prelude::*;
 
@@ -233,6 +233,17 @@ pub fn ThemingPage() -> Element {
                             on_change: move |m: String| {
                                 theme.mode.set(if m == "light" { ThemeMode::Light } else { ThemeMode::Dark });
                             },
+                        }
+                    }
+
+                    div {
+                        class: "cw-card",
+                        style: "border-radius:16px;padding:14px 18px;",
+                        ToggleSwitchRow {
+                            title: "Reduced Motion".to_string(),
+                            subtitle: Some("Disable spring entrance animations and sliding tab transitions across the theme scope.".to_string()),
+                            checked: *theme.reduced_motion.read(),
+                            on_toggle: move |next| theme.reduced_motion.set(next),
                         }
                     }
 

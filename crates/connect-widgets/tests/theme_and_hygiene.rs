@@ -2,8 +2,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use connect_widgets::{
-    compute_accent_palette, is_light_hex, normalize_hex, ConnectThemeProvider, Icon, IconName,
-    ThemeMode, ACCENT_PRESETS, DEFAULT_ACCENT_HEX,
+    compute_accent_palette, embedded_stylesheet, is_light_hex, normalize_hex,
+    ConnectThemeProvider, Icon, IconName, ThemeMode, ACCENT_PRESETS, DEFAULT_ACCENT_HEX,
 };
 use dioxus::prelude::*;
 
@@ -50,6 +50,7 @@ fn ProbeApp() -> Element {
         ConnectThemeProvider {
             default_mode: ThemeMode::Light,
             default_accent_hex: "#6366f1".to_string(),
+            reduced_motion: true,
             div {
                 class: "cw-panel",
                 Icon { name: IconName::Sparkles, size: 18 }
@@ -65,9 +66,14 @@ fn renders_theme_provider_and_embedded_css() {
     vdom.rebuild_in_place();
     let html = dioxus_ssr::render(&vdom);
     assert!(html.contains("data-cw-mode=\"light\""));
+    assert!(html.contains("data-cw-reduced-motion=\"true\""));
     assert!(html.contains("--cw-accent-primary:#6366f1;"));
     assert!(html.contains("Theme Ready"));
     assert!(html.contains(".cw-panel"));
+
+    let css = embedded_stylesheet();
+    assert!(css.contains(".cw-btn:focus-visible"));
+    assert!(css.contains("[data-cw-reduced-motion=\"true\"]"));
 }
 
 #[test]

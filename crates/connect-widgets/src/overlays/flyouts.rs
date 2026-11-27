@@ -22,6 +22,12 @@ pub fn Popover(
         div {
             class: if is_open { "cw-anchor-wrap cw-flyout-open" } else { "cw-anchor-wrap" },
             onmounted: move |evt| anchor_data.set(Some(evt.data())),
+            onkeydown: move |evt| {
+                if is_open && evt.key() == Key::Escape {
+                    evt.prevent_default();
+                    open.set(false);
+                }
+            },
             Button {
                 variant: variant,
                 left_icon: icon,
@@ -100,6 +106,12 @@ pub fn MenuFlyout(
         div {
             class: if is_open { "cw-anchor-wrap cw-flyout-open" } else { "cw-anchor-wrap" },
             onmounted: move |evt| anchor_data.set(Some(evt.data())),
+            onkeydown: move |evt| {
+                if is_open && evt.key() == Key::Escape {
+                    evt.prevent_default();
+                    open.set(false);
+                }
+            },
             Button {
                 variant: variant,
                 left_icon: icon,

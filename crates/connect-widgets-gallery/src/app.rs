@@ -60,7 +60,7 @@ fn GalleryShell() -> Element {
         .map(|cat| {
             NavItem::new(cat.id.as_id(), cat.title)
                 .with_icon(cat.icon)
-                .with_badge(cat.count.to_string())
+                .with_badge(cat.controls.len().to_string())
         })
         .collect();
 

@@ -329,6 +329,7 @@ pub fn WindowsPage() -> Element {
             DrawerShell {
                 is_open: drawer_open(),
                 on_close: move |_| drawer_open.set(false),
+                on_dismiss: Some(EventHandler::new(move |_| drawer_open.set(false))),
                 title: "Preferences".to_string(),
                 tabs: vec![
                     DrawerTab::new("appearance", "Appearance").with_icon(IconName::Sparkles),

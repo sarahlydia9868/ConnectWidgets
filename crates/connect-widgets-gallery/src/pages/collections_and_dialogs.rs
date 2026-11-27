@@ -236,6 +236,7 @@ pub fn DialogsFlyoutsPage() -> Element {
             ContentDialog {
                 is_open: dialog_open(),
                 on_close: move |_| dialog_open.set(false),
+                on_dismiss: Some(EventHandler::new(move |_| dialog_open.set(false))),
                 icon: Some(IconName::Rocket),
                 title: "Publish Crate Release?".to_string(),
                 description: Some("This tags v0.2.0 for Desktop, Web, and Mobile targets.".to_string()),

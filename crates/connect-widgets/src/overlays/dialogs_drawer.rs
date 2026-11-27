@@ -7,6 +7,7 @@ use crate::input::{Button, ButtonVariant};
 pub fn ModalDialog(
     is_open: bool,
     on_close: EventHandler<MouseEvent>,
+    #[props(default)] on_dismiss: Option<EventHandler<()>>,
     title: String,
     #[props(default)] description: Option<String>,
     #[props(default)] icon: Option<IconName>,
@@ -20,6 +21,15 @@ pub fn ModalDialog(
     rsx! {
         div {
             class: "cw-modal-overlay",
+            tabindex: "-1",
+            onkeydown: move |evt| {
+                if evt.key() == Key::Escape {
+                    if let Some(dismiss) = &on_dismiss {
+                        evt.prevent_default();
+                        dismiss.call(());
+                    }
+                }
+            },
             div {
                 aria_hidden: "true",
                 class: "cw-modal-scrim cw-anim-fade",
@@ -85,6 +95,7 @@ pub fn ModalDialog(
 pub fn ContentDialog(
     is_open: bool,
     on_close: EventHandler<MouseEvent>,
+    #[props(default)] on_dismiss: Option<EventHandler<()>>,
     title: String,
     #[props(default)] description: Option<String>,
     #[props(default)] icon: Option<IconName>,
@@ -99,6 +110,7 @@ pub fn ContentDialog(
         ModalDialog {
             is_open: is_open,
             on_close: on_close,
+            on_dismiss: on_dismiss,
             title: title,
             description: description,
             icon: icon,
@@ -162,6 +174,7 @@ impl DrawerTab {
 pub fn DrawerShell(
     is_open: bool,
     on_close: EventHandler<MouseEvent>,
+    #[props(default)] on_dismiss: Option<EventHandler<()>>,
     #[props(default = "Preferences".to_string())] title: String,
     tabs: Vec<DrawerTab>,
     active_tab: String,
@@ -187,6 +200,15 @@ pub fn DrawerShell(
         div {
             class: "cw-drawer-overlay",
             style: "{justify}",
+            tabindex: "-1",
+            onkeydown: move |evt| {
+                if evt.key() == Key::Escape {
+                    if let Some(dismiss) = &on_dismiss {
+                        evt.prevent_default();
+                        dismiss.call(());
+                    }
+                }
+            },
             div {
                 aria_hidden: "true",
                 style: "position:fixed;inset:0;background:rgba(0,0,0,0.34);backdrop-filter:blur(2px);",
