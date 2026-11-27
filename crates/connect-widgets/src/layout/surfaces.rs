@@ -24,6 +24,7 @@ pub fn GlassCard(
     #[props(default)] onclick: Option<EventHandler<MouseEvent>>,
     children: Element,
 ) -> Element {
+    let mut spot: Signal<Option<(f64, f64)>> = use_signal(|| None);
     let base = if active {
         "cw-card-active"
     } else if interactive {
@@ -31,11 +32,29 @@ pub fn GlassCard(
     } else {
         "cw-card"
     };
+    let cur_spot = spot();
+    let has_spot = interactive && cur_spot.is_some();
+    let spot_vars = match cur_spot {
+        Some((sx, sy)) if interactive => format!("--cw-spot-x:{sx:.0}px;--cw-spot-y:{sy:.0}px;"),
+        _ => String::new(),
+    };
 
     rsx! {
         div {
+            "data-spot": "{has_spot}",
             class: "{base} {class}",
-            style: "border-radius: 20px; {style}",
+            style: "border-radius: 20px; {spot_vars}{style}",
+            onmousemove: move |evt| {
+                if interactive {
+                    let pt = evt.data().element_coordinates();
+                    spot.set(Some((pt.x, pt.y)));
+                }
+            },
+            onmouseleave: move |_| {
+                if interactive {
+                    spot.set(None);
+                }
+            },
             onclick: move |evt| {
                 if let Some(handler) = &onclick {
                     handler.call(evt);

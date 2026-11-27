@@ -1,8 +1,9 @@
 use connect_widgets::{
     normalize_range_bounds, sanitize_pin_value, try_append_tag, Button, ButtonVariant, Checkbox,
-    ColorSwatchPicker, ComboBox, ConnectThemeProvider, ControlSize, DropDownButton, IconName,
-    MenuActionItem, PinInput, RadioGroup, RadioOption, RangeSlider, RatingControl, SelectOption,
-    Slider, SplitButton, TagInput, ToggleButton, ToggleSwitch,
+    ColorSwatchPicker, ColorSwatchPopover, ComboBox, ConnectThemeProvider, ControlSize,
+    DropDownButton, IconName, MenuActionItem, MorphButtonState, MorphingButton, PinInput,
+    RadioGroup, RadioOption, RangeSlider, RatingControl, SelectOption, Slider, SplitButton,
+    TagInput, ToggleButton, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -95,6 +96,15 @@ fn InputsShowcase() -> Element {
                 value: "482910".to_string(),
                 on_change: move |_| {},
             }
+            MorphingButton {
+                state: MorphButtonState::Success,
+                success_label: "Release Ready".to_string(),
+            }
+            ColorSwatchPopover {
+                value_hex: "#6366f1".to_string(),
+                label: "Frosted Stop Swatch".to_string(),
+                on_change: move |_| {},
+            }
         }
     }
 }
@@ -127,4 +137,8 @@ fn renders_all_basic_input_controls() {
     assert!(html.contains("Frequency Window"));
     assert!(html.contains("2 / 5"));
     assert!(html.contains("Verification PIN"));
+    assert!(html.contains("Release Ready"));
+    assert!(html.contains("data-state=\"success\""));
+    assert!(html.contains("Frosted Stop Swatch"));
+    assert!(!html.contains("type=\"color\""));
 }

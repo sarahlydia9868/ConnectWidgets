@@ -1,8 +1,8 @@
 use connect_widgets::{
     use_connect_theme, Button, ButtonVariant, Checkbox, ColorSwatchPicker, ComboBox, ControlSize,
-    DropDownButton, HyperlinkButton, IconButton, IconName, MenuActionItem, RadioGroup, RadioOption,
-    RangeSlider, RatingControl, SectionHeader, SelectOption, Slider, SplitButton, ToggleButton,
-    ToggleSwitch,
+    DropDownButton, HyperlinkButton, IconButton, IconName, MenuActionItem, MorphButtonState,
+    MorphingButton, RadioGroup, RadioOption, RangeSlider, RatingControl, SectionHeader,
+    SelectOption, Slider, SplitButton, ToggleButton, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -14,6 +14,7 @@ pub fn BasicInputPage() -> Element {
     let mut btn_variant = use_signal(|| ButtonVariant::Accent);
     let mut btn_size = use_signal(|| ControlSize::Md);
     let mut btn_loading = use_signal(|| false);
+    let mut morph_state = use_signal(MorphButtonState::default);
     let mut bookmarked = use_signal(|| true);
     let mut split_status = use_signal(|| "Ready".to_string());
 
@@ -122,6 +123,56 @@ pub fn BasicInputPage() -> Element {
                         size: btn_size(),
                         label: "Delete item".to_string(),
                         icon: IconName::Trash,
+                    }
+                }
+
+                ControlSampleCard {
+                    title: "MorphingButton (Spring State Morphing)".to_string(),
+                    description: "Spring-animated button that morphs smoothly between Idle, Loading, Success, and Error states with live ARIA announcements.".to_string(),
+                    code: "MorphingButton {\n    state: morph_state(),\n    idle_label: \"Publish Release\".into(),\n    loading_label: \"Compiling Bundle...\".into(),\n    success_label: \"Published v0.20.0\".into(),\n    onclick: move |_| trigger_build(),\n}".to_string(),
+                    div {
+                        class: "cw-stack-sm cw-w-full",
+                        div {
+                            class: "cw-row-wrap",
+                            MorphingButton {
+                                state: morph_state(),
+                                idle_label: "Publish Release".to_string(),
+                                loading_label: "Compiling Bundle...".to_string(),
+                                success_label: "Published Cleanly".to_string(),
+                                error_label: "Build Failed · Retry".to_string(),
+                                idle_icon: Some(IconName::Rocket),
+                                onclick: move |_| {
+                                    let next = match morph_state() {
+                                        MorphButtonState::Idle => MorphButtonState::Loading,
+                                        MorphButtonState::Loading => MorphButtonState::Success,
+                                        MorphButtonState::Success => MorphButtonState::Idle,
+                                        MorphButtonState::Error => MorphButtonState::Loading,
+                                    };
+                                    morph_state.set(next);
+                                },
+                            }
+                        }
+                        div {
+                            class: "cw-row-wrap",
+                            for (st, lbl) in [
+                                (MorphButtonState::Idle, "Idle"),
+                                (MorphButtonState::Loading, "Loading"),
+                                (MorphButtonState::Success, "Success"),
+                                (MorphButtonState::Error, "Error"),
+                            ] {
+                                Button {
+                                    key: "{lbl}",
+                                    size: ControlSize::Sm,
+                                    variant: if morph_state() == st {
+                                        ButtonVariant::Accent
+                                    } else {
+                                        ButtonVariant::Standard
+                                    },
+                                    onclick: move |_| morph_state.set(st),
+                                    "{lbl}"
+                                }
+                            }
+                        }
                     }
                 }
 

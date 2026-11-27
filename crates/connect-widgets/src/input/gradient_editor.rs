@@ -3,6 +3,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 use super::button::{Button, ButtonVariant, ControlSize};
+use super::color_studio::ColorSwatchPopover;
 use crate::icons::IconName;
 use crate::theme::normalize_hex_with_fallback;
 
@@ -462,15 +463,14 @@ pub fn GradientBarEditor(
                                 class: "cw-row",
                                 style: "gap:8px;",
                                 span { class: "cw-label-caps", "Selected Stop" }
-                                input {
-                                    r#type: "color",
-                                    aria_label: "Selected stop color",
-                                    value: "{st.hex}",
-                                    style: "width:28px;height:28px;border:none;border-radius:8px;cursor:pointer;background:transparent;",
-                                    oninput: move |evt| {
+                                ColorSwatchPopover {
+                                    value_hex: st.hex.clone(),
+                                    size_px: 28,
+                                    label: "Selected stop color".to_string(),
+                                    on_change: move |hex: String| {
                                         let mut next = live.read().clone();
                                         if let Some(item) = next.stops.iter_mut().find(|x| x.id == edit_id_hex) {
-                                            item.hex = normalize_hex_with_fallback(&evt.value(), "#38bdf8");
+                                            item.hex = normalize_hex_with_fallback(&hex, "#38bdf8");
                                         }
                                         emit(live, next);
                                     },

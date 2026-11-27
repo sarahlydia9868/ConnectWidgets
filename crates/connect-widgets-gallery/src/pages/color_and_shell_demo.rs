@@ -110,7 +110,8 @@ pub fn AppMenuStatusDemoCard() -> Element {
                 StudioStatusBar {
                     left_segments: vec![
                         StatusSegment::new("state", last_action()).with_icon(IconName::CheckCircle).accent(),
-                        StatusSegment::new("branch", "main · v0.16.0").with_icon(IconName::Code),
+                        StatusSegment::new("branch", format!("main · v{}", connect_widgets::CONNECT_WIDGETS_VERSION))
+                            .with_icon(IconName::Code),
                     ],
                     right_segments: vec![
                         StatusSegment::new("xy", "X: 240  Y: 128"),

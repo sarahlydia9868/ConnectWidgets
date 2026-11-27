@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use super::color_studio::ColorSwatchPopover;
 use crate::icons::{Icon, IconName};
 use crate::theme::{is_light_hex, ACCENT_PRESETS, DEFAULT_ACCENT_HEX};
 
@@ -249,18 +250,12 @@ pub fn ColorSwatchPicker(
                     }
                 }
 
-                label {
-                    title: "Custom color",
-                    style: "position:relative;width:30px;height:30px;border-radius:9999px;cursor:pointer;overflow:hidden;\
-                            border:1px dashed var(--cw-border-strong);\
-                            background:linear-gradient(135deg,var(--cw-accent-primary),#a855f7,#38bdf8);",
-                    input {
-                        r#type: "color",
-                        aria_label: "Custom color",
-                        value: "{norm}",
-                        style: "position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;",
-                        oninput: move |evt| on_change.call(evt.value()),
-                    }
+                ColorSwatchPopover {
+                    value_hex: norm,
+                    rainbow_trigger: true,
+                    label: "Custom frosted color picker".to_string(),
+                    size_px: 30,
+                    on_change: move |hex| on_change.call(hex),
                 }
             }
         }

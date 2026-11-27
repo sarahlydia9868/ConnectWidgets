@@ -275,7 +275,11 @@ pub fn NavigationView(
                 }
                 main {
                     class: "cw-main-scroll",
-                    {children}
+                    div {
+                        key: "{active_item_id}",
+                        class: "cw-anim-fade cw-w-full",
+                        {children}
+                    }
                 }
             }
         }

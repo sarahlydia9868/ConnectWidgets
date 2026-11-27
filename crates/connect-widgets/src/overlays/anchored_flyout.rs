@@ -68,13 +68,14 @@ pub async fn measure_flyout_placement(
     let space_below = (vh - anchor_bottom - margin).max(80.0);
     let space_above = (rect.origin.y - margin).max(80.0);
 
+    let max_cap = estimated_height.max(360.0);
     if space_below < estimated_height && space_above > space_below {
         FlyoutPlacement {
             left,
             top: None,
             bottom: Some((vh - rect.origin.y + gap).max(margin)),
             min_width: target_w,
-            max_height: (space_above - gap).clamp(120.0, 360.0),
+            max_height: (space_above - gap).clamp(120.0, max_cap),
             ready: true,
         }
     } else {
@@ -83,7 +84,7 @@ pub async fn measure_flyout_placement(
             top: Some((anchor_bottom + gap).max(margin)),
             bottom: None,
             min_width: target_w,
-            max_height: (space_below - gap).clamp(120.0, 360.0),
+            max_height: (space_below - gap).clamp(120.0, max_cap),
             ready: true,
         }
     }

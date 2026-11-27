@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
+use crate::overlays::AnchoredFlyout;
 use crate::theme::normalize_hex_with_fallback;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -389,6 +390,66 @@ pub fn HsvColorPicker(
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+#[component]
+pub fn ColorSwatchPopover(
+    value_hex: String,
+    on_change: EventHandler<String>,
+    #[props(default = false)] rainbow_trigger: bool,
+    #[props(default = "Custom color".to_string())] label: String,
+    #[props(default = 30)] size_px: u16,
+) -> Element {
+    let mut open = use_signal(|| false);
+    let mut anchor: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
+    let norm = normalize_hex_with_fallback(&value_hex, "#38bdf8");
+    let is_open = open();
+
+    let chip_bg = if rainbow_trigger {
+        "background:conic-gradient(from 45deg,#fb7185,#fbbf24,#34d399,#38bdf8,#818cf8,#e879f9,#fb7185);\
+         border:1.5px dashed var(--cw-border-strong);"
+            .to_string()
+    } else {
+        format!(
+            "background:{norm};border:1.5px solid var(--cw-border-strong);box-shadow:inset 0 1px 0 rgba(255,255,255,0.28);"
+        )
+    };
+    let radius = if rainbow_trigger { "9999px" } else { "9px" };
+
+    rsx! {
+        div {
+            class: "cw-anchor-wrap",
+            button {
+                r#type: "button",
+                title: "{label} ({norm.to_ascii_uppercase()})",
+                aria_label: "{label}",
+                aria_haspopup: "dialog",
+                aria_expanded: "{is_open}",
+                style: "width:{size_px}px;height:{size_px}px;border-radius:{radius};cursor:pointer;\
+                        transition:transform 0.15s ease,box-shadow 0.15s ease;{chip_bg}",
+                onmounted: move |evt| anchor.set(Some(evt.data())),
+                onclick: move |_| open.set(!is_open),
+            }
+            AnchoredFlyout {
+                open: is_open,
+                anchor: anchor,
+                align_end: true,
+                min_width: 296.0,
+                estimated_height: 360.0,
+                role: "dialog".to_string(),
+                extra_style: "padding:8px;".to_string(),
+                on_close: move |_| open.set(false),
+                HsvColorPicker {
+                    value: HsvaColor::from_hex(&norm, 1.0),
+                    show_alpha: false,
+                    show_recent: true,
+                    on_change: Some(EventHandler::new(move |next: HsvaColor| {
+                        on_change.call(next.to_hex());
+                    })),
                 }
             }
         }
