@@ -1,7 +1,7 @@
 use connect_widgets::{
-    BadgeSeverity, CanvasBackdrop, CanvasGhost, CanvasItem, CubicBezierCurve, CubicBezierEditor,
-    InfoBadge, InteractiveCanvas, SectionHeader, SegmentedControl, TabOption, ToggleSwitch,
-    TransformInspector, TransformValues,
+    BadgeSeverity, Button, ButtonVariant, CanvasBackdrop, CanvasGhost, CanvasItem, ControlSize,
+    CubicBezierCurve, CubicBezierEditor, InfoBadge, InteractiveCanvas, MotionPathPoint,
+    SectionHeader, SegmentedControl, TabOption, ToggleSwitch, TransformInspector, TransformValues,
 };
 use dioxus::prelude::*;
 
@@ -27,6 +27,11 @@ pub fn CanvasMotionPage() -> Element {
     let mut snap_guides = use_signal(|| true);
     let mut lock_aspect = use_signal(|| false);
     let mut show_ghosts = use_signal(|| true);
+    let mut show_rulers = use_signal(|| true);
+    let mut show_minimap = use_signal(|| true);
+    let mut marquee_mode = use_signal(|| false);
+    let mut show_motion_path = use_signal(|| true);
+    let mut selected_ids: Signal<Vec<String>> = use_signal(|| vec!["hero-sprite".to_string()]);
     let mut easing_curve = use_signal(CubicBezierCurve::default);
     let mut keyframed_props = use_signal(|| vec!["x".to_string(), "rotation".to_string()]);
     let mut selected_id: Signal<Option<String>> = use_signal(|| Some("hero-sprite".to_string()));
@@ -156,6 +161,58 @@ pub fn CanvasMotionPage() -> Element {
                                     on_label: Some("Onion Ghosts".into()),
                                     off_label: Some("Onion Ghosts".into()),
                                 }
+                                ToggleSwitch {
+                                    small: true,
+                                    checked: show_rulers(),
+                                    on_toggle: move |v| show_rulers.set(v),
+                                    on_label: Some("Rulers".into()),
+                                    off_label: Some("Rulers".into()),
+                                }
+                                ToggleSwitch {
+                                    small: true,
+                                    checked: show_minimap(),
+                                    on_toggle: move |v| show_minimap.set(v),
+                                    on_label: Some("Minimap".into()),
+                                    off_label: Some("Minimap".into()),
+                                }
+                                ToggleSwitch {
+                                    small: true,
+                                    checked: marquee_mode(),
+                                    on_toggle: move |v| marquee_mode.set(v),
+                                    on_label: Some("Marquee".into()),
+                                    off_label: Some("Marquee".into()),
+                                }
+                                ToggleSwitch {
+                                    small: true,
+                                    checked: show_motion_path(),
+                                    on_toggle: move |v| show_motion_path.set(v),
+                                    on_label: Some("Path".into()),
+                                    off_label: Some("Path".into()),
+                                }
+                                Button {
+                                    size: ControlSize::Sm,
+                                    variant: ButtonVariant::Standard,
+                                    onclick: move |_| {
+                                        if let Some(id) = selected_id() {
+                                            if let Some(it) = items.write().iter_mut().find(|x| x.id == id) {
+                                                it.flip_x = !it.flip_x;
+                                            }
+                                        }
+                                    },
+                                    "Flip H"
+                                }
+                                Button {
+                                    size: ControlSize::Sm,
+                                    variant: ButtonVariant::Standard,
+                                    onclick: move |_| {
+                                        if let Some(id) = selected_id() {
+                                            if let Some(it) = items.write().iter_mut().find(|x| x.id == id) {
+                                                it.flip_y = !it.flip_y;
+                                            }
+                                        }
+                                    },
+                                    "Flip V"
+                                }
                                 InfoBadge {
                                     value: active_summary,
                                     severity: BadgeSeverity::Accent,
@@ -168,11 +225,25 @@ pub fn CanvasMotionPage() -> Element {
                             stage_height: 315.0,
                             items: items(),
                             selected_id: selected_id(),
+                            selected_ids: selected_ids(),
                             backdrop: backdrop,
                             snap_to_guides: snap_guides(),
                             lock_aspect_ratio: lock_aspect(),
                             show_ghosts: show_ghosts(),
+                            show_rulers: show_rulers(),
+                            show_minimap: show_minimap(),
+                            marquee_select: marquee_mode(),
+                            motion_path: if show_motion_path() {
+                                vec![
+                                    MotionPathPoint::new(132.0, 168.0, 42.0, -34.0),
+                                    MotionPathPoint::new(260.0, 156.0, 48.0, -18.0),
+                                    MotionPathPoint::new(392.0, 148.0, 34.0, 22.0),
+                                ]
+                            } else {
+                                Vec::new()
+                            },
                             on_select: Some(EventHandler::new(move |id| selected_id.set(id))),
+                            on_select_many: Some(EventHandler::new(move |ids| selected_ids.set(ids))),
                             on_change_items: Some(EventHandler::new(move |next| items.set(next))),
                         }
                     }
@@ -224,6 +295,8 @@ pub fn CanvasMotionPage() -> Element {
                         on_change: Some(EventHandler::new(move |c| easing_curve.set(c))),
                     }
                 }
+
+                crate::pages::node_studio_demo::NodeStudioDemoSection {}
 
                 StudioPanelsDemoSection {}
             }

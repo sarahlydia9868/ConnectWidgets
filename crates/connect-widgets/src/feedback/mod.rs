@@ -1,8 +1,13 @@
+pub mod charts;
 pub mod media;
 pub mod status;
 pub mod telemetry;
 pub mod toast;
 
+pub use charts::{
+    build_area_chart_geometry, compute_donut_arcs, BarChart, ChartPoint, DonutChart, DonutSlice,
+    LineAreaChart,
+};
 pub use media::{Avatar, AvatarGroup, EmptyState, FileDropzone, PresenceStatus, Skeleton};
 pub use status::{BadgeSeverity, InfoBadge, InfoBar, ProgressBar, ProgressRing, StatusSeverity};
 pub use telemetry::{

@@ -1,4 +1,7 @@
-use super::model::{apply_canvas_resize, CanvasHandle, CanvasItem, MAX_SKEW_DEG};
+use super::model::{
+    apply_canvas_resize, snap_canvas_item_guides, AlignmentGuide, CanvasHandle, CanvasItem,
+    MAX_SKEW_DEG,
+};
 
 pub fn normalize_angle_deg(mut deg: f64) -> f64 {
     while deg > 180.0 {
@@ -273,4 +276,137 @@ pub fn apply_canvas_resize_2d(
     let nx = ox + o_dx + m00 * vx + m01 * vy;
     let ny = oy + o_dy + m10 * vx + m11 * vy;
     (nx, ny, nw, nh)
+}
+
+#[derive(Clone)]
+pub(crate) struct StageTransformStep {
+    pub item_idx: usize,
+    pub handle: CanvasHandle,
+    pub start_cx: f64,
+    pub start_cy: f64,
+    pub cur_cx: f64,
+    pub cur_cy: f64,
+    pub cur_z: f64,
+    pub stage_origin: Option<(f64, f64)>,
+    pub stage_w: f64,
+    pub stage_h: f64,
+    pub orig_rect: (f64, f64, f64, f64),
+    pub orig_rotation_deg: f64,
+    pub orig_skew: (f64, f64),
+    pub orig_pivot: (f64, f64),
+    pub group_origins: Vec<(usize, f64, f64)>,
+    pub snap_to_guides: bool,
+    pub lock_aspect: bool,
+    pub shift: bool,
+    pub alt: bool,
+}
+
+pub(crate) fn apply_stage_transform_step(
+    snapshot: &mut [CanvasItem],
+    step: StageTransformStep,
+) -> Vec<AlignmentGuide> {
+    let Some(cur_item) = snapshot.get(step.item_idx).cloned() else {
+        return Vec::new();
+    };
+    let dx = (step.cur_cx - step.start_cx) / step.cur_z;
+    let dy = (step.cur_cy - step.start_cy) / step.cur_z;
+
+    if step.handle == CanvasHandle::Move {
+        if step.group_origins.len() > 1 {
+            for (g_idx, gx, gy) in step.group_origins {
+                if let Some(it) = snapshot.get_mut(g_idx) {
+                    it.x = gx + dx;
+                    it.y = gy + dy;
+                }
+            }
+            return Vec::new();
+        }
+        let raw_x = step.orig_rect.0 + dx;
+        let raw_y = step.orig_rect.1 + dy;
+        let (nx, ny, next_guides) = if step.snap_to_guides {
+            snap_canvas_item_guides(
+                &cur_item.id,
+                raw_x,
+                raw_y,
+                cur_item.width,
+                cur_item.height,
+                snapshot,
+                step.stage_w,
+                step.stage_h,
+                6.0,
+            )
+        } else {
+            (raw_x, raw_y, Vec::new())
+        };
+        snapshot[step.item_idx].x = nx;
+        snapshot[step.item_idx].y = ny;
+        return next_guides;
+    }
+
+    if step.handle.is_rotate() {
+        let piv_x = step.orig_rect.0 + step.orig_rect.2 * step.orig_pivot.0;
+        let piv_y = step.orig_rect.1 + step.orig_rect.3 * step.orig_pivot.1;
+        if let Some((ox, oy)) = step.stage_origin {
+            let start_px = (step.start_cx - ox) / step.cur_z;
+            let start_py = (step.start_cy - oy) / step.cur_z;
+            let cur_px = (step.cur_cx - ox) / step.cur_z;
+            let cur_py = (step.cur_cy - oy) / step.cur_z;
+            snapshot[step.item_idx].rotation_deg = compute_delta_rotation_deg(
+                step.orig_rotation_deg,
+                piv_x,
+                piv_y,
+                start_px,
+                start_py,
+                cur_px,
+                cur_py,
+                step.shift,
+            );
+        }
+    } else if step.handle.is_skew() {
+        let (local_dx, local_dy) =
+            project_stage_delta_to_local(dx, dy, step.orig_rotation_deg);
+        let (nsx, nsy) = apply_canvas_skew(
+            step.orig_skew,
+            (step.orig_rect.2, step.orig_rect.3),
+            step.orig_pivot,
+            step.handle,
+            local_dx,
+            local_dy,
+            step.shift,
+        );
+        snapshot[step.item_idx].skew_x_deg = nsx;
+        snapshot[step.item_idx].skew_y_deg = nsy;
+    } else if step.handle == CanvasHandle::Pivot {
+        let (nx, ny, npx, npy) = relocate_canvas_pivot(
+            step.orig_rect,
+            step.orig_rotation_deg,
+            step.orig_skew,
+            step.orig_pivot,
+            dx,
+            dy,
+            step.shift,
+        );
+        snapshot[step.item_idx].x = nx;
+        snapshot[step.item_idx].y = ny;
+        snapshot[step.item_idx].pivot_x = npx;
+        snapshot[step.item_idx].pivot_y = npy;
+    } else {
+        let (nx, ny, nw, nh) = apply_canvas_resize_2d(
+            step.orig_rect,
+            step.orig_rotation_deg,
+            step.orig_skew,
+            step.orig_pivot,
+            step.handle,
+            dx,
+            dy,
+            step.lock_aspect || step.shift,
+            step.alt,
+            20.0,
+        );
+        snapshot[step.item_idx].x = nx;
+        snapshot[step.item_idx].y = ny;
+        snapshot[step.item_idx].width = nw;
+        snapshot[step.item_idx].height = nh;
+    }
+    Vec::new()
 }

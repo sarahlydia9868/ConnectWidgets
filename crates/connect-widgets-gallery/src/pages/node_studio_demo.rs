@@ -1,0 +1,67 @@
+use connect_widgets::{
+    GraphEdge, GraphNode, GraphPort, NodeGraphEditor, OnionSkinRange, OnionSkinRangeBar,
+};
+use dioxus::prelude::*;
+
+use crate::sample_card::ControlSampleCard;
+
+#[component]
+pub fn NodeStudioDemoSection() -> Element {
+    let mut onion = use_signal(OnionSkinRange::default);
+    let mut selected_nodes = use_signal(|| vec!["mix-node".to_string()]);
+    let mut nodes = use_signal(|| {
+        vec![
+            GraphNode::new("osc-node", "Time Oscillator", "#38bdf8", 34.0, 56.0)
+                .with_category("Generator")
+                .with_outputs(vec![
+                    GraphPort::new("phase", "Phase", "f32"),
+                    GraphPort::new("wave", "Sine", "f32"),
+                ]),
+            GraphNode::new("tex-node", "Sprite Sampler", "#a855f7", 34.0, 206.0)
+                .with_category("Texture")
+                .with_inputs(vec![GraphPort::new("uv", "UV", "vec2")])
+                .with_outputs(vec![GraphPort::new("rgba", "Color", "rgba")]),
+            GraphNode::new("mix-node", "Glow Tint Mix", "#f59e0b", 286.0, 112.0)
+                .with_category("Shader")
+                .with_inputs(vec![
+                    GraphPort::new("factor", "Factor", "f32"),
+                    GraphPort::new("base", "Base", "rgba"),
+                ])
+                .with_outputs(vec![GraphPort::new("shaded", "Result", "rgba")]),
+            GraphNode::new("out-node", "Stage Composite", "#10b981", 536.0, 128.0)
+                .with_category("Output")
+                .with_inputs(vec![GraphPort::new("surface", "Surface", "rgba")]),
+        ]
+    });
+    let mut edges = use_signal(|| {
+        vec![
+            GraphEdge::new("e1", "osc-node", "wave", "mix-node", "factor"),
+            GraphEdge::new("e2", "tex-node", "rgba", "mix-node", "base"),
+            GraphEdge::new("e3", "mix-node", "shaded", "out-node", "surface"),
+        ]
+    });
+
+    rsx! {
+        ControlSampleCard {
+            full_span: true,
+            title: "NodeGraphEditor & OnionSkinRangeBar (Visual Shader / State Graph)".to_string(),
+            description: "Drag nodes (Shift+Click for multi-node move), drag from any right-hand output socket to an input socket to wire cubic-Bézier connections, click a wire to disconnect, or pan/zoom the graph.".to_string(),
+            code: "NodeGraphEditor {\n    nodes: nodes(),\n    edges: edges(),\n    selected_node_ids: selected_nodes(),\n    on_change_nodes: Some(EventHandler::new(move |n| nodes.set(n))),\n    on_change_edges: Some(EventHandler::new(move |e| edges.set(e))),\n}".to_string(),
+            div {
+                class: "cw-stack-md cw-w-full",
+                OnionSkinRangeBar {
+                    value: onion(),
+                    on_change: Some(EventHandler::new(move |next| onion.set(next))),
+                }
+                NodeGraphEditor {
+                    nodes: nodes(),
+                    edges: edges(),
+                    selected_node_ids: selected_nodes(),
+                    on_change_nodes: Some(EventHandler::new(move |n| nodes.set(n))),
+                    on_change_edges: Some(EventHandler::new(move |e| edges.set(e))),
+                    on_select_nodes: Some(EventHandler::new(move |s| selected_nodes.set(s))),
+                }
+            }
+        }
+    }
+}

@@ -2,8 +2,8 @@ use connect_widgets::{
     use_connect_theme, use_toast, Avatar, AvatarGroup, BadgeSeverity, Button, ButtonVariant,
     CodeBlock, ColorSwatchPicker, ControlSize, EmptyState, FileDropzone, GlassCard, IconName,
     InfoBadge, InfoBar, PresenceStatus, ProgressBar, ProgressRing, SectionHeader, SegmentedControl,
-    Skeleton, Slider, StatCard, StatusSeverity, TabOption, ThemeMode, Timeline, TimelineItem,
-    ToggleSwitchRow, TrendDirection,
+    Skeleton, Slider, StatCard, StatusSeverity, TabOption, ThemePreference, Timeline,
+    TimelineItem, ToggleSwitchRow, TrendDirection,
 };
 use dioxus::prelude::*;
 
@@ -37,6 +37,8 @@ pub fn StatusInfoPage() -> Element {
 
             SampleGrid {
                 StudioTimelineSampleCard {}
+
+                crate::pages::charts_and_kanban_demo::ChartsWaveformDemoSection {}
 
                 ControlSampleCard {
                     full_span: true,
@@ -254,7 +256,7 @@ pub fn StatusInfoPage() -> Element {
 #[component]
 pub fn ThemingPage() -> Element {
     let mut theme = use_connect_theme();
-    let current_mode = (*theme.mode.read()).as_str().to_string();
+    let current_pref = (*theme.mode_preference.read()).as_str().to_string();
     let accent_hex = theme.accent_hex.read().clone();
     let is_auto_accent = *theme.auto_accent.read();
     let sys_accent = theme.system_accent_hex.read().clone();
@@ -296,12 +298,13 @@ pub fn ThemingPage() -> Element {
                         }
                         SegmentedControl {
                             options: vec![
-                                TabOption::new("dark", "Dark Frosted Glass").with_icon(IconName::Moon),
-                                TabOption::new("light", "Light Frosted Glass").with_icon(IconName::Sun),
+                                TabOption::new("dark", "Dark").with_icon(IconName::Moon),
+                                TabOption::new("light", "Light").with_icon(IconName::Sun),
+                                TabOption::new("auto", "Auto (System)").with_icon(IconName::Sparkles),
                             ],
-                            value: current_mode.clone(),
+                            value: current_pref,
                             on_change: move |m: String| {
-                                theme.mode.set(if m == "light" { ThemeMode::Light } else { ThemeMode::Dark });
+                                theme.set_mode_preference(ThemePreference::from_id(&m));
                             },
                         }
                     }

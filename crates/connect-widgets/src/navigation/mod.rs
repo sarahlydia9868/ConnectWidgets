@@ -1,9 +1,13 @@
 pub mod bars;
+pub mod menubar_status;
 pub mod nav_view;
 pub mod stepper;
 pub mod tabs;
 
 pub use bars::{BreadcrumbBar, BreadcrumbEntry, CommandAction, CommandBar, Pagination};
+pub use menubar_status::{
+    AppMenuBar, AppMenuEntry, AppTopMenu, StatusSegment, StudioStatusBar,
+};
 pub use nav_view::{NavGroup, NavItem, NavigationView};
 pub use stepper::{StepItem, Stepper};
 pub use tabs::{PivotTabs, SegmentedControl, TabOption, TabView, TabViewItem};

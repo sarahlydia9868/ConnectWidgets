@@ -103,6 +103,8 @@ pub struct CanvasGhost {
     pub rotation_deg: f64,
     pub skew_x_deg: f64,
     pub skew_y_deg: f64,
+    pub flip_x: bool,
+    pub flip_y: bool,
     pub tint_hex: String,
     pub opacity: f64,
 }
@@ -117,6 +119,8 @@ impl CanvasGhost {
             rotation_deg: 0.0,
             skew_x_deg: 0.0,
             skew_y_deg: 0.0,
+            flip_x: false,
+            flip_y: false,
             tint_hex: tint_hex.into(),
             opacity: 0.35,
         }
@@ -133,16 +137,31 @@ impl CanvasGhost {
         self
     }
 
+    pub fn with_flip(mut self, flip_x: bool, flip_y: bool) -> Self {
+        self.flip_x = flip_x;
+        self.flip_y = flip_y;
+        self
+    }
+
     pub fn with_opacity(mut self, opacity: f64) -> Self {
         self.opacity = opacity.clamp(0.05, 0.9);
         self
     }
 
     pub fn css_transform(&self) -> String {
-        format!(
-            "rotate({:.2}deg) skewX({:.2}deg) skewY({:.2}deg)",
-            self.rotation_deg, self.skew_x_deg, self.skew_y_deg
-        )
+        if self.flip_x || self.flip_y {
+            let sx = if self.flip_x { -1 } else { 1 };
+            let sy = if self.flip_y { -1 } else { 1 };
+            format!(
+                "rotate({:.2}deg) skewX({:.2}deg) skewY({:.2}deg) scale({sx}, {sy})",
+                self.rotation_deg, self.skew_x_deg, self.skew_y_deg
+            )
+        } else {
+            format!(
+                "rotate({:.2}deg) skewX({:.2}deg) skewY({:.2}deg)",
+                self.rotation_deg, self.skew_x_deg, self.skew_y_deg
+            )
+        }
     }
 }
 
@@ -158,6 +177,8 @@ pub struct CanvasItem {
     pub rotation_deg: f64,
     pub skew_x_deg: f64,
     pub skew_y_deg: f64,
+    pub flip_x: bool,
+    pub flip_y: bool,
     pub pivot_x: f64,
     pub pivot_y: f64,
     pub opacity: f64,
@@ -187,6 +208,8 @@ impl CanvasItem {
             rotation_deg: 0.0,
             skew_x_deg: 0.0,
             skew_y_deg: 0.0,
+            flip_x: false,
+            flip_y: false,
             pivot_x: 0.5,
             pivot_y: 0.5,
             opacity: 1.0,
@@ -216,6 +239,12 @@ impl CanvasItem {
     pub fn with_skew(mut self, skew_x_deg: f64, skew_y_deg: f64) -> Self {
         self.skew_x_deg = skew_x_deg.clamp(-MAX_SKEW_DEG, MAX_SKEW_DEG);
         self.skew_y_deg = skew_y_deg.clamp(-MAX_SKEW_DEG, MAX_SKEW_DEG);
+        self
+    }
+
+    pub fn with_flip(mut self, flip_x: bool, flip_y: bool) -> Self {
+        self.flip_x = flip_x;
+        self.flip_y = flip_y;
         self
     }
 
@@ -253,10 +282,19 @@ impl CanvasItem {
     }
 
     pub fn css_transform(&self) -> String {
-        format!(
-            "rotate({:.2}deg) skewX({:.2}deg) skewY({:.2}deg)",
-            self.rotation_deg, self.skew_x_deg, self.skew_y_deg
-        )
+        if self.flip_x || self.flip_y {
+            let sx = if self.flip_x { -1 } else { 1 };
+            let sy = if self.flip_y { -1 } else { 1 };
+            format!(
+                "rotate({:.2}deg) skewX({:.2}deg) skewY({:.2}deg) scale({sx}, {sy})",
+                self.rotation_deg, self.skew_x_deg, self.skew_y_deg
+            )
+        } else {
+            format!(
+                "rotate({:.2}deg) skewX({:.2}deg) skewY({:.2}deg)",
+                self.rotation_deg, self.skew_x_deg, self.skew_y_deg
+            )
+        }
     }
 }
 

@@ -226,6 +226,8 @@ pub fn NavigationPage() -> Element {
                         }
                     }
                 }
+
+                crate::pages::color_and_shell_demo::AppMenuStatusDemoCard {}
             }
         }
     }
@@ -391,6 +393,8 @@ pub fn LayoutPage() -> Element {
                         }
                     }
                 }
+
+                crate::pages::color_and_shell_demo::DockableWorkspaceDemoCard {}
             }
         }
     }

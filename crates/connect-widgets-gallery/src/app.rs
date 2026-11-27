@@ -21,6 +21,7 @@ use crate::pages::{
 pub fn PlaygroundApp() -> Element {
     rsx! {
         ConnectThemeProvider {
+            default_auto_mode: true,
             default_auto_accent: true,
             ToastProvider {
                 GalleryShell {}
@@ -221,7 +222,10 @@ fn GalleryShell() -> Element {
                                 icon: if is_dark { IconName::Sun } else { IconName::Moon },
                                 onclick: move |_| {
                                     let next = (*theme.mode.read()).toggle();
-                                    theme.mode.set(next);
+                                    theme.set_mode_preference(match next {
+                                        ThemeMode::Dark => connect_widgets::ThemePreference::Dark,
+                                        ThemeMode::Light => connect_widgets::ThemePreference::Light,
+                                    });
                                 },
                             }
 

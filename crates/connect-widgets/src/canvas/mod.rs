@@ -3,7 +3,10 @@ mod bezier;
 mod gizmo;
 mod hierarchy_dock;
 mod inspector;
+mod minimap;
 mod model;
+mod node_graph;
+mod rulers_marquee;
 mod transform_math;
 mod view;
 
@@ -20,9 +23,16 @@ pub use inspector::{
     apply_alignment_action, compute_scrubbed_value, AlignAction, ScrubNumberInput,
     TransformInspector, TransformValues,
 };
+pub use minimap::{compute_minimap_lens, CanvasMinimap};
 pub use model::{
     apply_canvas_resize, snap_canvas_item_guides, AlignmentGuide, CanvasBackdrop, CanvasGhost,
     CanvasHandle, CanvasItem, GuideAxis, MAX_SKEW_DEG,
+};
+pub use node_graph::{build_node_wire_path, GraphEdge, GraphNode, GraphPort, NodeGraphEditor};
+pub use rulers_marquee::{
+    build_motion_path_svg, compute_ruler_ticks, items_intersecting_marquee, normalize_marquee_rect,
+    CanvasRuler, CustomCanvasGuide, MarqueeBox, MotionPathOverlay, MotionPathPoint, OnionSkinRange,
+    OnionSkinRangeBar,
 };
 pub use transform_math::{
     apply_canvas_resize_2d, apply_canvas_skew, compute_delta_rotation_deg, compute_local_pivot,

@@ -21,6 +21,32 @@ impl ThemeMode {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum ThemePreference {
+    #[default]
+    Dark,
+    Light,
+    Auto,
+}
+
+impl ThemePreference {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Dark => "dark",
+            Self::Light => "light",
+            Self::Auto => "auto",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Self {
+        match id {
+            "light" => Self::Light,
+            "auto" => Self::Auto,
+            _ => Self::Dark,
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct AccentPreset {
     pub id: &'static str,

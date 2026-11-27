@@ -4,6 +4,7 @@ mod lane_items;
 pub mod model;
 mod track_row;
 pub mod view;
+pub mod waveform;
 
 pub use keyframes::{
     clamp_work_area, clamp_work_area_edge, move_keyframe_time, snap_timeline_time,
@@ -17,3 +18,4 @@ pub use model::{
     TIMELINE_ROW_HEIGHT, TIMELINE_ROW_PITCH,
 };
 pub use view::StudioTimeline;
+pub use waveform::AudioWaveformScrubber;

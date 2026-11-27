@@ -3,9 +3,12 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 use super::palette::{
-    compute_accent_palette, normalize_hex, AccentPalette, ThemeMode, DEFAULT_ACCENT_HEX,
+    compute_accent_palette, normalize_hex, AccentPalette, ThemeMode, ThemePreference,
+    DEFAULT_ACCENT_HEX,
 };
-use super::system_accent::{detect_system_accent_hex, parse_css_color_to_hex};
+use super::system_accent::{
+    detect_system_accent_hex, detect_system_theme_mode, parse_css_color_to_hex,
+};
 
 const TOKENS_CSS: &str = include_str!("../../assets/tokens.css");
 const SURFACES_CSS: &str = include_str!("../../assets/surfaces.css");
@@ -15,16 +18,21 @@ const CONTROLS_CSS: &str = include_str!("../../assets/controls.css");
 const TIMELINE_CSS: &str = include_str!("../../assets/timeline.css");
 const STUDIO_CSS: &str = include_str!("../../assets/studio.css");
 const STUDIO_PANELS_CSS: &str = include_str!("../../assets/studio_panels.css");
+const COLOR_STUDIO_CSS: &str = include_str!("../../assets/color_studio.css");
+const NODE_GRAPH_CSS: &str = include_str!("../../assets/node_graph.css");
+const STUDIO_SHELL_CSS: &str = include_str!("../../assets/studio_shell.css");
+const DATA_MEDIA_CSS: &str = include_str!("../../assets/data_media.css");
 
 pub fn embedded_stylesheet() -> String {
     format!(
-        "{TOKENS_CSS}\n{SURFACES_CSS}\n{KEYFRAMES_CSS}\n{LAYOUT_CSS}\n{CONTROLS_CSS}\n{TIMELINE_CSS}\n{STUDIO_CSS}\n{STUDIO_PANELS_CSS}"
+        "{TOKENS_CSS}\n{SURFACES_CSS}\n{KEYFRAMES_CSS}\n{LAYOUT_CSS}\n{CONTROLS_CSS}\n{TIMELINE_CSS}\n{STUDIO_CSS}\n{STUDIO_PANELS_CSS}\n{COLOR_STUDIO_CSS}\n{NODE_GRAPH_CSS}\n{STUDIO_SHELL_CSS}\n{DATA_MEDIA_CSS}"
     )
 }
 
 #[derive(Clone, Copy)]
 pub struct ConnectThemeContext {
     pub mode: Signal<ThemeMode>,
+    pub mode_preference: Signal<ThemePreference>,
     pub accent_hex: Signal<String>,
     pub auto_accent: Signal<bool>,
     pub system_accent_hex: Signal<Option<String>>,
@@ -35,6 +43,19 @@ pub struct ConnectThemeContext {
 impl ConnectThemeContext {
     pub fn palette(&self) -> AccentPalette {
         compute_accent_palette(&self.accent_hex.read())
+    }
+
+    pub fn set_mode_preference(&mut self, pref: ThemePreference) {
+        self.mode_preference.set(pref);
+        match pref {
+            ThemePreference::Dark => self.mode.set(ThemeMode::Dark),
+            ThemePreference::Light => self.mode.set(ThemeMode::Light),
+            ThemePreference::Auto => {
+                if let Some(sys_m) = detect_system_theme_mode() {
+                    self.mode.set(sys_m);
+                }
+            }
+        }
     }
 
     pub fn set_custom_accent(&mut self, hex: impl Into<String>) {
@@ -81,19 +102,37 @@ pub fn use_connect_theme() -> ConnectThemeContext {
 #[component]
 pub fn ConnectThemeProvider(
     #[props(default = ThemeMode::Dark)] default_mode: ThemeMode,
+    #[props(default = false)] default_auto_mode: bool,
     #[props(default = DEFAULT_ACCENT_HEX.to_string())] default_accent_hex: String,
     #[props(default = false)] default_auto_accent: bool,
     #[props(default = false)] reduced_motion: bool,
     #[props(default)] class: String,
     children: Element,
 ) -> Element {
-    let initial_sys = use_hook(detect_system_accent_hex);
-    let mode = use_signal(|| default_mode);
-    let mut system_accent_hex = use_signal(|| initial_sys.clone());
+    let initial_sys_accent = use_hook(detect_system_accent_hex);
+    let initial_sys_mode = use_hook(detect_system_theme_mode);
+    let mode_preference = use_signal(|| {
+        if default_auto_mode {
+            ThemePreference::Auto
+        } else {
+            match default_mode {
+                ThemeMode::Dark => ThemePreference::Dark,
+                ThemeMode::Light => ThemePreference::Light,
+            }
+        }
+    });
+    let mut mode = use_signal(|| {
+        if default_auto_mode {
+            initial_sys_mode.unwrap_or(default_mode)
+        } else {
+            default_mode
+        }
+    });
+    let mut system_accent_hex = use_signal(|| initial_sys_accent.clone());
     let auto_accent = use_signal(|| default_auto_accent);
     let mut accent_hex = use_signal(|| {
         if default_auto_accent {
-            initial_sys
+            initial_sys_accent
                 .clone()
                 .unwrap_or_else(|| normalize_hex(&default_accent_hex))
         } else {
@@ -106,6 +145,7 @@ pub fn ConnectThemeProvider(
 
     let ctx = ConnectThemeContext {
         mode,
+        mode_preference,
         accent_hex,
         auto_accent,
         system_accent_hex,
@@ -115,73 +155,106 @@ pub fn ConnectThemeProvider(
     use_context_provider(|| ctx);
 
     use_effect(move || {
-        let is_auto = auto_accent();
+        let is_auto_acc = auto_accent();
+        let is_auto_m = mode_preference() == ThemePreference::Auto;
         let next_gen = *watcher_gen.peek() + 1;
         watcher_gen.set(next_gen);
-        if !is_auto {
+        if !is_auto_acc && !is_auto_m {
             return;
         }
 
-        if let Some(native_hex) = detect_system_accent_hex() {
-            if *system_accent_hex.peek() != Some(native_hex.clone()) {
-                system_accent_hex.set(Some(native_hex.clone()));
+        if is_auto_acc {
+            if let Some(native_hex) = detect_system_accent_hex() {
+                if *system_accent_hex.peek() != Some(native_hex.clone()) {
+                    system_accent_hex.set(Some(native_hex.clone()));
+                }
+                if *accent_hex.peek() != native_hex {
+                    accent_hex.set(native_hex);
+                }
             }
-            if *accent_hex.peek() != native_hex {
-                accent_hex.set(native_hex);
+        }
+        if is_auto_m {
+            if let Some(sys_m) = detect_system_theme_mode() {
+                if *mode.peek() != sys_m {
+                    mode.set(sys_m);
+                }
             }
         }
 
         spawn(async move {
             let mut eval = document::eval(
                 r#"
-                const readWebViewAccent = () => {
+                const mql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+                const readSystemState = () => {
+                    const isDark = mql ? (mql.matches ? '1' : '0') : '';
                     const root = document.documentElement;
+                    let acc = '';
                     if (root) {
                         const bridged = getComputedStyle(root).getPropertyValue('--cw-native-accent').trim();
-                        if (bridged) return 'bridge:' + bridged;
+                        if (bridged) acc = 'bridge:' + bridged;
                     }
-                    if (!document.body) return '';
-                    const probe = document.createElement('span');
-                    probe.style.cssText = 'position:fixed;opacity:0;pointer-events:none;background-color:AccentColor;';
-                    document.body.appendChild(probe);
-                    const raw = getComputedStyle(probe).backgroundColor || '';
-                    probe.remove();
-                    return 'css:' + raw;
+                    if (!acc && document.body) {
+                        const probe = document.createElement('span');
+                        probe.style.cssText = 'position:fixed;opacity:0;pointer-events:none;background-color:AccentColor;';
+                        document.body.appendChild(probe);
+                        acc = 'css:' + (getComputedStyle(probe).backgroundColor || '');
+                        probe.remove();
+                    }
+                    return isDark + '|' + acc;
                 };
-                const emitAccent = () => {
-                    try { dioxus.send(readWebViewAccent()); } catch (_) {}
+                const emit = () => {
+                    try { dioxus.send(readSystemState()); } catch (_) {}
                 };
                 const onVis = () => {
-                    if (document.visibilityState === 'visible') emitAccent();
+                    if (document.visibilityState === 'visible') emit();
                 };
-                window.addEventListener('focus', emitAccent);
+                window.addEventListener('focus', emit);
                 document.addEventListener('visibilitychange', onVis);
-                emitAccent();
+                if (mql && mql.addEventListener) mql.addEventListener('change', emit);
+                emit();
                 dioxus.recv().finally(() => {
-                    window.removeEventListener('focus', emitAccent);
+                    window.removeEventListener('focus', emit);
                     document.removeEventListener('visibilitychange', onVis);
+                    if (mql && mql.removeEventListener) mql.removeEventListener('change', emit);
                 });
                 "#,
             );
 
             while let Ok(msg) = eval.recv::<String>().await {
-                if *watcher_gen.peek() != next_gen || !*auto_accent.peek() {
+                let want_acc = *auto_accent.peek();
+                let want_mode = *mode_preference.peek() == ThemePreference::Auto;
+                if *watcher_gen.peek() != next_gen || (!want_acc && !want_mode) {
                     let _ = eval.send(true);
                     break;
                 }
-                let bridged_hex = msg
-                    .strip_prefix("bridge:")
-                    .and_then(parse_css_color_to_hex);
-                let css_hex = msg.strip_prefix("css:").and_then(parse_css_color_to_hex);
-                let resolved = bridged_hex
-                    .or_else(detect_system_accent_hex)
-                    .or(css_hex);
-                if let Some(hex) = resolved {
-                    if *system_accent_hex.peek() != Some(hex.clone()) {
-                        system_accent_hex.set(Some(hex.clone()));
+                let (dark_flag, acc_part) = msg.split_once('|').unwrap_or(("", ""));
+                if want_mode {
+                    let resolved_mode = detect_system_theme_mode().or(match dark_flag {
+                        "1" => Some(ThemeMode::Dark),
+                        "0" => Some(ThemeMode::Light),
+                        _ => None,
+                    });
+                    if let Some(next_m) = resolved_mode {
+                        if *mode.peek() != next_m {
+                            mode.set(next_m);
+                        }
                     }
-                    if *accent_hex.peek() != hex {
-                        accent_hex.set(hex);
+                }
+                if want_acc {
+                    let bridged_hex = acc_part
+                        .strip_prefix("bridge:")
+                        .and_then(parse_css_color_to_hex);
+                    let css_hex = acc_part
+                        .strip_prefix("css:")
+                        .and_then(parse_css_color_to_hex);
+                    let resolved = bridged_hex.or_else(detect_system_accent_hex).or(css_hex);
+                    if let Some(hex) = resolved {
+                        if *system_accent_hex.peek() != Some(hex.clone()) {
+                            system_accent_hex.set(Some(hex.clone()));
+                        }
+                        if *accent_hex.peek() != hex {
+                            accent_hex.set(hex);
+                        }
                     }
                 }
             }
@@ -189,6 +262,7 @@ pub fn ConnectThemeProvider(
     });
 
     let current_mode = (*mode.read()).as_str();
+    let current_pref = (*mode_preference.read()).as_str();
     let is_auto_attr = if *auto_accent.read() { "true" } else { "false" };
     let palette = compute_accent_palette(&accent_hex.read());
     let inline_vars = palette.to_inline_css_vars();
@@ -199,6 +273,7 @@ pub fn ConnectThemeProvider(
         div {
             "data-cw-theme": "",
             "data-cw-mode": "{current_mode}",
+            "data-cw-mode-pref": "{current_pref}",
             "data-cw-auto-accent": "{is_auto_attr}",
             "data-cw-reduced-motion": if *reduced.read() { "true" } else { "false" },
             class: "cw-root {class}",

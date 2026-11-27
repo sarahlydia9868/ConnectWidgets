@@ -1,8 +1,11 @@
 pub mod basic_input;
 pub mod canvas_motion_page;
+pub mod charts_and_kanban_demo;
 pub mod collections_and_dialogs;
+pub mod color_and_shell_demo;
 pub mod home;
 pub mod nav_and_layout;
+pub mod node_studio_demo;
 pub mod status_and_theme;
 pub mod studio_panels_demo;
 pub mod studio_timeline_demo;

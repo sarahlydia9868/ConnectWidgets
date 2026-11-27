@@ -1,4 +1,4 @@
-use super::palette::normalize_hex_with_fallback;
+use super::palette::{normalize_hex_with_fallback, ThemeMode};
 
 /// Parses a 6-digit `RRGGBB` or 8-digit Android `AARRGGBB` hex token into `#rrggbb`.
 pub fn parse_android_hex_token(token: &str) -> Option<String> {
@@ -140,4 +140,52 @@ pub fn detect_system_accent_hex() -> Option<String> {
         }
     }
     detect_os_native_accent_hex()
+}
+
+#[cfg(target_os = "windows")]
+fn detect_os_native_theme_mode() -> Option<ThemeMode> {
+    use windows::UI::ViewManagement::{UIColorType, UISettings};
+
+    let settings = UISettings::new().ok()?;
+    let bg = settings.GetColorValue(UIColorType::Background).ok()?;
+    let luma = 5 * u32::from(bg.G) + 2 * u32::from(bg.R) + u32::from(bg.B);
+    Some(if luma > 1024 {
+        ThemeMode::Light
+    } else {
+        ThemeMode::Dark
+    })
+}
+
+#[cfg(target_os = "android")]
+fn detect_os_native_theme_mode() -> Option<ThemeMode> {
+    let output = std::process::Command::new("settings")
+        .args(["get", "secure", "ui_night_mode"])
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    match String::from_utf8(output.stdout).ok()?.trim() {
+        "1" => Some(ThemeMode::Light),
+        "2" => Some(ThemeMode::Dark),
+        _ => None,
+    }
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "android")))]
+fn detect_os_native_theme_mode() -> Option<ThemeMode> {
+    None
+}
+
+/// Queries the host OS dark/light surface preference when available
+/// (`CW_SYSTEM_THEME_MODE` -> Windows WinRT `UISettings` -> Android `ui_night_mode`).
+pub fn detect_system_theme_mode() -> Option<ThemeMode> {
+    if let Ok(env_mode) = std::env::var("CW_SYSTEM_THEME_MODE") {
+        match env_mode.trim().to_ascii_lowercase().as_str() {
+            "light" => return Some(ThemeMode::Light),
+            "dark" => return Some(ThemeMode::Dark),
+            _ => {}
+        }
+    }
+    detect_os_native_theme_mode()
 }

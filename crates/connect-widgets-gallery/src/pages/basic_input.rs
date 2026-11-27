@@ -262,10 +262,12 @@ pub fn BasicInputPage() -> Element {
                         ColorSwatchPicker {
                             label: "Global Theme Accent".to_string(),
                             value: accent_hex,
-                            on_change: move |hex| theme.accent_hex.set(hex),
+                            on_change: move |hex| theme.set_custom_accent(hex),
                         }
                     }
                 }
+
+                crate::pages::color_and_shell_demo::ColorStudioDemoSection {}
             }
         }
     }

@@ -163,6 +163,8 @@ pub fn CollectionsPage() -> Element {
                         ],
                     }
                 }
+
+                crate::pages::charts_and_kanban_demo::KanbanAndVirtualLogDemoSection {}
             }
         }
     }

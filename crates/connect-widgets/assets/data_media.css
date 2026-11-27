@@ -1,0 +1,244 @@
+/* LineAreaChart, BarChart, DonutChart, AudioWaveform, VirtualLog & KanbanBoard */
+.cw-chart-card,
+.cw-waveform-card,
+.cw-log-console {
+  width: 100%;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--cw-bg-subtle);
+  border: 1px solid var(--cw-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cw-chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.cw-chart-tooltip {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(var(--cw-accent-rgb), 0.22);
+  border: 1px solid rgba(var(--cw-accent-border-rgb), 0.5);
+  color: var(--cw-accent-light);
+}
+
+.cw-barchart-bars {
+  height: 168px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-items: end;
+  padding-top: 8px;
+}
+
+.cw-barchart-col {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.cw-barchart-track {
+  width: 100%;
+  max-width: 38px;
+  flex: 1 1 0%;
+  border-radius: 10px;
+  background: var(--cw-bg-input);
+  border: 1px solid var(--cw-border);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.cw-barchart-fill {
+  width: 100%;
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--cw-accent-light), var(--cw-accent-primary));
+  transition: height 0.2s ease, filter 0.14s ease;
+}
+
+.cw-barchart-fill[data-hovered="true"] {
+  filter: brightness(1.18);
+  box-shadow: 0 0 14px var(--cw-accent-glow);
+}
+
+.cw-donut-layout {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.cw-donut-ring-wrap {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  flex-shrink: 0;
+}
+
+.cw-donut-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cw-donut-center {
+  position: absolute;
+  inset: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* AudioWaveformScrubber */
+.cw-waveform-track {
+  position: relative;
+  width: 100%;
+  height: 70px;
+  border-radius: 12px;
+  background: var(--cw-bg-app);
+  border: 1px solid var(--cw-border-strong);
+  overflow: hidden;
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+}
+
+.cw-waveform-svg {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.cw-waveform-loop {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(var(--cw-accent-rgb), 0.14);
+  border-left: 2px solid var(--cw-accent-light);
+  border-right: 2px solid var(--cw-accent-light);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.cw-waveform-loop-handle {
+  position: absolute;
+  top: 0;
+  width: 10px;
+  height: 16px;
+  background: var(--cw-accent-light);
+  border-bottom-left-radius: 4px;
+  border-bottom-right-radius: 4px;
+  cursor: ew-resize;
+  pointer-events: auto;
+}
+
+.cw-loop-in { left: -5px; }
+.cw-loop-out { right: -5px; }
+
+.cw-waveform-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #fb7185;
+  box-shadow: 0 0 8px rgba(251, 113, 133, 0.7);
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* VirtualScrollList & LogConsoleViewer */
+.cw-virtual-viewport {
+  width: 100%;
+  overflow-y: auto;
+  border-radius: 12px;
+  background: var(--cw-bg-app);
+  border: 1px solid var(--cw-border);
+}
+
+.cw-virtual-row {
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.1);
+}
+
+.cw-virtual-row:hover {
+  background: var(--cw-bg-subtle);
+}
+
+/* KanbanBoard */
+.cw-kanban-board {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  user-select: none;
+}
+
+.cw-kanban-col {
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--cw-bg-subtle);
+  border: 1px solid var(--cw-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 220px;
+  transition: border-color 0.15s ease;
+}
+
+.cw-kanban-col[data-drop-target="true"] {
+  border-color: var(--cw-accent-primary);
+}
+
+.cw-kanban-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 0%;
+}
+
+.cw-kanban-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--cw-bg-card);
+  border: 1px solid var(--cw-border-strong);
+  box-shadow: var(--cw-shadow-card);
+  cursor: grab;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.cw-kanban-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--cw-accent-border);
+}
+
+.cw-kanban-card[data-dragging="true"] {
+  opacity: 0.42;
+}
+
+.cw-kanban-placeholder {
+  height: 44px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--cw-accent-primary);
+  background: rgba(var(--cw-accent-rgb), 0.12);
+}
