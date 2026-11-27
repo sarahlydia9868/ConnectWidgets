@@ -1,5 +1,13 @@
+pub mod diff_viewer;
 pub mod fields;
+pub mod markdown_view;
 pub mod suggest_number;
 
+pub use diff_viewer::{
+    compute_line_diff, diff_summary_counts, DiffLine, DiffOp, DiffViewMode, DiffViewer,
+};
 pub use fields::{PasswordBox, SearchBox, TextArea, TextBox};
+pub use markdown_view::{
+    parse_inline_spans, parse_markdown_blocks, MarkdownPreview, MdBlock, MdSpan,
+};
 pub use suggest_number::{AutoSuggestBox, CodeBlock, Kbd, NumberBox, SuggestionItem};

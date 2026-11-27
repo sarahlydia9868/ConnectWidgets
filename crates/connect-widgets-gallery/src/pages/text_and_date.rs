@@ -145,6 +145,8 @@ pub fn TextFieldsPage() -> Element {
                         }
                     }
                 }
+
+                crate::pages::text_studio_demo::TextStudioDemoSection {}
             }
         }
     }

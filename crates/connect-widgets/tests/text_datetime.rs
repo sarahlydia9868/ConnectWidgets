@@ -1,7 +1,8 @@
 use connect_widgets::{
-    build_month_grid, is_leap_year, parse_iso_parts, AutoSuggestBox, CalendarView, CodeBlock,
-    ConnectThemeProvider, DatePicker, FloatingDateTimePicker, IconName, Kbd, NumberBox,
-    PasswordBox, SuggestionItem, TextArea, TextBox, TimePicker,
+    build_month_grid, compute_line_diff, diff_summary_counts, is_leap_year, parse_iso_parts,
+    parse_markdown_blocks, AutoSuggestBox, CalendarView, CodeBlock, ConnectThemeProvider,
+    DatePicker, DiffViewMode, DiffViewer, FloatingDateTimePicker, IconName, Kbd, MarkdownPreview,
+    NumberBox, PasswordBox, SuggestionItem, TextArea, TextBox, TimePicker,
 };
 use dioxus::prelude::*;
 
@@ -80,6 +81,15 @@ fn TextAndDateProbe() -> Element {
                 value_iso: iso,
                 on_change_iso: move |_| {},
             }
+            DiffViewer {
+                title: Some("lib.rs".to_string()),
+                before: "let a = 1;\nlet b = 2;".to_string(),
+                after: "let a = 1;\nlet c = 3;".to_string(),
+                default_mode: DiffViewMode::Split,
+            }
+            MarkdownPreview {
+                markdown: "# Heading\n> [!NOTE] Frosted callout\n- **Bold** item".to_string(),
+            }
         }
     }
 }
@@ -94,4 +104,11 @@ fn renders_text_and_datetime_controls() {
     assert!(html.contains("14 / 240"));
     assert!(html.contains("December 2026"));
     assert!(html.contains("02:30 PM"));
+    assert!(html.contains("lib.rs"));
+    assert!(html.contains("Frosted callout"));
+
+    let diff = compute_line_diff("a\nb\nc", "a\nx\nc\nd");
+    assert_eq!(diff_summary_counts(&diff), (2, 1));
+    let md = parse_markdown_blocks("# Title\n- item 1\n- item 2");
+    assert_eq!(md.len(), 2);
 }
