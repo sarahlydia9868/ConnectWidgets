@@ -3,6 +3,8 @@ use dioxus::prelude::*;
 use super::status::StatusSeverity;
 use crate::icons::{Icon, IconName};
 
+pub const MAX_VISIBLE_TOASTS: usize = 3;
+
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct ToastMessage {
     pub id: u64,
@@ -10,6 +12,25 @@ pub struct ToastMessage {
     pub description: Option<String>,
     pub severity: StatusSeverity,
     pub action_label: Option<String>,
+    pub exiting: bool,
+}
+
+pub fn cap_active_toasts(entries: &mut Vec<ToastMessage>, max_visible: usize) {
+    let cap = max_visible.max(1);
+    while entries.iter().filter(|t| !t.exiting).count() >= cap {
+        if let Some(oldest_active) = entries.iter_mut().find(|t| !t.exiting) {
+            oldest_active.exiting = true;
+        } else {
+            break;
+        }
+    }
+    while entries.len() >= cap + 3 {
+        if let Some(pos) = entries.iter().position(|t| t.exiting) {
+            entries.remove(pos);
+        } else {
+            entries.remove(0);
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -38,25 +59,32 @@ impl ToastContext {
         let id = (self.next_id)() + 1;
         self.next_id.set(id);
         let mut list = self.entries.write();
-        if list.len() >= 4 {
-            list.remove(0);
-        }
+        cap_active_toasts(&mut list, MAX_VISIBLE_TOASTS);
         list.push(ToastMessage {
             id,
             title: title.into(),
             description,
             severity,
             action_label,
+            exiting: false,
         });
         id
     }
 
     pub fn dismiss(&mut self, id: u64) {
-        self.entries.write().retain(|t| t.id != id);
+        if let Some(entry) = self.entries.write().iter_mut().find(|t| t.id == id) {
+            entry.exiting = true;
+        }
     }
 
     pub fn clear_all(&mut self) {
-        self.entries.write().clear();
+        for entry in self.entries.write().iter_mut() {
+            entry.exiting = true;
+        }
+    }
+
+    fn remove_immediately(&mut self, id: u64) {
+        self.entries.write().retain(|t| t.id != id);
     }
 }
 
@@ -85,6 +113,12 @@ pub fn ToastProvider(children: Element) -> Element {
                         let title = item.title.clone();
                         let desc = item.description.clone();
                         let act = item.action_label.clone();
+                        let is_exiting = item.exiting;
+                        let anim_cls = if is_exiting {
+                            "cw-flyout cw-toast-item cw-toast-out cw-row-between"
+                        } else {
+                            "cw-flyout cw-toast-item cw-toast-in cw-row-between"
+                        };
                         let (stripe_color, icon_name) = match item.severity {
                             StatusSeverity::Informational => ("#38bdf8", IconName::Info),
                             StatusSeverity::Success => ("#34d399", IconName::CheckCircle),
@@ -95,10 +129,27 @@ pub fn ToastProvider(children: Element) -> Element {
                             div {
                                 key: "{toast_id}",
                                 role: "status",
-                                class: "cw-flyout cw-anim-slide-up cw-row-between",
-                                style: "pointer-events:auto;position:relative;overflow:hidden;border-radius:16px;padding:12px 12px 12px 16px;",
+                                "data-exiting": "{is_exiting}",
+                                class: "{anim_cls}",
+                                style: "pointer-events:auto;position:relative;overflow:hidden;border-radius:16px;padding:12px 12px 14px 16px;",
+                                onanimationend: move |_| {
+                                    if is_exiting {
+                                        ctx.remove_immediately(toast_id);
+                                    }
+                                },
                                 span {
                                     style: "position:absolute;left:0;top:0;bottom:0;width:4px;background:{stripe_color};",
+                                }
+                                if !is_exiting {
+                                    span {
+                                        aria_hidden: "true",
+                                        class: "cw-toast-timer",
+                                        style: "position:absolute;left:4px;right:0;bottom:0;height:2px;background:{stripe_color};opacity:0.55;",
+                                        onanimationend: move |evt| {
+                                            evt.stop_propagation();
+                                            ctx.dismiss(toast_id);
+                                        },
+                                    }
                                 }
                                 div {
                                     class: "cw-row cw-flex-1",

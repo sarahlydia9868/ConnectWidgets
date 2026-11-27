@@ -1,5 +1,6 @@
 use connect_widgets::{
     BadgeSeverity, CodeBlock, GlassCard, GlassPanel, Icon, IconName, InfoBadge, TagChip,
+    CONNECT_WIDGETS_VERSION,
 };
 use dioxus::prelude::*;
 
@@ -171,7 +172,7 @@ pub fn HomeOverviewPage(on_navigate: EventHandler<GalleryPageId>) -> Element {
                         class: "cw-stack-sm",
                         div {
                             class: "cw-row-wrap",
-                            TagChip { label: "ConnectWidgets v0.3".to_string(), selected: true }
+                            TagChip { label: format!("ConnectWidgets v{CONNECT_WIDGETS_VERSION}"), selected: true }
                             TagChip { label: "100% Rust + Dioxus".to_string() }
                             TagChip { label: "Desktop · Web · Android · iOS".to_string() }
                         }

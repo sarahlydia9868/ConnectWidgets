@@ -1,9 +1,10 @@
 use connect_widgets::{
-    build_sparkline_paths, Avatar, AvatarGroup, BadgeSeverity, ColumnAlign, ConnectThemeProvider,
-    DataTable, EmptyState, FileDropzone, IconName, InfoBadge, InfoBar, ListItem, ListView,
-    PresenceStatus, ProgressBar, ProgressRing, PropertyEntry, PropertyList, Skeleton, Sparkline,
-    StatCard, StatusSeverity, TableCell, TableColumn, TableRow, TagChip, Timeline, TimelineItem,
-    ToastProvider, TreeNode, TreeView, TrendDirection,
+    build_sparkline_paths, cap_active_toasts, Avatar, AvatarGroup, BadgeSeverity, ColumnAlign,
+    ConnectThemeProvider, DataTable, EmptyState, FileDropzone, IconName, InfoBadge, InfoBar,
+    ListItem, ListView, PresenceStatus, ProgressBar, ProgressRing, PropertyEntry, PropertyList,
+    Skeleton, Sparkline, StatCard, StatusSeverity, TableCell, TableColumn, TableRow, TagChip,
+    Timeline, TimelineItem, ToastMessage, ToastProvider, TreeNode, TreeView, TrendDirection,
+    MAX_VISIBLE_TOASTS,
 };
 use dioxus::prelude::*;
 
@@ -98,6 +99,40 @@ fn CollectionsFeedbackProbe() -> Element {
             }
         }
     }
+}
+
+#[test]
+fn caps_visible_toast_stack_to_three_and_marks_overflow_exiting() {
+    assert_eq!(MAX_VISIBLE_TOASTS, 3);
+    let mut stack = vec![
+        ToastMessage {
+            id: 1,
+            title: "First".into(),
+            description: None,
+            severity: StatusSeverity::Informational,
+            action_label: None,
+            exiting: false,
+        },
+        ToastMessage {
+            id: 2,
+            title: "Second".into(),
+            description: None,
+            severity: StatusSeverity::Success,
+            action_label: None,
+            exiting: false,
+        },
+        ToastMessage {
+            id: 3,
+            title: "Third".into(),
+            description: None,
+            severity: StatusSeverity::Warning,
+            action_label: None,
+            exiting: false,
+        },
+    ];
+    cap_active_toasts(&mut stack, MAX_VISIBLE_TOASTS);
+    assert!(stack[0].exiting);
+    assert_eq!(stack.iter().filter(|t| !t.exiting).count(), 2);
 }
 
 #[test]
