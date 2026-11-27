@@ -1,155 +1,11 @@
 use dioxus::prelude::*;
 
+use super::window_shelf::{
+    compute_resized_rect_bounded, compute_snapped_rect, detect_window_snap_zone, ResizeDirection,
+    WindowRect, WindowSnapPreview, WindowSnapZone,
+};
 use crate::icons::{Icon, IconName};
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum ResizeDirection {
-    N,
-    S,
-    E,
-    W,
-    Ne,
-    Nw,
-    Se,
-    Sw,
-}
-
-impl ResizeDirection {
-    pub const ALL: [Self; 8] = [
-        Self::N,
-        Self::S,
-        Self::W,
-        Self::E,
-        Self::Nw,
-        Self::Ne,
-        Self::Sw,
-        Self::Se,
-    ];
-
-    pub const INLINE: [Self; 3] = [Self::E, Self::S, Self::Se];
-
-    pub const fn handle_class(self) -> &'static str {
-        match self {
-            Self::N => "cw-resize-handle cw-rh-n",
-            Self::S => "cw-resize-handle cw-rh-s",
-            Self::W => "cw-resize-handle cw-rh-w",
-            Self::E => "cw-resize-handle cw-rh-e",
-            Self::Nw => "cw-resize-handle cw-rh-nw",
-            Self::Ne => "cw-resize-handle cw-rh-ne",
-            Self::Sw => "cw-resize-handle cw-rh-sw",
-            Self::Se => "cw-resize-handle cw-rh-se",
-        }
-    }
-
-    pub const fn cursor(self) -> &'static str {
-        match self {
-            Self::N | Self::S => "ns-resize",
-            Self::E | Self::W => "ew-resize",
-            Self::Nw | Self::Se => "nwse-resize",
-            Self::Ne | Self::Sw => "nesw-resize",
-        }
-    }
-
-    pub const fn aria_label(self) -> &'static str {
-        match self {
-            Self::N => "Resize north",
-            Self::S => "Resize south",
-            Self::W => "Resize west",
-            Self::E => "Resize east",
-            Self::Nw => "Resize northwest",
-            Self::Ne => "Resize northeast",
-            Self::Sw => "Resize southwest",
-            Self::Se => "Resize southeast",
-        }
-    }
-
-    const fn has_east(self) -> bool {
-        matches!(self, Self::E | Self::Ne | Self::Se)
-    }
-
-    const fn has_west(self) -> bool {
-        matches!(self, Self::W | Self::Nw | Self::Sw)
-    }
-
-    const fn has_south(self) -> bool {
-        matches!(self, Self::S | Self::Se | Self::Sw)
-    }
-
-    const fn has_north(self) -> bool {
-        matches!(self, Self::N | Self::Ne | Self::Nw)
-    }
-}
-
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub struct WindowRect {
-    pub x: f64,
-    pub y: f64,
-    pub width: f64,
-    pub height: f64,
-}
-
-impl Default for WindowRect {
-    fn default() -> Self {
-        Self {
-            x: 160.0,
-            y: 110.0,
-            width: 500.0,
-            height: 360.0,
-        }
-    }
-}
-
-pub fn compute_resized_rect(
-    origin: WindowRect,
-    dir: ResizeDirection,
-    dx: f64,
-    dy: f64,
-    min_width: f64,
-    min_height: f64,
-    max_width: f64,
-    max_height: f64,
-) -> WindowRect {
-    compute_resized_rect_bounded(
-        origin, dir, dx, dy, min_width, min_height, max_width, max_height, 12.0, 12.0,
-    )
-}
-
-#[allow(clippy::too_many_arguments)]
-fn compute_resized_rect_bounded(
-    origin: WindowRect,
-    dir: ResizeDirection,
-    dx: f64,
-    dy: f64,
-    min_width: f64,
-    min_height: f64,
-    max_width: f64,
-    max_height: f64,
-    min_x: f64,
-    min_y: f64,
-) -> WindowRect {
-    let mut rect = origin;
-
-    if dir.has_east() {
-        rect.width = (origin.width + dx).clamp(min_width, max_width);
-    }
-    if dir.has_south() {
-        rect.height = (origin.height + dy).clamp(min_height, max_height);
-    }
-    if dir.has_west() {
-        let right_edge = origin.x + origin.width;
-        let max_left_w = max_width.min((right_edge - min_x).max(min_width));
-        rect.width = (origin.width - dx).clamp(min_width, max_left_w);
-        rect.x = right_edge - rect.width;
-    }
-    if dir.has_north() {
-        let bottom_edge = origin.y + origin.height;
-        let max_top_h = max_height.min((bottom_edge - min_y).max(min_height));
-        rect.height = (origin.height - dy).clamp(min_height, max_top_h);
-        rect.y = bottom_edge - rect.height;
-    }
-
-    rect
-}
+use crate::theme::use_connect_theme;
 
 fn mouse_xy(evt: &MouseEvent) -> (f64, f64) {
     let c = evt.data().client_coordinates();
@@ -163,6 +19,7 @@ fn touch_xy(evt: &TouchEvent) -> Option<(f64, f64)> {
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn apply_drag_step(
     state: DragAction,
     cx: f64,
@@ -220,17 +77,23 @@ pub fn ResizableWindow(
     #[props(default = 1100.0)] max_height: f64,
     #[props(default = true)] maximizable: bool,
     #[props(default = true)] minimizable: bool,
+    #[props(default = true)] allow_ghost: bool,
     #[props(default = false)] show_size_badge: bool,
     #[props(default = false)] inline_mode: bool,
     #[props(default = 54)] z_index: u32,
     #[props(default)] on_focus: Option<EventHandler<()>>,
+    #[props(default)] on_minimize_to_shelf: Option<EventHandler<()>>,
     #[props(default)] footer: Option<Element>,
     children: Element,
 ) -> Element {
+    let theme = use_connect_theme();
     let mut rect = use_signal(|| default_rect);
     let mut pre_max = use_signal(|| default_rect);
     let mut maximized = use_signal(|| false);
     let mut minimized = use_signal(|| false);
+    let mut ghost_mode = use_signal(|| false);
+    let mut snap_preview: Signal<Option<WindowSnapZone>> = use_signal(|| None);
+    let mut vp_dims = use_signal(|| (1280.0_f64, 840.0_f64));
     let mut drag = use_signal(|| DragAction::Idle);
 
     if !is_open {
@@ -240,7 +103,9 @@ pub fn ResizableWindow(
     let r = rect();
     let is_max = maximized();
     let is_min = minimized();
+    let is_ghost = ghost_mode();
     let active_drag = drag();
+    let is_dragging = !matches!(active_drag, DragAction::Idle);
     let shield_cursor = match active_drag {
         DragAction::Idle => "",
         DragAction::Move { .. } => "grabbing",
@@ -289,6 +154,7 @@ pub fn ResizableWindow(
     let header_cursor = if is_max || inline_mode { "cursor:default;" } else { "cursor:grab;" };
     let min_label = if is_min { "Expand window" } else { "Minimize window" };
     let max_label = if is_max { "Restore window" } else { "Maximize window" };
+    let ghost_label = if is_ghost { "Disable ghost see-through" } else { "Enable ghost see-through" };
     let resize_dirs: &[ResizeDirection] = if inline_mode {
         &ResizeDirection::INLINE
     } else {
@@ -296,31 +162,61 @@ pub fn ResizableWindow(
     };
 
     rsx! {
-        if !matches!(active_drag, DragAction::Idle) {
+        if let Some(zone) = snap_preview() {
+            WindowSnapPreview { zone }
+        }
+
+        if is_dragging {
             div {
                 style: "position:fixed;inset:0;z-index:9999;cursor:{shield_cursor};user-select:none;touch-action:none;",
                 onmousemove: move |evt| {
                     if evt.data().held_buttons().is_empty() {
                         drag.set(DragAction::Idle);
+                        snap_preview.set(None);
                         return;
                     }
                     let (cx, cy) = mouse_xy(&evt);
-                    apply_drag_step(drag(), cx, cy, rect, min_bound, min_width, min_height, max_width, max_height);
+                    let cur_action = drag();
+                    apply_drag_step(cur_action, cx, cy, rect, min_bound, min_width, min_height, max_width, max_height);
+                    if !inline_mode && matches!(cur_action, DragAction::Move { .. }) {
+                        snap_preview.set(detect_window_snap_zone(cx, cy, vp_dims().0));
+                    }
                 },
-                onmouseup: move |_| drag.set(DragAction::Idle),
+                onmouseup: move |_| {
+                    if let Some(zone) = snap_preview() {
+                        let (vw, vh) = vp_dims();
+                        if zone == WindowSnapZone::Maximize {
+                            pre_max.set(rect());
+                            maximized.set(true);
+                        } else {
+                            maximized.set(false);
+                            rect.set(compute_snapped_rect(zone, vw, vh));
+                        }
+                    }
+                    snap_preview.set(None);
+                    drag.set(DragAction::Idle);
+                },
                 ontouchmove: move |evt| {
                     if let Some((cx, cy)) = touch_xy(&evt) {
                         apply_drag_step(drag(), cx, cy, rect, min_bound, min_width, min_height, max_width, max_height);
                     }
                 },
-                ontouchend: move |_| drag.set(DragAction::Idle),
-                ontouchcancel: move |_| drag.set(DragAction::Idle),
+                ontouchend: move |_| {
+                    snap_preview.set(None);
+                    drag.set(DragAction::Idle);
+                },
+                ontouchcancel: move |_| {
+                    snap_preview.set(None);
+                    drag.set(DragAction::Idle);
+                },
             }
         }
 
         div {
             role: "dialog",
             aria_label: "{title}",
+            "data-ghost": "{is_ghost}",
+            "data-dragging": "{is_dragging}",
             class: "cw-window cw-anim-pop",
             style: "{frame_style}",
             onmousedown: move |_| {
@@ -343,6 +239,9 @@ pub fn ResizableWindow(
                             start_y: cy,
                             orig_x: cur.x,
                             orig_y: cur.y,
+                        });
+                        spawn(async move {
+                            vp_dims.set(theme.viewport_size().await);
                         });
                     }
                 },
@@ -414,6 +313,17 @@ pub fn ResizableWindow(
                             "{size_text}"
                         }
                     }
+                    if allow_ghost {
+                        button {
+                            r#type: "button",
+                            aria_label: "{ghost_label}",
+                            title: "{ghost_label}",
+                            class: if is_ghost { "cw-btn-accent" } else { "cw-btn-subtle" },
+                            style: "width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;cursor:pointer;",
+                            onclick: move |_| ghost_mode.set(!is_ghost),
+                            Icon { name: if is_ghost { IconName::EyeOff } else { IconName::Eye }, size: 13 }
+                        }
+                    }
                     if minimizable {
                         button {
                             r#type: "button",
@@ -421,7 +331,13 @@ pub fn ResizableWindow(
                             title: "{min_label}",
                             class: "cw-btn-subtle",
                             style: "width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;cursor:pointer;",
-                            onclick: move |_| minimized.set(!is_min),
+                            onclick: move |_| {
+                                if let Some(shelf_cb) = &on_minimize_to_shelf {
+                                    shelf_cb.call(());
+                                } else {
+                                    minimized.set(!is_min);
+                                }
+                            },
                             Icon {
                                 name: if is_min { IconName::Plus } else { IconName::Minus },
                                 size: 14,

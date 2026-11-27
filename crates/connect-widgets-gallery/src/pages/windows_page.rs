@@ -1,7 +1,8 @@
 use connect_widgets::{
     BadgeSeverity, Button, ButtonVariant, Checkbox, ComboBox, DrawerShell, DrawerTab,
-    FloatingPosition, FloatingWindow, IconName, InfoBadge, PivotTabs, ResizableWindow,
-    SectionHeader, SelectOption, Slider, TabOption, TextArea, TextBox, WindowRect,
+    FloatingPosition, FloatingWindow, IconName, InfoBadge, MinimizedWindowShelf, PivotTabs,
+    ResizableWindow, SectionHeader, SelectOption, ShelfWindowItem, Slider, TabOption, TextArea,
+    TextBox, WindowRect,
 };
 use dioxus::prelude::*;
 
@@ -21,6 +22,7 @@ pub fn WindowsPage() -> Element {
     let mut floating_open = use_signal(|| false);
     let mut drawer_open = use_signal(|| false);
     let mut inline_open = use_signal(|| true);
+    let mut shelf_items: Signal<Vec<ShelfWindowItem>> = use_signal(Vec::new);
 
     let mut top_win = use_signal(|| "studio");
     let mut drawer_tab = use_signal(|| "appearance".to_string());
@@ -68,15 +70,15 @@ pub fn WindowsPage() -> Element {
             class: "cw-stack-lg cw-w-full",
             SectionHeader {
                 title: "Windows & Desktop Shells".to_string(),
-                subtitle: Some("Draggable floating windows, 8-way resizable desktop windows with maximize/minimize controls, and multi-tab frosted drawers.".to_string()),
+                subtitle: Some("Draggable translucent windows with Ghost Peek-Through Eye toggle, Edge Aero-Snap zones, Minimized Window Shelf dock, and multi-tab frosted drawers.".to_string()),
             }
 
             SampleGrid {
                 ControlSampleCard {
                     full_span: true,
-                    title: "ResizableWindow (8-Direction Resize + Maximize & Shade)".to_string(),
-                    description: "Drag any edge or corner (N, S, E, W, NE, NW, SE, SW) to resize, double-click the header to maximize/restore, or shade into a floating title bar.".to_string(),
-                    code: "ResizableWindow {\n    is_open: open(),\n    on_close: move |_| open.set(false),\n    title: \"Studio Inspector\",\n    show_size_badge: true,\n    default_rect: WindowRect { x: 180.0, y: 110.0, width: 520.0, height: 370.0 },\n    WindowBody {}\n}".to_string(),
+                    title: "ResizableWindow (8-Way Resize, Ghost Eye, Edge Aero-Snap & Shelf Dock)".to_string(),
+                    description: "Drag edges/corners to resize, click the Eye button for Ghost see-through glass, drag to top/left/right viewport edges to Aero-Snap, or click Minimize to dock into the bottom MinimizedWindowShelf.".to_string(),
+                    code: "ResizableWindow {\n    is_open: open(),\n    on_close: move |_| open.set(false),\n    on_minimize_to_shelf: move |_| dock_window(\"studio\"),\n    allow_ghost: true,\n    title: \"Studio Inspector\",\n    show_size_badge: true,\n    WindowBody {}\n}".to_string(),
                     div {
                         class: "cw-stack-md cw-w-full",
                         div {
@@ -85,6 +87,7 @@ pub fn WindowsPage() -> Element {
                                 variant: ButtonVariant::Accent,
                                 left_icon: Some(IconName::Maximize),
                                 onclick: move |_| {
+                                    shelf_items.write().retain(|w| w.id != "studio");
                                     studio_open.set(true);
                                     top_win.set("studio");
                                 },
@@ -94,6 +97,7 @@ pub fn WindowsPage() -> Element {
                                 variant: ButtonVariant::Standard,
                                 left_icon: Some(IconName::Terminal),
                                 onclick: move |_| {
+                                    shelf_items.write().retain(|w| w.id != "logs");
                                     logs_open.set(true);
                                     top_win.set("logs");
                                 },
@@ -188,17 +192,27 @@ pub fn WindowsPage() -> Element {
                 is_open: studio_open(),
                 on_close: move |_| studio_open.set(false),
                 on_focus: move |_| top_win.set("studio"),
+                on_minimize_to_shelf: move |_| {
+                    studio_open.set(false);
+                    let mut list = shelf_items.write();
+                    if !list.iter().any(|w| w.id == "studio") {
+                        list.push(
+                            ShelfWindowItem::new("studio", "Studio Inspector")
+                                .with_icon(IconName::Sparkles),
+                        );
+                    }
+                },
                 z_index: studio_z,
                 icon: Some(IconName::Sparkles),
                 title: "Studio Inspector".to_string(),
-                subtitle: Some("8-way resizable viewport window".to_string()),
+                subtitle: Some("Drag to viewport edge for Aero-Snap or toggle Eye for Ghost glass".to_string()),
                 show_size_badge: true,
                 default_rect: WindowRect { x: 160.0, y: 100.0, width: 500.0, height: 380.0 },
                 footer: Some(rsx! {
                     div {
                         class: "cw-row-between cw-text-xs cw-text-muted",
-                        span { "Double-click title bar to toggle maximize" }
-                        InfoBadge { value: "Active".to_string(), severity: BadgeSeverity::Accent }
+                        span { "Drag to top/left/right edge to Aero-Snap" }
+                        InfoBadge { value: "Liquid Glass".to_string(), severity: BadgeSeverity::Accent }
                     }
                 }),
                 div {
@@ -233,19 +247,43 @@ pub fn WindowsPage() -> Element {
                 is_open: logs_open(),
                 on_close: move |_| logs_open.set(false),
                 on_focus: move |_| top_win.set("logs"),
+                on_minimize_to_shelf: move |_| {
+                    logs_open.set(false);
+                    let mut list = shelf_items.write();
+                    if !list.iter().any(|w| w.id == "logs") {
+                        list.push(
+                            ShelfWindowItem::new("logs", "Telemetry Stream")
+                                .with_icon(IconName::Terminal),
+                        );
+                    }
+                },
                 z_index: logs_z,
                 icon: Some(IconName::Terminal),
                 title: "Telemetry Stream".to_string(),
-                subtitle: Some("Click any window to bring to front".to_string()),
+                subtitle: Some("Click Eye icon for Ghost peek-through or Minimize to Shelf".to_string()),
                 show_size_badge: true,
                 default_rect: WindowRect { x: 420.0, y: 200.0, width: 440.0, height: 290.0 },
                 div {
                     class: "cw-mono cw-text-xs cw-stack-xs cw-text-muted",
-                    div { style: "color:#34d399;", "[01:00:01] Dioxus VirtualDom initialized" }
-                    div { "[01:00:04] Self-contained frosted glass CSS mounted" }
-                    div { "[01:00:08] 8-direction pointer shield ready" }
-                    div { class: "cw-text-accent", "[01:00:12] Listening for resize gestures" }
+                    div { style: "color:var(--cw-status-success);", "[01:00:01] Dioxus VirtualDom initialized" }
+                    div { "[01:00:04] Translucent Liquid Glass CSS mounted" }
+                    div { "[01:00:08] Edge Aero-Snap & Ghost peek-through ready" }
+                    div { class: "cw-text-accent", "[01:00:12] Listening for resize & dock gestures" }
                 }
+            }
+
+            MinimizedWindowShelf {
+                items: shelf_items(),
+                on_restore: move |id: String| {
+                    shelf_items.write().retain(|w| w.id != id);
+                    if id == "studio" {
+                        studio_open.set(true);
+                        top_win.set("studio");
+                    } else if id == "logs" {
+                        logs_open.set(true);
+                        top_win.set("logs");
+                    }
+                },
             }
 
             FloatingWindow {

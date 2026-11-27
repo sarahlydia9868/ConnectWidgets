@@ -1,8 +1,9 @@
 use connect_widgets::{
-    clamp_context_menu_coords, compute_resized_rect, filter_palette_items, Button, CommandPalette,
-    CommandPaletteItem, ConnectThemeProvider, ContentDialog, ContextMenuArea, DrawerShell, DrawerTab,
-    FloatingPosition, FloatingWindow, FlyoutMenuItem, IconName, MenuFlyout, Popover,
-    ResizableWindow, ResizeDirection, TeachingTip, Tooltip, WindowRect,
+    clamp_context_menu_coords, compute_resized_rect, compute_snapped_rect, detect_window_snap_zone,
+    filter_palette_items, Button, CommandPalette, CommandPaletteItem, ConnectThemeProvider,
+    ContentDialog, ContextMenuArea, DrawerShell, DrawerTab, FloatingPosition, FloatingWindow,
+    FlyoutMenuItem, IconName, MenuFlyout, MinimizedWindowShelf, Popover, ResizableWindow,
+    ResizeDirection, ShelfWindowItem, TeachingTip, Tooltip, WindowRect, WindowSnapZone,
 };
 use dioxus::prelude::*;
 
@@ -180,4 +181,47 @@ fn renders_resizable_window_floating_window_dialogs_and_flyouts() {
     assert!(html.contains("Pro Tip"));
     assert!(html.contains("Build Release"));
     assert!(html.contains("Right-Click Target"));
+    assert!(html.contains("data-ghost=\"false\""));
+    assert!(html.contains("Enable ghost see-through"));
+}
+
+#[test]
+fn detects_aero_snap_zones_and_computes_snapped_rects() {
+    assert_eq!(detect_window_snap_zone(500.0, 8.0, 1440.0), Some(WindowSnapZone::Maximize));
+    assert_eq!(detect_window_snap_zone(12.0, 300.0, 1440.0), Some(WindowSnapZone::LeftHalf));
+    assert_eq!(detect_window_snap_zone(1430.0, 300.0, 1440.0), Some(WindowSnapZone::RightHalf));
+    assert_eq!(detect_window_snap_zone(600.0, 300.0, 1440.0), None);
+
+    let left = compute_snapped_rect(WindowSnapZone::LeftHalf, 1280.0, 800.0);
+    let right = compute_snapped_rect(WindowSnapZone::RightHalf, 1280.0, 800.0);
+    let max = compute_snapped_rect(WindowSnapZone::Maximize, 1280.0, 800.0);
+    assert_eq!(left.x, 16.0);
+    assert!(right.x > left.x + left.width);
+    assert!(max.width > left.width * 1.9);
+    assert_eq!(max.height, 800.0 - 32.0);
+}
+
+#[component]
+fn ShelfDockProbe() -> Element {
+    rsx! {
+        ConnectThemeProvider {
+            MinimizedWindowShelf {
+                items: vec![
+                    ShelfWindowItem::new("studio", "Studio Inspector").with_icon(IconName::Sparkles),
+                    ShelfWindowItem::new("logs", "Telemetry Stream").with_icon(IconName::Terminal),
+                ],
+                on_restore: move |_| {},
+            }
+        }
+    }
+}
+
+#[test]
+fn renders_minimized_window_shelf_pills() {
+    let mut vdom = VirtualDom::new(ShelfDockProbe);
+    vdom.rebuild_in_place();
+    let html = dioxus_ssr::render(&vdom);
+    assert!(html.contains("Minimized windows dock"));
+    assert!(html.contains("Restore Studio Inspector"));
+    assert!(html.contains("Restore Telemetry Stream"));
 }
