@@ -1,6 +1,6 @@
 use connect_widgets::{
-    BadgeSeverity, CanvasBackdrop, CanvasGhost, CanvasItem, InfoBadge, InteractiveCanvas,
-    SectionHeader, SegmentedControl, TabOption, ToggleSwitch,
+    BadgeSeverity, CanvasBackdrop, CanvasGhost, CanvasItem, CubicBezierCurve, CubicBezierEditor,
+    InfoBadge, InteractiveCanvas, SectionHeader, SegmentedControl, TabOption, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -25,6 +25,7 @@ pub fn CanvasMotionPage() -> Element {
     let mut snap_guides = use_signal(|| true);
     let mut lock_aspect = use_signal(|| false);
     let mut show_ghosts = use_signal(|| true);
+    let mut easing_curve = use_signal(CubicBezierCurve::default);
     let mut selected_id: Signal<Option<String>> = use_signal(|| Some("hero-sprite".to_string()));
     let mut items = use_signal(|| {
         vec![
@@ -143,6 +144,17 @@ pub fn CanvasMotionPage() -> Element {
                             on_select: Some(EventHandler::new(move |id| selected_id.set(id))),
                             on_change_items: Some(EventHandler::new(move |next| items.set(next))),
                         }
+                    }
+                }
+
+                ControlSampleCard {
+                    full_span: true,
+                    title: "CubicBezierEditor (Interactive Easing & Transition Curve)".to_string(),
+                    description: "General-purpose cubic-bezier(x1, y1, x2, y2) curve editor with draggable tangent handles, overshoot range, one-click presets, and live motion preview.".to_string(),
+                    code: "CubicBezierEditor {\n    value: easing_curve(),\n    on_change: Some(EventHandler::new(move |c| easing_curve.set(c))),\n}".to_string(),
+                    CubicBezierEditor {
+                        value: easing_curve(),
+                        on_change: Some(EventHandler::new(move |c| easing_curve.set(c))),
                     }
                 }
             }

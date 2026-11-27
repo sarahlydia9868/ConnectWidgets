@@ -1,7 +1,7 @@
 use connect_widgets::{
     apply_canvas_resize, compute_local_pivot, compute_rotation_deg, embedded_stylesheet,
     snap_canvas_item_guides, CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem,
-    ConnectThemeProvider, InteractiveCanvas,
+    ConnectThemeProvider, CubicBezierCurve, CubicBezierEditor, InteractiveCanvas, BEZIER_PRESETS,
 };
 use dioxus::prelude::*;
 
@@ -65,8 +65,21 @@ fn CanvasProbe() -> Element {
                         .with_ghosts(vec![CanvasGhost::new(90.0, 80.0, 140.0, 120.0, "#f43f5e")]),
                 ],
             }
+            CubicBezierEditor {
+                value: CubicBezierCurve::default(),
+            }
         }
     }
+}
+
+#[test]
+fn evaluates_cubic_bezier_curve_and_renders_editor() {
+    let linear = BEZIER_PRESETS[0].curve;
+    assert_eq!(linear.to_css_string(), "cubic-bezier(0.00, 0.00, 1.00, 1.00)");
+    assert!((linear.sample_y(0.5) - 0.5).abs() < 1e-3);
+
+    let overshoot = CubicBezierCurve::new(0.34, 1.32, 0.64, 1.0);
+    assert!(overshoot.sample_y(0.6) > 1.0);
 }
 
 #[test]
@@ -82,6 +95,8 @@ fn renders_interactive_canvas_gizmo_handles_and_ghosts() {
     assert!(html.contains("Resize bottom-right"));
     assert!(html.contains("Rotate item"));
     assert!(html.contains("Pivot anchor point"));
+    assert!(html.contains("cw-bezier-card"));
+    assert!(html.contains("Control point P1"));
 
     let css = embedded_stylesheet();
     assert!(css.contains(".cw-canvas-shell"));
