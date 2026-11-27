@@ -107,6 +107,24 @@ pub fn compute_resized_rect(
     max_width: f64,
     max_height: f64,
 ) -> WindowRect {
+    compute_resized_rect_bounded(
+        origin, dir, dx, dy, min_width, min_height, max_width, max_height, 12.0, 12.0,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn compute_resized_rect_bounded(
+    origin: WindowRect,
+    dir: ResizeDirection,
+    dx: f64,
+    dy: f64,
+    min_width: f64,
+    min_height: f64,
+    max_width: f64,
+    max_height: f64,
+    min_x: f64,
+    min_y: f64,
+) -> WindowRect {
     let mut rect = origin;
 
     if dir.has_east() {
@@ -117,18 +135,66 @@ pub fn compute_resized_rect(
     }
     if dir.has_west() {
         let right_edge = origin.x + origin.width;
-        let max_left_w = max_width.min((right_edge - 12.0).max(min_width));
+        let max_left_w = max_width.min((right_edge - min_x).max(min_width));
         rect.width = (origin.width - dx).clamp(min_width, max_left_w);
         rect.x = right_edge - rect.width;
     }
     if dir.has_north() {
         let bottom_edge = origin.y + origin.height;
-        let max_top_h = max_height.min((bottom_edge - 12.0).max(min_height));
+        let max_top_h = max_height.min((bottom_edge - min_y).max(min_height));
         rect.height = (origin.height - dy).clamp(min_height, max_top_h);
         rect.y = bottom_edge - rect.height;
     }
 
     rect
+}
+
+fn mouse_xy(evt: &MouseEvent) -> (f64, f64) {
+    let c = evt.data().client_coordinates();
+    (c.x, c.y)
+}
+
+fn touch_xy(evt: &TouchEvent) -> Option<(f64, f64)> {
+    evt.data().touches().first().map(|t| {
+        let c = t.client_coordinates();
+        (c.x, c.y)
+    })
+}
+
+fn apply_drag_step(
+    state: DragAction,
+    cx: f64,
+    cy: f64,
+    mut rect: Signal<WindowRect>,
+    min_bound: f64,
+    min_width: f64,
+    min_height: f64,
+    max_width: f64,
+    max_height: f64,
+) {
+    match state {
+        DragAction::Move { start_x, start_y, orig_x, orig_y } => {
+            let mut cur = rect();
+            cur.x = (orig_x + cx - start_x).max(min_bound);
+            cur.y = (orig_y + cy - start_y).max(min_bound);
+            rect.set(cur);
+        }
+        DragAction::Resize { dir, start_x, start_y, origin } => {
+            rect.set(compute_resized_rect_bounded(
+                origin,
+                dir,
+                cx - start_x,
+                cy - start_y,
+                min_width,
+                min_height,
+                max_width,
+                max_height,
+                min_bound,
+                min_bound,
+            ));
+        }
+        DragAction::Idle => {}
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -179,15 +245,22 @@ pub fn ResizableWindow(
         DragAction::Resize { dir, .. } => dir.cursor(),
     };
 
+    let min_bound = if inline_mode { 0.0 } else { 8.0 };
     let frame_style = if inline_mode {
         if is_min {
             format!(
-                "position:relative;width:{}px;max-width:100%;border-radius:22px;display:flex;flex-direction:column;",
+                "position:relative;left:{}px;top:{}px;width:{}px;max-width:calc(100% - 8px);\
+                 border-radius:22px;display:flex;flex-direction:column;",
+                r.x.round(),
+                r.y.round(),
                 r.width.round()
             )
         } else {
             format!(
-                "position:relative;width:{}px;height:{}px;max-width:100%;border-radius:22px;display:flex;flex-direction:column;",
+                "position:relative;left:{}px;top:{}px;width:{}px;height:{}px;max-width:calc(100% - 8px);\
+                 border-radius:22px;display:flex;flex-direction:column;",
+                r.x.round(),
+                r.y.round(),
                 r.width.round(),
                 r.height.round()
             )
@@ -224,33 +297,23 @@ pub fn ResizableWindow(
     rsx! {
         if !matches!(active_drag, DragAction::Idle) {
             div {
-                style: "position:fixed;inset:0;z-index:9999;cursor:{shield_cursor};touch-action:none;",
-                onpointermove: move |evt| {
-                    let coords = evt.data().client_coordinates();
-                    match drag() {
-                        DragAction::Move { start_x, start_y, orig_x, orig_y } => {
-                            let mut cur = rect();
-                            cur.x = (orig_x + coords.x - start_x).max(12.0);
-                            cur.y = (orig_y + coords.y - start_y).max(12.0);
-                            rect.set(cur);
-                        }
-                        DragAction::Resize { dir, start_x, start_y, origin } => {
-                            rect.set(compute_resized_rect(
-                                origin,
-                                dir,
-                                coords.x - start_x,
-                                coords.y - start_y,
-                                min_width,
-                                min_height,
-                                max_width,
-                                max_height,
-                            ));
-                        }
-                        DragAction::Idle => {}
+                style: "position:fixed;inset:0;z-index:9999;cursor:{shield_cursor};user-select:none;touch-action:none;",
+                onmousemove: move |evt| {
+                    if evt.data().held_buttons().is_empty() {
+                        drag.set(DragAction::Idle);
+                        return;
+                    }
+                    let (cx, cy) = mouse_xy(&evt);
+                    apply_drag_step(drag(), cx, cy, rect, min_bound, min_width, min_height, max_width, max_height);
+                },
+                onmouseup: move |_| drag.set(DragAction::Idle),
+                ontouchmove: move |evt| {
+                    if let Some((cx, cy)) = touch_xy(&evt) {
+                        apply_drag_step(drag(), cx, cy, rect, min_bound, min_width, min_height, max_width, max_height);
                     }
                 },
-                onpointerup: move |_| drag.set(DragAction::Idle),
-                onpointercancel: move |_| drag.set(DragAction::Idle),
+                ontouchend: move |_| drag.set(DragAction::Idle),
+                ontouchcancel: move |_| drag.set(DragAction::Idle),
             }
         }
 
@@ -259,27 +322,43 @@ pub fn ResizableWindow(
             aria_label: "{title}",
             class: "cw-window cw-anim-pop",
             style: "{frame_style}",
-            onpointerdown: move |_| {
+            onmousedown: move |_| {
                 if let Some(f) = &on_focus {
                     f.call(());
                 }
             },
             div {
                 class: "cw-row-between",
-                style: "padding:12px 18px;user-select:none;flex-shrink:0;{header_border}{header_cursor}",
-                onpointerdown: move |evt| {
+                style: "padding:12px 18px;user-select:none;touch-action:none;flex-shrink:0;{header_border}{header_cursor}",
+                onmousedown: move |evt| {
                     if let Some(f) = &on_focus {
                         f.call(());
                     }
-                    if !maximized() && !inline_mode {
-                        let coords = evt.data().client_coordinates();
+                    if !maximized() {
+                        let (cx, cy) = mouse_xy(&evt);
                         let cur = rect();
                         drag.set(DragAction::Move {
-                            start_x: coords.x,
-                            start_y: coords.y,
+                            start_x: cx,
+                            start_y: cy,
                             orig_x: cur.x,
                             orig_y: cur.y,
                         });
+                    }
+                },
+                ontouchstart: move |evt| {
+                    if let Some(f) = &on_focus {
+                        f.call(());
+                    }
+                    if !maximized() {
+                        if let Some((cx, cy)) = touch_xy(&evt) {
+                            let cur = rect();
+                            drag.set(DragAction::Move {
+                                start_x: cx,
+                                start_y: cy,
+                                orig_x: cur.x,
+                                orig_y: cur.y,
+                            });
+                        }
                     }
                 },
                 ondoubleclick: move |_| {
@@ -317,7 +396,8 @@ pub fn ResizableWindow(
                 div {
                     class: "cw-row",
                     style: "gap: 4px;",
-                    onpointerdown: move |evt| evt.stop_propagation(),
+                    onmousedown: move |evt| evt.stop_propagation(),
+                    ontouchstart: move |evt| evt.stop_propagation(),
                     if show_size_badge && !is_min {
                         span {
                             class: "cw-mono cw-text-muted",
@@ -398,25 +478,40 @@ pub fn ResizableWindow(
                                     role: "separator",
                                     aria_label: "{d.aria_label()}",
                                     class: "{d.handle_class()}",
-                                    onpointerdown: move |evt| {
+                                    onmousedown: move |evt| {
+                                        evt.stop_propagation();
+                                        evt.prevent_default();
+                                        if let Some(f) = &on_focus {
+                                            f.call(());
+                                        }
+                                        let (cx, cy) = mouse_xy(&evt);
+                                        drag.set(DragAction::Resize {
+                                            dir: d,
+                                            start_x: cx,
+                                            start_y: cy,
+                                            origin: rect(),
+                                        });
+                                    },
+                                    ontouchstart: move |evt| {
                                         evt.stop_propagation();
                                         if let Some(f) = &on_focus {
                                             f.call(());
                                         }
-                                        let coords = evt.data().client_coordinates();
-                                        drag.set(DragAction::Resize {
-                                            dir: d,
-                                            start_x: coords.x,
-                                            start_y: coords.y,
-                                            origin: rect(),
-                                        });
+                                        if let Some((cx, cy)) = touch_xy(&evt) {
+                                            drag.set(DragAction::Resize {
+                                                dir: d,
+                                                start_x: cx,
+                                                start_y: cy,
+                                                origin: rect(),
+                                            });
+                                        }
                                     },
                                     if matches!(d, ResizeDirection::Se) {
                                         svg {
                                             view_box: "0 0 12 12",
                                             width: "12",
                                             height: "12",
-                                            style: "position:absolute;right:4px;bottom:4px;opacity:0.65;pointer-events:none;",
+                                            style: "position:absolute;right:8px;bottom:8px;opacity:0.65;pointer-events:none;",
                                             path {
                                                 d: "M10 3L3 10M10 7L7 10",
                                                 stroke: "currentColor",

@@ -110,11 +110,11 @@ pub fn WindowsPage() -> Element {
 
                         if inline_open() {
                             div {
-                                style: "padding:18px;border-radius:18px;border:1px dashed var(--cw-border-strong);background:var(--cw-bg-subtle);overflow-x:auto;",
+                                style: "min-height:360px;padding:18px;border-radius:18px;border:1px dashed var(--cw-border-strong);background:var(--cw-bg-subtle);overflow:auto;position:relative;",
                                 div {
                                     class: "cw-label-caps",
                                     style: "margin-bottom:12px;",
-                                    "Interactive Inline Resizable Preview (Drag bottom-right corner or edges)"
+                                    "Interactive Inline Resizable Preview (Drag title bar to move, or drag any edge/corner to resize)"
                                 }
                                 ResizableWindow {
                                     is_open: true,
@@ -124,8 +124,8 @@ pub fn WindowsPage() -> Element {
                                     show_size_badge: true,
                                     icon: Some(IconName::AppWindow),
                                     title: "Inline Resizable Surface".to_string(),
-                                    subtitle: Some("Open the ComboBox inside — card stacking automatically elevates".to_string()),
-                                    default_rect: WindowRect { x: 0.0, y: 0.0, width: 480.0, height: 270.0 },
+                                    subtitle: Some("Drag header to move or open ComboBox without clipping".to_string()),
+                                    default_rect: WindowRect { x: 8.0, y: 4.0, width: 480.0, height: 270.0 },
                                     min_width: 300.0,
                                     min_height: 210.0,
                                     div {

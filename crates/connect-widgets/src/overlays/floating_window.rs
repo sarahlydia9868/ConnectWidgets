@@ -52,23 +52,20 @@ pub fn FloatingWindow(
 
     let frame_style = match position {
         FloatingPosition::Inline => format!(
-            "position:relative;width:min(420px,100%);border-radius:22px;overflow:hidden;\
-             display:flex;flex-direction:column;transform:translate3d({ox}px,{oy}px,0);"
+            "position:relative;left:{ox:.1}px;top:{oy:.1}px;width:min(420px,100%);\
+             border-radius:22px;display:flex;flex-direction:column;"
         ),
         FloatingPosition::Left => format!(
-            "position:fixed;left:28px;bottom:36px;z-index:{z_index};width:min(420px,calc(100vw - 32px));\
-             max-height:72dvh;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;\
-             transform:translate3d({ox}px,{oy}px,0);"
+            "position:fixed;left:calc(28px + {ox:.1}px);bottom:calc(36px - {oy:.1}px);z-index:{z_index};\
+             width:min(420px,calc(100vw - 32px));max-height:72dvh;border-radius:22px;display:flex;flex-direction:column;"
         ),
         FloatingPosition::Right => format!(
-            "position:fixed;right:28px;bottom:36px;z-index:{z_index};width:min(420px,calc(100vw - 32px));\
-             max-height:72dvh;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;\
-             transform:translate3d({ox}px,{oy}px,0);"
+            "position:fixed;right:calc(28px - {ox:.1}px);bottom:calc(36px - {oy:.1}px);z-index:{z_index};\
+             width:min(420px,calc(100vw - 32px));max-height:72dvh;border-radius:22px;display:flex;flex-direction:column;"
         ),
         FloatingPosition::Center => format!(
-            "position:fixed;left:50%;top:96px;z-index:{z_index};width:min(440px,calc(100vw - 32px));\
-             max-height:72dvh;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;\
-             transform:translate3d(calc(-50% + {ox}px),{oy}px,0);"
+            "position:fixed;left:calc(50vw - min(220px, 50vw - 16px) + {ox:.1}px);top:calc(96px + {oy:.1}px);\
+             z-index:{z_index};width:min(440px,calc(100vw - 32px));max-height:72dvh;border-radius:22px;display:flex;flex-direction:column;"
         ),
     };
 
@@ -78,16 +75,30 @@ pub fn FloatingWindow(
     rsx! {
         if is_dragging {
             div {
-                style: "position:fixed;inset:0;z-index:9999;cursor:grabbing;touch-action:none;",
-                onpointermove: move |evt| {
+                style: "position:fixed;inset:0;z-index:9999;cursor:grabbing;user-select:none;touch-action:none;",
+                onmousemove: move |evt| {
+                    if evt.data().held_buttons().is_empty() {
+                        drag.set(MoveState::Idle);
+                        return;
+                    }
                     if let MoveState::Active { start_x, start_y, orig_x, orig_y } = drag() {
                         let coords = evt.data().client_coordinates();
                         offset_x.set(orig_x + (coords.x - start_x));
                         offset_y.set(orig_y + (coords.y - start_y));
                     }
                 },
-                onpointerup: move |_| drag.set(MoveState::Idle),
-                onpointercancel: move |_| drag.set(MoveState::Idle),
+                onmouseup: move |_| drag.set(MoveState::Idle),
+                ontouchmove: move |evt| {
+                    if let MoveState::Active { start_x, start_y, orig_x, orig_y } = drag() {
+                        if let Some(t) = evt.data().touches().first() {
+                            let coords = t.client_coordinates();
+                            offset_x.set(orig_x + (coords.x - start_x));
+                            offset_y.set(orig_y + (coords.y - start_y));
+                        }
+                    }
+                },
+                ontouchend: move |_| drag.set(MoveState::Idle),
+                ontouchcancel: move |_| drag.set(MoveState::Idle),
             }
         }
 
@@ -96,15 +107,15 @@ pub fn FloatingWindow(
             aria_label: "{title}",
             class: "cw-window cw-anim-pop",
             style: "{frame_style}",
-            onpointerdown: move |_| {
+            onmousedown: move |_| {
                 if let Some(f) = &on_focus {
                     f.call(());
                 }
             },
             div {
                 class: "cw-row-between",
-                style: "padding:12px 18px;cursor:grab;user-select:none;flex-shrink:0;{header_border}",
-                onpointerdown: move |evt| {
+                style: "padding:12px 18px;cursor:grab;user-select:none;touch-action:none;flex-shrink:0;{header_border}",
+                onmousedown: move |evt| {
                     if let Some(f) = &on_focus {
                         f.call(());
                     }
@@ -115,6 +126,20 @@ pub fn FloatingWindow(
                         orig_x: offset_x(),
                         orig_y: offset_y(),
                     });
+                },
+                ontouchstart: move |evt| {
+                    if let Some(f) = &on_focus {
+                        f.call(());
+                    }
+                    if let Some(t) = evt.data().touches().first() {
+                        let coords = t.client_coordinates();
+                        drag.set(MoveState::Active {
+                            start_x: coords.x,
+                            start_y: coords.y,
+                            orig_x: offset_x(),
+                            orig_y: offset_y(),
+                        });
+                    }
                 },
                 div {
                     class: "cw-row cw-truncate",
@@ -139,7 +164,8 @@ pub fn FloatingWindow(
                 div {
                     class: "cw-row",
                     style: "gap: 4px;",
-                    onpointerdown: move |evt| evt.stop_propagation(),
+                    onmousedown: move |evt| evt.stop_propagation(),
+                    ontouchstart: move |evt| evt.stop_propagation(),
                     if collapsible {
                         button {
                             r#type: "button",
