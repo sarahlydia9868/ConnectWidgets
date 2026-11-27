@@ -8,6 +8,7 @@ use dioxus::prelude::*;
 
 use crate::pages::{
     basic_input::BasicInputPage,
+    canvas_motion_page::CanvasMotionPage,
     collections_and_dialogs::{CollectionsPage, DialogsFlyoutsPage},
     home::{GalleryPageId, HomeOverviewPage, GALLERY_CATEGORIES},
     nav_and_layout::{LayoutPage, NavigationPage},
@@ -79,7 +80,7 @@ fn GalleryShell() -> Element {
 
     let nav_items: Vec<NavItem> = GALLERY_CATEGORIES
         .iter()
-        .take(9)
+        .take(GALLERY_CATEGORIES.len() - 1)
         .map(|cat| {
             NavItem::new(cat.id.as_id(), cat.title)
                 .with_icon(cat.icon)
@@ -216,6 +217,7 @@ fn GalleryShell() -> Element {
                     GalleryPageId::Collections => rsx! { CollectionsPage {} },
                     GalleryPageId::DialogsFlyouts => rsx! { DialogsFlyoutsPage {} },
                     GalleryPageId::StatusInfo => rsx! { StatusInfoPage {} },
+                    GalleryPageId::CanvasMotion => rsx! { CanvasMotionPage {} },
                     GalleryPageId::Theming => rsx! { ThemingPage {} },
                 }
             }

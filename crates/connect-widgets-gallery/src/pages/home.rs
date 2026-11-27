@@ -16,6 +16,7 @@ pub enum GalleryPageId {
     Collections,
     DialogsFlyouts,
     StatusInfo,
+    CanvasMotion,
     Theming,
 }
 
@@ -32,6 +33,7 @@ impl GalleryPageId {
             Self::Collections => "collections",
             Self::DialogsFlyouts => "dialogs-flyouts",
             Self::StatusInfo => "status-info",
+            Self::CanvasMotion => "canvas-motion",
             Self::Theming => "theming",
         }
     }
@@ -47,6 +49,7 @@ impl GalleryPageId {
             "collections" => Self::Collections,
             "dialogs-flyouts" => Self::DialogsFlyouts,
             "status-info" => Self::StatusInfo,
+            "canvas-motion" => Self::CanvasMotion,
             "theming" => Self::Theming,
             _ => Self::Home,
         }
@@ -61,7 +64,7 @@ pub struct CategoryMeta {
     pub controls: &'static [&'static str],
 }
 
-pub const GALLERY_CATEGORIES: [CategoryMeta; 10] = [
+pub const GALLERY_CATEGORIES: [CategoryMeta; 11] = [
     CategoryMeta {
         id: GalleryPageId::Windows,
         title: "Windows & Shells",
@@ -144,6 +147,13 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 10] = [
             "InfoBadge", "ProgressBar", "ProgressRing", "ToastProvider", "Avatar",
             "AvatarGroup", "Skeleton", "EmptyState", "FileDropzone",
         ],
+    },
+    CategoryMeta {
+        id: GalleryPageId::CanvasMotion,
+        title: "Canvas, Motion & Inspectors",
+        subtitle: "2D interactive stage with 8-way resize, rotation & pivot gizmos, smart alignment guides, and ghost overlays.",
+        icon: IconName::Sparkles,
+        controls: &["InteractiveCanvas", "CanvasItem", "CanvasGhost"],
     },
     CategoryMeta {
         id: GalleryPageId::Theming,

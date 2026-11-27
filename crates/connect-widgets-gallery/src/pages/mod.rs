@@ -1,4 +1,5 @@
 pub mod basic_input;
+pub mod canvas_motion_page;
 pub mod collections_and_dialogs;
 pub mod home;
 pub mod nav_and_layout;

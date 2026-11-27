@@ -1,0 +1,195 @@
+/* Interactive 2D Stage Canvas & Transform Gizmo */
+.cw-canvas-shell {
+  position: relative;
+  width: 100%;
+  height: 380px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--cw-bg-app);
+  border: 1px solid var(--cw-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  cursor: grab;
+}
+
+.cw-canvas-shell[data-panning="true"] {
+  cursor: grabbing;
+}
+
+.cw-canvas-stage {
+  position: relative;
+  border-radius: 10px;
+  border: 1px solid var(--cw-border-strong);
+  box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.55);
+  background-color: var(--cw-bg-subtle);
+  transform-origin: center center;
+  flex-shrink: 0;
+}
+
+.cw-canvas-stage[data-backdrop="checkerboard"] {
+  background-image:
+    linear-gradient(45deg, rgba(128, 128, 128, 0.11) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(128, 128, 128, 0.11) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(128, 128, 128, 0.11) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(128, 128, 128, 0.11) 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+}
+
+.cw-canvas-stage[data-backdrop="grid"] {
+  background-image:
+    linear-gradient(to right, rgba(128, 128, 128, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(128, 128, 128, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.cw-canvas-stage[data-backdrop="dots"] {
+  background-image: radial-gradient(rgba(128, 128, 128, 0.28) 1.2px, transparent 1.2px);
+  background-size: 20px 20px;
+}
+
+.cw-canvas-guide-v {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  border-left: 1px dashed var(--cw-accent-primary);
+  pointer-events: none;
+  z-index: 20;
+}
+
+.cw-canvas-guide-h {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  border-top: 1px dashed var(--cw-accent-primary);
+  pointer-events: none;
+  z-index: 20;
+}
+
+.cw-canvas-ghost {
+  position: absolute;
+  border-radius: 10px;
+  border: 1.5px dashed currentColor;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.cw-canvas-item {
+  position: absolute;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: move;
+  z-index: 4;
+  transition: box-shadow 0.14s ease;
+}
+
+.cw-canvas-item[data-locked="true"] {
+  cursor: not-allowed;
+}
+
+.cw-canvas-item-body {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px;
+  box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.cw-canvas-item-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  display: block;
+}
+
+.cw-gizmo-frame {
+  position: absolute;
+  inset: -2px;
+  border: 1.5px solid var(--cw-accent-primary);
+  border-radius: 11px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  z-index: 10;
+}
+
+.cw-gizmo-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: #ffffff;
+  border: 2px solid var(--cw-accent-primary);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+  z-index: 12;
+  transform: translate(-50%, -50%);
+}
+
+.cw-gizmo-rot-stem {
+  position: absolute;
+  left: 50%;
+  top: -22px;
+  width: 1.5px;
+  height: 20px;
+  transform: translateX(-50%);
+  background: var(--cw-accent-primary);
+  pointer-events: none;
+}
+
+.cw-gizmo-rot-knob {
+  position: absolute;
+  left: 50%;
+  top: -26px;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--cw-accent-primary);
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  pointer-events: auto;
+  z-index: 13;
+}
+
+.cw-gizmo-pivot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid #ffffff;
+  background: var(--cw-accent-primary);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  cursor: crosshair;
+  pointer-events: auto;
+  z-index: 14;
+}
+
+.cw-canvas-hud {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 12px;
+  background: var(--cw-bg-elevated);
+  border: 1px solid var(--cw-border-strong);
+  box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.4);
+  z-index: 25;
+}

@@ -1,3 +1,4 @@
+pub mod canvas;
 pub mod collections;
 pub mod datetime;
 pub mod feedback;
@@ -12,6 +13,7 @@ pub mod timeline;
 
 pub const CONNECT_WIDGETS_VERSION: &str = env!("CARGO_PKG_VERSION");
 
+pub use canvas::*;
 pub use collections::*;
 pub use datetime::*;
 pub use feedback::*;
