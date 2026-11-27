@@ -311,6 +311,14 @@
 .cw-toast-pad {
   flex-shrink: 0;
   padding-top: 10px;
+  transform-origin: bottom center;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
+}
+.cw-toast-stack:not(:hover) .cw-toast-slot:nth-last-child(2) .cw-toast-pad {
+  transform: scale(0.972) translateY(3px);
+}
+.cw-toast-stack:not(:hover) .cw-toast-slot:nth-last-child(n + 3) .cw-toast-pad {
+  transform: scale(0.944) translateY(6px);
 }
 .cw-toast-item {
   pointer-events: auto;

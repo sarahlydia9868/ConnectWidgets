@@ -1,10 +1,10 @@
 use connect_widgets::{
     build_sparkline_paths, cap_active_toasts, Avatar, AvatarGroup, BadgeSeverity, ColumnAlign,
     ConnectThemeProvider, DataTable, EmptyState, FileDropzone, IconName, InfoBadge, InfoBar,
-    ListItem, ListView, PresenceStatus, ProgressBar, ProgressRing, PropertyEntry, PropertyList,
-    Skeleton, Sparkline, StatCard, StatusSeverity, TableCell, TableColumn, TableRow, TagChip,
-    Timeline, TimelineItem, ToastMessage, ToastProvider, TreeNode, TreeView, TrendDirection,
-    MAX_VISIBLE_TOASTS,
+    ListItem, ListView, NotificationCenterPopover, PresenceStatus, ProgressBar, ProgressRing,
+    PropertyEntry, PropertyList, Skeleton, Sparkline, StatCard, StatusSeverity, TableCell,
+    TableColumn, TableRow, TagChip, Timeline, TimelineItem, ToastMessage, ToastProvider, TreeNode,
+    TreeView, TrendDirection, MAX_VISIBLE_TOASTS,
 };
 use dioxus::prelude::*;
 
@@ -96,6 +96,7 @@ fn CollectionsFeedbackProbe() -> Element {
                             .with_description("Cross-platform targets verified."),
                     ],
                 }
+                NotificationCenterPopover {}
             }
         }
     }

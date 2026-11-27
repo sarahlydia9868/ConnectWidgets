@@ -4,6 +4,15 @@ use super::status::StatusSeverity;
 use crate::icons::{Icon, IconName};
 
 pub const MAX_VISIBLE_TOASTS: usize = 3;
+pub const MAX_TOAST_HISTORY: usize = 40;
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct ToastHistoryEntry {
+    pub id: u64,
+    pub title: String,
+    pub description: Option<String>,
+    pub severity: StatusSeverity,
+}
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct ToastMessage {
@@ -37,6 +46,8 @@ pub fn cap_active_toasts(entries: &mut Vec<ToastMessage>, max_visible: usize) {
 pub struct ToastContext {
     entries: Signal<Vec<ToastMessage>>,
     next_id: Signal<u64>,
+    pub history: Signal<Vec<ToastHistoryEntry>>,
+    pub unread_count: Signal<usize>,
 }
 
 impl ToastContext {
@@ -58,17 +69,42 @@ impl ToastContext {
     ) -> u64 {
         let id = (self.next_id)() + 1;
         self.next_id.set(id);
+        let title_str = title.into();
+        {
+            let mut hist = self.history.write();
+            hist.push(ToastHistoryEntry {
+                id,
+                title: title_str.clone(),
+                description: description.clone(),
+                severity,
+            });
+            if hist.len() > MAX_TOAST_HISTORY {
+                let drop_n = hist.len() - MAX_TOAST_HISTORY;
+                hist.drain(0..drop_n);
+            }
+        }
+        self.unread_count.set((self.unread_count)() + 1);
+
         let mut list = self.entries.write();
         cap_active_toasts(&mut list, MAX_VISIBLE_TOASTS);
         list.push(ToastMessage {
             id,
-            title: title.into(),
+            title: title_str,
             description,
             severity,
             action_label,
             exiting: false,
         });
         id
+    }
+
+    pub fn mark_all_read(&mut self) {
+        self.unread_count.set(0);
+    }
+
+    pub fn clear_history(&mut self) {
+        self.history.write().clear();
+        self.unread_count.set(0);
     }
 
     pub fn dismiss(&mut self, id: u64) {
@@ -100,7 +136,14 @@ struct MountLog(std::rc::Rc<std::cell::RefCell<Vec<u64>>>);
 pub fn ToastProvider(children: Element) -> Element {
     let entries = use_signal(Vec::<ToastMessage>::new);
     let next_id = use_signal(|| 0_u64);
-    let ctx = ToastContext { entries, next_id };
+    let history = use_signal(Vec::<ToastHistoryEntry>::new);
+    let unread_count = use_signal(|| 0_usize);
+    let ctx = ToastContext {
+        entries,
+        next_id,
+        history,
+        unread_count,
+    };
     use_context_provider(|| ctx);
 
     rsx! {
@@ -164,11 +207,11 @@ fn ToastItemSlot(item: ToastMessage) -> Element {
     } else {
         "cw-flyout cw-toast-item cw-toast-in cw-row-between"
     };
-    let (stripe_color, icon_name) = match item.severity {
-        StatusSeverity::Informational => ("#38bdf8", IconName::Info),
-        StatusSeverity::Success => ("#34d399", IconName::CheckCircle),
-        StatusSeverity::Warning => ("#fbbf24", IconName::AlertTriangle),
-        StatusSeverity::Error => ("#fb7185", IconName::AlertTriangle),
+    let (stripe_color, glow_rgb, icon_name) = match item.severity {
+        StatusSeverity::Informational => ("var(--cw-status-info)", "56, 189, 248", IconName::Info),
+        StatusSeverity::Success => ("var(--cw-status-success)", "52, 211, 153", IconName::CheckCircle),
+        StatusSeverity::Warning => ("var(--cw-status-warning)", "251, 191, 36", IconName::AlertTriangle),
+        StatusSeverity::Error => ("var(--cw-status-danger)", "251, 113, 133", IconName::AlertTriangle),
     };
 
     rsx! {
@@ -190,6 +233,7 @@ fn ToastItemSlot(item: ToastMessage) -> Element {
                     div {
                         role: "status",
                         class: "{anim_cls}",
+                        style: "box-shadow:var(--cw-shadow-elevated),0 10px 28px -8px rgba({glow_rgb},0.28),inset 1px 1px 0 0 var(--cw-specular);",
                         onanimationend: move |evt| evt.stop_propagation(),
                         span {
                             style: "position:absolute;left:0;top:0;bottom:0;width:4px;background:{stripe_color};",

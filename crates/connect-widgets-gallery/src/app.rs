@@ -2,8 +2,8 @@ use connect_widgets::{
     use_connect_theme, AutoSuggestBox, BadgeSeverity, BreadcrumbBar, BreadcrumbEntry, Button,
     ButtonVariant, CommandPalette, CommandPaletteItem, ConnectThemeProvider, ControlSize,
     GlassCustomizerPopover, IconButton, IconName, InfoBadge, Kbd, NavGroup, NavItem,
-    NavigationView, SuggestionItem, ThemeMode, ToastProvider, ACCENT_PRESETS,
-    CONNECT_WIDGETS_VERSION,
+    NavigationView, NotificationCenterPopover, SuggestionItem, ThemeMode, ToastProvider,
+    ACCENT_PRESETS, CONNECT_WIDGETS_VERSION,
 };
 use dioxus::prelude::*;
 
@@ -216,6 +216,8 @@ fn GalleryShell() -> Element {
                                     }
                                 }
                             }
+
+                            NotificationCenterPopover {}
 
                             GlassCustomizerPopover {}
 
