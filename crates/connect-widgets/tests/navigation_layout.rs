@@ -1,9 +1,9 @@
 use connect_widgets::{
-    compute_split_ratio, Accordion, AccordionItem, BreadcrumbBar, BreadcrumbEntry, CommandAction,
-    CommandBar, ConnectThemeProvider, Divider, Expander, GlassCard, GlassPanel, IconName, NavGroup,
-    NavItem, NavigationView, Pagination, PivotTabs, ResizableSplitPane, SectionHeader,
-    SegmentedControl, SplitDirection, SplitView, StepItem, Stepper, TabOption, TabView,
-    TabViewItem,
+    compute_split_ratio, wrap_carousel_index, Accordion, AccordionItem, BentoGrid, BentoTile,
+    BreadcrumbBar, BreadcrumbEntry, Carousel, CarouselSlide, CommandAction, CommandBar,
+    ConnectThemeProvider, Divider, Expander, GlassCard, GlassPanel, IconName, NavGroup, NavItem,
+    NavigationView, Pagination, PivotTabs, ResizableSplitPane, SectionHeader, SegmentedControl,
+    SplitDirection, SplitView, StepItem, Stepper, TabOption, TabView, TabViewItem,
 };
 use dioxus::prelude::*;
 
@@ -83,6 +83,16 @@ fn NavLayoutProbe() -> Element {
                     first: rsx! { div { "Draggable Left" } },
                     second: rsx! { div { "Draggable Right" } },
                 }
+                Carousel {
+                    slides: vec![CarouselSlide::new("s1", "Slide Alpha", "Hero deck", "#38bdf8")],
+                }
+                BentoGrid {
+                    BentoTile {
+                        col_span: 2,
+                        title: "Bento Metric".to_string(),
+                        div { "Bento Body" }
+                    }
+                }
             }
         }
     }
@@ -109,4 +119,8 @@ fn renders_navigation_and_layout_components() {
     assert!(html.contains("Explorer Pane"));
     assert!(html.contains("Embed stylesheet"));
     assert!(html.contains("Draggable Left"));
+    assert!(html.contains("Slide Alpha"));
+    assert!(html.contains("Bento Metric"));
+    assert_eq!(wrap_carousel_index(0, -1, 3), 2);
+    assert_eq!(wrap_carousel_index(2, 1, 3), 0);
 }

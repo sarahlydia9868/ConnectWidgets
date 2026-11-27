@@ -394,6 +394,8 @@ pub fn LayoutPage() -> Element {
                     }
                 }
 
+                crate::pages::layout_bento_demo::LayoutBentoDemoSection {}
+
                 crate::pages::color_and_shell_demo::DockableWorkspaceDemoCard {}
             }
         }

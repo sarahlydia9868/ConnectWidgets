@@ -24,10 +24,11 @@ const NODE_GRAPH_CSS: &str = include_str!("../../assets/node_graph.css");
 const STUDIO_SHELL_CSS: &str = include_str!("../../assets/studio_shell.css");
 const DATA_MEDIA_CSS: &str = include_str!("../../assets/data_media.css");
 const STUDIO_EXTRA_CSS: &str = include_str!("../../assets/studio_extra.css");
+const STUDIO_PRO_CSS: &str = include_str!("../../assets/studio_pro.css");
 
 pub fn embedded_stylesheet() -> String {
     format!(
-        "{TOKENS_CSS}\n{SURFACES_CSS}\n{KEYFRAMES_CSS}\n{LAYOUT_CSS}\n{CONTROLS_CSS}\n{TIMELINE_CSS}\n{STUDIO_CSS}\n{STUDIO_PANELS_CSS}\n{COLOR_STUDIO_CSS}\n{NODE_GRAPH_CSS}\n{STUDIO_SHELL_CSS}\n{DATA_MEDIA_CSS}\n{STUDIO_EXTRA_CSS}"
+        "{TOKENS_CSS}\n{SURFACES_CSS}\n{KEYFRAMES_CSS}\n{LAYOUT_CSS}\n{CONTROLS_CSS}\n{TIMELINE_CSS}\n{STUDIO_CSS}\n{STUDIO_PANELS_CSS}\n{COLOR_STUDIO_CSS}\n{NODE_GRAPH_CSS}\n{STUDIO_SHELL_CSS}\n{DATA_MEDIA_CSS}\n{STUDIO_EXTRA_CSS}\n{STUDIO_PRO_CSS}"
     )
 }
 
