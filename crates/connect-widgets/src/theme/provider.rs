@@ -13,9 +13,12 @@ const LAYOUT_CSS: &str = include_str!("../../assets/layout.css");
 const CONTROLS_CSS: &str = include_str!("../../assets/controls.css");
 const TIMELINE_CSS: &str = include_str!("../../assets/timeline.css");
 const STUDIO_CSS: &str = include_str!("../../assets/studio.css");
+const STUDIO_PANELS_CSS: &str = include_str!("../../assets/studio_panels.css");
 
 pub fn embedded_stylesheet() -> String {
-    format!("{TOKENS_CSS}\n{SURFACES_CSS}\n{KEYFRAMES_CSS}\n{LAYOUT_CSS}\n{CONTROLS_CSS}\n{TIMELINE_CSS}\n{STUDIO_CSS}")
+    format!(
+        "{TOKENS_CSS}\n{SURFACES_CSS}\n{KEYFRAMES_CSS}\n{LAYOUT_CSS}\n{CONTROLS_CSS}\n{TIMELINE_CSS}\n{STUDIO_CSS}\n{STUDIO_PANELS_CSS}"
+    )
 }
 
 #[derive(Clone, Copy)]

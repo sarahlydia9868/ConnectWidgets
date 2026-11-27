@@ -155,7 +155,7 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 11] = [
         icon: IconName::Sparkles,
         controls: &[
             "InteractiveCanvas", "TransformInspector", "ScrubNumberInput",
-            "CubicBezierEditor", "CanvasItem", "CanvasGhost",
+            "CubicBezierEditor", "HierarchyTree", "ToolDock", "CanvasItem",
         ],
     },
     CategoryMeta {

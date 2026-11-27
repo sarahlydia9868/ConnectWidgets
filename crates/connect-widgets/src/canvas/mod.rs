@@ -1,9 +1,14 @@
 mod bezier;
+mod hierarchy_dock;
 mod inspector;
 mod model;
 mod view;
 
 pub use bezier::{BezierPreset, CubicBezierCurve, CubicBezierEditor, BEZIER_PRESETS};
+pub use hierarchy_dock::{
+    flatten_visible_hierarchy, reorder_hierarchy_node, DockOrientation, HierarchyNode,
+    HierarchyTree, ToolDock, ToolDockItem,
+};
 pub use inspector::{
     apply_alignment_action, compute_scrubbed_value, AlignAction, ScrubNumberInput,
     TransformInspector, TransformValues,

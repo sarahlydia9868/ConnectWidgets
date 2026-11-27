@@ -5,6 +5,7 @@ use connect_widgets::{
 };
 use dioxus::prelude::*;
 
+use crate::pages::studio_panels_demo::StudioPanelsDemoSection;
 use crate::sample_card::ControlSampleCard;
 
 fn sprite_svg_uri() -> String {
@@ -205,6 +206,8 @@ pub fn CanvasMotionPage() -> Element {
                         on_change: Some(EventHandler::new(move |c| easing_curve.set(c))),
                     }
                 }
+
+                StudioPanelsDemoSection {}
             }
         }
     }

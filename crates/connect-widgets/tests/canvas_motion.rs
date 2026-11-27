@@ -1,8 +1,10 @@
 use connect_widgets::{
     apply_alignment_action, apply_canvas_resize, compute_local_pivot, compute_rotation_deg,
-    compute_scrubbed_value, embedded_stylesheet, snap_canvas_item_guides, AlignAction,
-    CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem, ConnectThemeProvider, CubicBezierCurve,
-    CubicBezierEditor, InteractiveCanvas, TransformInspector, TransformValues, BEZIER_PRESETS,
+    compute_scrubbed_value, embedded_stylesheet, flatten_visible_hierarchy, reorder_hierarchy_node,
+    snap_canvas_item_guides, AlignAction, CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem,
+    ConnectThemeProvider, CubicBezierCurve, CubicBezierEditor, HierarchyNode, HierarchyTree,
+    IconName, InteractiveCanvas, ToolDock, ToolDockItem, TransformInspector, TransformValues,
+    BEZIER_PRESETS,
 };
 use dioxus::prelude::*;
 
@@ -74,8 +76,39 @@ fn CanvasProbe() -> Element {
                 keyframed_props: vec!["x".to_string()],
                 on_keyframe_property: Some(EventHandler::new(move |_| {})),
             }
+            ToolDock {
+                items: vec![
+                    ToolDockItem::new("select", "Select", IconName::MousePointer).with_shortcut("V"),
+                ],
+            }
+            HierarchyTree {
+                nodes: vec![
+                    HierarchyNode::new("root", "Root Group"),
+                    HierarchyNode::new("child", "Child Sprite").with_parent("root"),
+                ],
+            }
         }
     }
+}
+
+#[test]
+fn flattens_and_reorders_hierarchy_without_cycles() {
+    let nodes = vec![
+        HierarchyNode::new("root", "Root"),
+        HierarchyNode::new("child", "Child").with_parent("root"),
+        HierarchyNode::new("bg", "Background"),
+    ];
+    let flat = flatten_visible_hierarchy(&nodes);
+    assert_eq!(flat, vec![(0, 0), (1, 1), (2, 0)]);
+
+    // Cycle attempt (nesting ancestor `root` inside its own descendant `child`) is rejected
+    let unchanged = reorder_hierarchy_node(&nodes, "root", "child", true);
+    assert_eq!(unchanged[0].parent_id, None);
+
+    // Nesting `bg` inside `child` succeeds cleanly
+    let nested = reorder_hierarchy_node(&nodes, "bg", "child", true);
+    let bg_node = nested.iter().find(|n| n.id == "bg").unwrap();
+    assert_eq!(bg_node.parent_id.as_deref(), Some("child"));
 }
 
 #[test]
@@ -133,6 +166,9 @@ fn renders_interactive_canvas_gizmo_handles_and_ghosts() {
     assert!(html.contains("cw-inspector-card"));
     assert!(html.contains("cw-scrub-field"));
     assert!(html.contains("Lock aspect ratio"));
+    assert!(html.contains("cw-tooldock"));
+    assert!(html.contains("cw-hierarchy"));
+    assert!(html.contains("Child Sprite"));
 
     let css = embedded_stylesheet();
     assert!(css.contains(".cw-canvas-shell"));
