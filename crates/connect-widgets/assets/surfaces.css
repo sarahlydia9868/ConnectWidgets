@@ -18,8 +18,9 @@
   z-index: -1;
   border-radius: inherit;
   background: var(--cw-bg-panel);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(var(--cw-glass-blur)) saturate(190%);
+  -webkit-backdrop-filter: blur(var(--cw-glass-blur)) saturate(190%);
+  box-shadow: inset 1px 1px 0 0 var(--cw-specular);
   pointer-events: none;
 }
 
@@ -37,17 +38,18 @@
   z-index: -1;
   border-radius: inherit;
   background: var(--cw-bg-window);
-  backdrop-filter: blur(24px) saturate(175%);
-  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  backdrop-filter: blur(var(--cw-glass-blur)) saturate(195%);
+  -webkit-backdrop-filter: blur(var(--cw-glass-blur)) saturate(195%);
+  box-shadow: inset 1px 1px 0 0 var(--cw-specular);
   pointer-events: none;
 }
 
 .cw-flyout {
   background: var(--cw-bg-flyout);
-  backdrop-filter: blur(28px) saturate(185%);
-  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: blur(var(--cw-glass-blur)) saturate(200%);
+  -webkit-backdrop-filter: blur(var(--cw-glass-blur)) saturate(200%);
   border: 1px solid var(--cw-border-strong);
-  box-shadow: var(--cw-shadow-elevated);
+  box-shadow: var(--cw-shadow-elevated), inset 1px 1px 0 0 var(--cw-specular);
   color: var(--cw-text-primary);
 }
 
@@ -166,9 +168,9 @@ button.cw-card:hover:not(:disabled)::before {
   -webkit-backdrop-filter: blur(18px) saturate(165%);
   border: 1px solid rgba(255, 255, 255, 0.24);
   box-shadow:
-    0 4px 14px -2px rgba(var(--cw-accent-rgb), 0.3),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+    0 4px 14px -2px rgba(var(--cw-accent-rgb), 0.34),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.24);
+  color: var(--cw-on-accent);
   outline: none;
   transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -290,7 +292,7 @@ button.cw-card:hover:not(:disabled)::before {
   box-shadow:
     0 4px 14px -2px rgba(var(--cw-accent-rgb), 0.28),
     inset 0 1px 0 0 rgba(255, 255, 255, 0.2);
-  color: #ffffff;
+  color: var(--cw-on-accent);
 }
 
 .cw-seg-glider {
@@ -332,8 +334,12 @@ button.cw-card:hover:not(:disabled)::before {
 }
 
 .cw-seg-tab[aria-selected="true"] {
-  color: #ffffff;
+  color: var(--cw-on-accent);
 }
+
+[data-cw-density="compact"] .cw-btn-md { height: 33px; padding: 0 13px; font-size: 12.5px; }
+[data-cw-density="compact"] .cw-input-wrap { height: 33px; padding: 0 11px; }
+[data-cw-density="compact"] .cw-nav-item { height: 33px; font-size: 12.5px; }
 
 .cw-pivot-glider {
   position: absolute;

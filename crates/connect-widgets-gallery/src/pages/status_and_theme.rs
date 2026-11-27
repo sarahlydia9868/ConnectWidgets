@@ -1,9 +1,9 @@
 use connect_widgets::{
     use_connect_theme, use_toast, Avatar, AvatarGroup, BadgeSeverity, Button, ButtonVariant,
-    CodeBlock, ColorSwatchPicker, ControlSize, EmptyState, FileDropzone, GlassCard, IconName,
-    InfoBadge, InfoBar, PresenceStatus, ProgressBar, ProgressRing, SectionHeader, SegmentedControl,
-    Skeleton, Slider, StatCard, StatusSeverity, TabOption, ThemePreference, Timeline,
-    TimelineItem, ToggleSwitchRow, TrendDirection,
+    CodeBlock, ColorSwatchPicker, ControlSize, EmptyState, FileDropzone, GlassCard,
+    GlassCustomizerPanel, IconName, InfoBadge, InfoBar, PresenceStatus, ProgressBar, ProgressRing,
+    SectionHeader, SegmentedControl, Skeleton, Slider, StatCard, StatusSeverity, TabOption,
+    ThemePreference, Timeline, TimelineItem, ToggleSwitchRow, TrendDirection,
 };
 use dioxus::prelude::*;
 
@@ -330,6 +330,8 @@ pub fn ThemingPage() -> Element {
                             on_toggle: move |next| theme.set_auto_accent(next),
                         }
                     }
+
+                    GlassCustomizerPanel {}
 
                     ColorSwatchPicker {
                         label: "Accent Color Palette".to_string(),

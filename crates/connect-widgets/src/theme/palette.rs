@@ -77,6 +77,7 @@ pub const ACCENT_PRESETS: [AccentPreset; 15] = [
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct AccentPalette {
     pub primary: String,
+    pub on_primary: String,
     pub light: String,
     pub soft: String,
     pub dark: String,
@@ -96,12 +97,13 @@ pub struct AccentPalette {
 impl AccentPalette {
     pub fn to_inline_css_vars(&self) -> String {
         format!(
-            "--cw-accent-primary:{};--cw-accent-light:{};--cw-accent-soft:{};--cw-accent-dark:{};\
+            "--cw-accent-primary:{};--cw-on-accent:{};--cw-accent-light:{};--cw-accent-soft:{};--cw-accent-dark:{};\
              --cw-accent-border:{};--cw-accent-hover-top:{};--cw-accent-hover-bottom:{};\
              --cw-accent-rgb:{};--cw-accent-light-rgb:{};--cw-accent-soft-rgb:{};\
              --cw-accent-dark-rgb:{};--cw-accent-border-rgb:{};--cw-accent-hover-top-rgb:{};\
              --cw-accent-hover-bottom-rgb:{};--cw-accent-glow:{};",
             self.primary,
+            self.on_primary,
             self.light,
             self.soft,
             self.dark,
@@ -187,9 +189,15 @@ pub fn compute_accent_palette(raw_hex: &str) -> AccentPalette {
     let hover_top = mix_rgb(base, white, 0.24);
     let hover_bottom = mix_rgb(base, black, 0.08);
     let rgb = fmt_rgb(base);
+    let on_primary = if is_light_hex(&hex) {
+        "#0f172a".to_string()
+    } else {
+        "#ffffff".to_string()
+    };
 
     AccentPalette {
         primary: hex,
+        on_primary,
         light: tuple_to_hex(light),
         soft: tuple_to_hex(soft),
         dark: tuple_to_hex(dark),

@@ -14,6 +14,12 @@ pub fn Slider(
     on_change: EventHandler<f64>,
     #[props(default = false)] disabled: bool,
 ) -> Element {
+    let span = (max - min).abs().max(1e-6);
+    let fill_pct = (((value - min) / span) * 100.0).clamp(0.0, 100.0);
+    let track_style = format!(
+        "background:linear-gradient(90deg, var(--cw-accent-primary) {fill_pct:.1}%, var(--cw-border-strong) {fill_pct:.1}%);"
+    );
+
     rsx! {
         div {
             class: "cw-stack-xs cw-w-full",
@@ -29,7 +35,7 @@ pub fn Slider(
                     }
                     if let Some(val_lbl) = &value_label {
                         span {
-                            class: "cw-mono cw-text-accent",
+                            class: "cw-mono cw-text-accent cw-tabular",
                             style: "font-weight: 700;",
                             "{val_lbl}"
                         }
@@ -45,6 +51,7 @@ pub fn Slider(
                 disabled: disabled,
                 aria_label: label.unwrap_or_else(|| "Range slider".to_string()),
                 class: "cw-range",
+                style: "{track_style}",
                 oninput: move |evt| {
                     if let Ok(parsed) = evt.value().parse::<f64>() {
                         on_change.call(parsed);

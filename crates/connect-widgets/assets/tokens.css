@@ -63,6 +63,7 @@ input[type="number"] {
   --cw-font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --cw-accent-primary: #c97b63;
+  --cw-on-accent: #ffffff;
   --cw-accent-light: #dfa492;
   --cw-accent-soft: #ecc4b8;
   --cw-accent-dark: #ad6a55;
@@ -78,19 +79,43 @@ input[type="number"] {
   --cw-accent-hover-bottom-rgb: 185, 113, 91;
   --cw-accent-glow: rgba(201, 123, 99, 0.42);
 
+  --cw-glass-alpha-panel: 0.62;
+  --cw-glass-alpha-window-top: 0.52;
+  --cw-glass-alpha-window-bottom: 0.64;
+  --cw-glass-alpha-flyout-top: 0.56;
+  --cw-glass-alpha-flyout-bottom: 0.68;
+  --cw-glass-blur: 26px;
+  --cw-radius-sm: 8px;
+  --cw-radius-md: 12px;
+  --cw-radius-lg: 18px;
+  --cw-radius-xl: 24px;
+
+  --cw-status-info: #38bdf8;
+  --cw-status-success: #34d399;
+  --cw-status-warning: #fbbf24;
+  --cw-status-danger: #fb7185;
+
   --cw-bg-app: #090a10;
-  --cw-bg-panel: rgba(16, 17, 24, 0.78);
-  --cw-bg-window: linear-gradient(155deg, rgba(20, 22, 32, 0.84) 0%, rgba(12, 14, 21, 0.92) 100%);
-  --cw-bg-flyout: linear-gradient(155deg, rgba(24, 27, 38, 0.965) 0%, rgba(14, 16, 24, 0.99) 100%);
-  --cw-bg-card: rgba(255, 255, 255, 0.046);
-  --cw-bg-card-hover: rgba(255, 255, 255, 0.08);
+  --cw-bg-panel: rgba(16, 18, 27, var(--cw-glass-alpha-panel));
+  --cw-bg-window: linear-gradient(
+    145deg,
+    rgba(24, 27, 40, var(--cw-glass-alpha-window-top)) 0%,
+    rgba(12, 14, 22, var(--cw-glass-alpha-window-bottom)) 100%
+  );
+  --cw-bg-flyout: linear-gradient(
+    145deg,
+    rgba(26, 30, 44, var(--cw-glass-alpha-flyout-top)) 0%,
+    rgba(13, 15, 24, var(--cw-glass-alpha-flyout-bottom)) 100%
+  );
+  --cw-bg-card: rgba(255, 255, 255, 0.048);
+  --cw-bg-card-hover: rgba(255, 255, 255, 0.085);
   --cw-bg-btn: rgba(18, 19, 26, 0.36);
   --cw-bg-btn-hover: rgba(28, 30, 40, 0.52);
-  --cw-bg-subtle: rgba(255, 255, 255, 0.065);
-  --cw-bg-input: rgba(8, 9, 14, 0.46);
-  --cw-border: rgba(255, 255, 255, 0.105);
-  --cw-border-strong: rgba(255, 255, 255, 0.18);
-  --cw-specular: rgba(255, 255, 255, 0.11);
+  --cw-bg-subtle: rgba(255, 255, 255, 0.062);
+  --cw-bg-input: rgba(8, 9, 14, 0.44);
+  --cw-border: rgba(255, 255, 255, 0.115);
+  --cw-border-strong: rgba(255, 255, 255, 0.21);
+  --cw-specular: rgba(255, 255, 255, 0.18);
   --cw-text-primary: #f8fafc;
   --cw-text-secondary: rgba(248, 250, 252, 0.72);
   --cw-text-muted: rgba(248, 250, 252, 0.45);
@@ -112,12 +137,25 @@ input[type="number"] {
 }
 
 [data-cw-mode="light"] {
+  --cw-status-info: #0284c7;
+  --cw-status-success: #059669;
+  --cw-status-warning: #d97706;
+  --cw-status-danger: #e11d48;
+
   --cw-bg-app: #eef2f7;
-  --cw-bg-panel: rgba(255, 255, 255, 0.82);
-  --cw-bg-window: linear-gradient(155deg, rgba(255, 255, 255, 0.9) 0%, rgba(243, 246, 252, 0.95) 100%);
-  --cw-bg-flyout: linear-gradient(155deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 253, 0.995) 100%);
-  --cw-bg-card: rgba(255, 255, 255, 0.68);
-  --cw-bg-card-hover: rgba(255, 255, 255, 0.92);
+  --cw-bg-panel: rgba(255, 255, 255, var(--cw-glass-alpha-panel));
+  --cw-bg-window: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, var(--cw-glass-alpha-window-top)) 0%,
+    rgba(240, 245, 253, var(--cw-glass-alpha-window-bottom)) 100%
+  );
+  --cw-bg-flyout: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, var(--cw-glass-alpha-flyout-top)) 0%,
+    rgba(244, 248, 254, var(--cw-glass-alpha-flyout-bottom)) 100%
+  );
+  --cw-bg-card: rgba(255, 255, 255, 0.58);
+  --cw-bg-card-hover: rgba(255, 255, 255, 0.84);
   --cw-bg-btn: rgba(255, 255, 255, 0.76);
   --cw-bg-btn-hover: rgba(255, 255, 255, 0.95);
   --cw-bg-subtle: rgba(15, 23, 42, 0.055);
@@ -153,12 +191,29 @@ input[type="number"] {
   width: 100%;
 }
 
+.cw-root ::selection {
+  background: rgba(var(--cw-accent-rgb), 0.34);
+  color: var(--cw-text-primary);
+}
+
+@keyframes cw-aurora-drift {
+  0% { background-position: 0% 0%, 100% 0%, 50% 100%; }
+  50% { background-position: 12% 8%, 86% 16%, 44% 92%; }
+  100% { background-position: 0% 0%, 100% 0%, 50% 100%; }
+}
+
 .cw-ambient-canvas {
   background-color: var(--cw-bg-app);
   background-image:
-    radial-gradient(ellipse 68% 54% at 14% 6%, rgba(var(--cw-accent-rgb), 0.15) 0%, transparent 64%),
-    radial-gradient(ellipse 56% 48% at 88% 18%, rgba(99, 102, 241, 0.1) 0%, transparent 60%),
-    radial-gradient(ellipse 64% 52% at 52% 96%, rgba(var(--cw-accent-dark-rgb), 0.1) 0%, transparent 65%);
+    radial-gradient(ellipse 68% 54% at 14% 6%, rgba(var(--cw-accent-rgb), 0.18) 0%, transparent 64%),
+    radial-gradient(ellipse 56% 48% at 88% 18%, rgba(99, 102, 241, 0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 64% 52% at 52% 96%, rgba(var(--cw-accent-dark-rgb), 0.13) 0%, transparent 65%);
+  background-size: 115% 115%;
+  animation: cw-aurora-drift 22s ease-in-out infinite;
+}
+
+[data-cw-reduced-motion="true"] .cw-ambient-canvas {
+  animation: none !important;
 }
 
 [data-cw-mode="light"] .cw-ambient-canvas,

@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
+use super::glass_customizer::GlassMaterialSettings;
 use super::palette::{
     compute_accent_palette, normalize_hex, AccentPalette, ThemeMode, ThemePreference,
     DEFAULT_ACCENT_HEX,
@@ -36,6 +37,7 @@ pub struct ConnectThemeContext {
     pub accent_hex: Signal<String>,
     pub auto_accent: Signal<bool>,
     pub system_accent_hex: Signal<Option<String>>,
+    pub glass: Signal<GlassMaterialSettings>,
     pub reduced_motion: Signal<bool>,
     pub viewport_el: Signal<Option<Rc<MountedData>>>,
 }
@@ -140,6 +142,7 @@ pub fn ConnectThemeProvider(
         }
     });
     let reduced = use_signal(|| reduced_motion);
+    let glass = use_signal(GlassMaterialSettings::default);
     let mut viewport_el: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let mut watcher_gen = use_signal(|| 0_u64);
 
@@ -149,6 +152,7 @@ pub fn ConnectThemeProvider(
         accent_hex,
         auto_accent,
         system_accent_hex,
+        glass,
         reduced_motion: reduced,
         viewport_el,
     };
@@ -264,8 +268,10 @@ pub fn ConnectThemeProvider(
     let current_mode = (*mode.read()).as_str();
     let current_pref = (*mode_preference.read()).as_str();
     let is_auto_attr = if *auto_accent.read() { "true" } else { "false" };
+    let gs = *glass.read();
+    let density_str = gs.density.as_str();
     let palette = compute_accent_palette(&accent_hex.read());
-    let inline_vars = palette.to_inline_css_vars();
+    let inline_vars = format!("{}{}", palette.to_inline_css_vars(), gs.to_inline_css_vars());
     let stylesheet = use_hook(embedded_stylesheet);
 
     rsx! {
@@ -274,6 +280,7 @@ pub fn ConnectThemeProvider(
             "data-cw-theme": "",
             "data-cw-mode": "{current_mode}",
             "data-cw-mode-pref": "{current_pref}",
+            "data-cw-density": "{density_str}",
             "data-cw-auto-accent": "{is_auto_attr}",
             "data-cw-reduced-motion": if *reduced.read() { "true" } else { "false" },
             class: "cw-root {class}",

@@ -29,5 +29,6 @@ pub use theme::{
     embedded_stylesheet, is_light_hex, normalize_hex, normalize_hex_with_fallback,
     parse_android_hex_token, parse_android_overlay_accent_hex, parse_css_color_to_hex,
     use_connect_theme, AccentPalette, AccentPreset, ConnectThemeContext, ConnectThemeProvider,
-    ThemeMode, ThemePreference, ACCENT_PRESETS, DEFAULT_ACCENT_HEX,
+    GlassCustomizerPanel, GlassCustomizerPopover, GlassMaterialSettings, ThemeMode,
+    ThemePreference, UiDensity, ACCENT_PRESETS, DEFAULT_ACCENT_HEX,
 };
