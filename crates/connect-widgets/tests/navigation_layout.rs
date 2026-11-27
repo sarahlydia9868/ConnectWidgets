@@ -1,8 +1,9 @@
 use connect_widgets::{
-    Accordion, AccordionItem, BreadcrumbBar, BreadcrumbEntry, CommandAction, CommandBar,
-    ConnectThemeProvider, Divider, Expander, GlassCard, GlassPanel, IconName, NavGroup, NavItem,
-    NavigationView, Pagination, PivotTabs, SectionHeader, SegmentedControl, SplitView, TabOption,
-    TabView, TabViewItem,
+    compute_split_ratio, Accordion, AccordionItem, BreadcrumbBar, BreadcrumbEntry, CommandAction,
+    CommandBar, ConnectThemeProvider, Divider, Expander, GlassCard, GlassPanel, IconName, NavGroup,
+    NavItem, NavigationView, Pagination, PivotTabs, ResizableSplitPane, SectionHeader,
+    SegmentedControl, SplitDirection, SplitView, StepItem, Stepper, TabOption, TabView,
+    TabViewItem,
 };
 use dioxus::prelude::*;
 
@@ -69,9 +70,29 @@ fn NavLayoutProbe() -> Element {
                     pane: rsx! { div { "Explorer Pane" } },
                     div { "Main Pane" }
                 }
+                Stepper {
+                    current_step: 1,
+                    steps: vec![
+                        StepItem::new("s1", "Configure").with_description("Choose features"),
+                        StepItem::new("s2", "Package").with_description("Embed stylesheet"),
+                    ],
+                }
+                ResizableSplitPane {
+                    direction: SplitDirection::Horizontal,
+                    default_ratio: 0.4,
+                    first: rsx! { div { "Draggable Left" } },
+                    second: rsx! { div { "Draggable Right" } },
+                }
             }
         }
     }
+}
+
+#[test]
+fn clamps_resizable_split_ratio_within_bounds() {
+    assert!((compute_split_ratio(250.0, 100.0, 500.0, 0.2, 0.8) - 0.3).abs() < 1e-6);
+    assert!((compute_split_ratio(50.0, 100.0, 500.0, 0.2, 0.8) - 0.2).abs() < 1e-6);
+    assert!((compute_split_ratio(900.0, 100.0, 500.0, 0.2, 0.8) - 0.8).abs() < 1e-6);
 }
 
 #[test]
@@ -86,4 +107,6 @@ fn renders_navigation_and_layout_components() {
     assert!(html.contains("Buffer Ready"));
     assert!(html.contains("Acrylic Surface Elevation"));
     assert!(html.contains("Explorer Pane"));
+    assert!(html.contains("Embed stylesheet"));
+    assert!(html.contains("Draggable Left"));
 }

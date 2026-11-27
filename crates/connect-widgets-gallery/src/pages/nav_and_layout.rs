@@ -1,7 +1,8 @@
 use connect_widgets::{
     Accordion, AccordionItem, BreadcrumbBar, BreadcrumbEntry, Button, ButtonVariant,
-    CommandAction, CommandBar, Divider, Expander, GlassCard, GlassPanel, IconName, Pagination,
-    PivotTabs, SectionHeader, SegmentedControl, SplitView, TabOption, TabView, TabViewItem,
+    CommandAction, CommandBar, ControlSize, Divider, Expander, GlassCard, GlassPanel, IconName,
+    Pagination, PivotTabs, ResizableSplitPane, SectionHeader, SegmentedControl, SplitDirection,
+    SplitView, StepItem, Stepper, TabOption, TabView, TabViewItem, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -21,6 +22,8 @@ pub fn NavigationPage() -> Element {
     let mut active_tab = use_signal(|| "t1".to_string());
     let mut next_tab_num = use_signal(|| 3_u32);
     let mut page = use_signal(|| 3_u32);
+    let mut step_idx = use_signal(|| 1_usize);
+    let mut step_vertical = use_signal(|| false);
     let mut last_cmd = use_signal(|| "Idle".to_string());
 
     let current_buf = tabs
@@ -131,6 +134,58 @@ pub fn NavigationPage() -> Element {
 
                 ControlSampleCard {
                     full_span: true,
+                    title: "Stepper".to_string(),
+                    description: "Multi-step workflow wizard bar with completed checkmarks, active accent ring, and horizontal or vertical orientation.".to_string(),
+                    code: "Stepper {\n    steps: steps,\n    current_step: step_idx(),\n    vertical: step_vertical(),\n    on_step_click: Some(EventHandler::new(move |i| step_idx.set(i))),\n}".to_string(),
+                    div {
+                        class: "cw-stack-md cw-w-full",
+                        Stepper {
+                            vertical: step_vertical(),
+                            current_step: step_idx(),
+                            on_step_click: Some(EventHandler::new(move |idx| step_idx.set(idx))),
+                            steps: vec![
+                                StepItem::new("cfg", "Configure Target")
+                                    .with_description("Select Cargo features"),
+                                StepItem::new("lint", "Verify Hygiene")
+                                    .with_description("Run zero-warning lints"),
+                                StepItem::new("bundle", "Package Assets")
+                                    .with_description("Embed frosted CSS"),
+                                StepItem::new("ship", "Publish Crate")
+                                    .with_description("Tag multi-platform build"),
+                            ],
+                        }
+                        div {
+                            class: "cw-row-between",
+                            div {
+                                class: "cw-row",
+                                Button {
+                                    size: ControlSize::Sm,
+                                    variant: ButtonVariant::Standard,
+                                    disabled: step_idx() == 0,
+                                    onclick: move |_| step_idx.set(step_idx().saturating_sub(1)),
+                                    "Previous"
+                                }
+                                Button {
+                                    size: ControlSize::Sm,
+                                    variant: ButtonVariant::Accent,
+                                    disabled: step_idx() >= 4,
+                                    onclick: move |_| step_idx.set((step_idx() + 1).min(4)),
+                                    if step_idx() >= 3 { "Complete" } else { "Next Step" }
+                                }
+                            }
+                            ToggleSwitch {
+                                small: true,
+                                checked: step_vertical(),
+                                on_toggle: move |v| step_vertical.set(v),
+                                on_label: Some("Vertical layout".to_string()),
+                                off_label: Some("Horizontal layout".to_string()),
+                            }
+                        }
+                    }
+                }
+
+                ControlSampleCard {
+                    full_span: true,
                     title: "CommandBar, BreadcrumbBar & Pagination".to_string(),
                     description: "Primary frosted toolbar with overflow menu, hierarchical path trail, and page stepper.".to_string(),
                     code: "CommandBar { primary_commands: primary, secondary_commands: secondary, on_command: move |id| {} }\nPagination { page: page(), total_pages: 10, on_page_change: move |p| page.set(p) }".to_string(),
@@ -179,6 +234,7 @@ pub fn NavigationPage() -> Element {
 #[component]
 pub fn LayoutPage() -> Element {
     let mut pane_open = use_signal(|| true);
+    let mut split_vert = use_signal(|| false);
     let mut selected_card = use_signal(|| "a");
 
     let split_btn_lbl = if pane_open() {
@@ -296,6 +352,42 @@ pub fn LayoutPage() -> Element {
                                 Divider { label: Some("Section Break".to_string()) }
                                 p { "Use Divider with or without centered labels to separate content groups." }
                             }
+                        }
+                    }
+                }
+
+                ControlSampleCard {
+                    full_span: true,
+                    title: "ResizableSplitPane".to_string(),
+                    description: "Drag the frosted divider handle with mouse or touch to resize panes, or double-click the splitter to reset ratio.".to_string(),
+                    code: "ResizableSplitPane {\n    direction: SplitDirection::Horizontal,\n    default_ratio: 0.38,\n    first: rsx! { InspectorTree {} },\n    second: rsx! { LivePreview {} },\n}".to_string(),
+                    div {
+                        class: "cw-stack-md cw-w-full",
+                        ToggleSwitch {
+                            small: true,
+                            checked: split_vert(),
+                            on_toggle: move |v| split_vert.set(v),
+                            on_label: Some("Vertical split (Top / Bottom)".to_string()),
+                            off_label: Some("Horizontal split (Left / Right)".to_string()),
+                        }
+                        ResizableSplitPane {
+                            direction: if split_vert() { SplitDirection::Vertical } else { SplitDirection::Horizontal },
+                            default_ratio: 0.38,
+                            min_height_px: 220,
+                            first: rsx! {
+                                div {
+                                    class: "cw-stack-xs cw-text-xs",
+                                    div { class: "cw-text-fg", style: "font-weight:700;", "Primary Pane" }
+                                    p { class: "cw-text-muted", "Drag the divider bar to resize smoothly." }
+                                }
+                            },
+                            second: rsx! {
+                                div {
+                                    class: "cw-stack-xs cw-text-xs",
+                                    div { class: "cw-text-fg", style: "font-weight:700;", "Secondary Detail Canvas" }
+                                    p { class: "cw-text-muted", "Double-click the center grip to snap back to 38%." }
+                                }
+                            },
                         }
                     }
                 }

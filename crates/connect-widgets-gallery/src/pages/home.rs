@@ -99,16 +99,22 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 10] = [
     CategoryMeta {
         id: GalleryPageId::Navigation,
         title: "Navigation",
-        subtitle: "Collapsible navigation rails, sliding segmented pills, underline pivots, closable tabs, command bars, and pagination.",
+        subtitle: "Collapsible navigation rails, sliding segmented pills, underline pivots, closable tabs, workflow steppers, command bars, and pagination.",
         icon: IconName::Compass,
-        controls: &["NavigationView", "SegmentedControl", "PivotTabs", "TabView", "BreadcrumbBar", "CommandBar", "Pagination"],
+        controls: &[
+            "NavigationView", "SegmentedControl", "PivotTabs", "TabView",
+            "Stepper", "BreadcrumbBar", "CommandBar", "Pagination",
+        ],
     },
     CategoryMeta {
         id: GalleryPageId::Layout,
         title: "Layout & Surfaces",
-        subtitle: "Tactile frosted panels, interactive cards, animated expanders, accordions, split views, and labeled dividers.",
+        subtitle: "Tactile frosted panels, interactive cards, animated expanders, accordions, draggable split panes, and labeled dividers.",
         icon: IconName::Layers,
-        controls: &["GlassPanel", "GlassCard", "SectionHeader", "Divider", "Expander", "Accordion", "SplitView"],
+        controls: &[
+            "GlassPanel", "GlassCard", "SectionHeader", "Divider",
+            "Expander", "Accordion", "SplitView", "ResizableSplitPane",
+        ],
     },
     CategoryMeta {
         id: GalleryPageId::Collections,
