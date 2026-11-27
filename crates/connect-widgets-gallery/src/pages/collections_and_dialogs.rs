@@ -3,7 +3,7 @@ use connect_widgets::{
     ContentDialog, ContextMenuArea, DataTable, FlyoutMenuItem, Icon, IconName, ListItem, ListView,
     MenuFlyout, PieSliceItem, Popover, PresenceStatus, PropertyEntry, PropertyList, RadialPieMenu,
     RadialPieMenuArea, SectionHeader, TableCell, TableColumn, TableRow, TagChip, TeachingTip,
-    Tooltip, TreeNode, TreeView,
+    Tooltip, TourSpotlightCard, TourStep, TreeNode, TreeView,
 };
 use dioxus::prelude::*;
 
@@ -182,6 +182,8 @@ pub fn DialogsFlyoutsPage() -> Element {
     let mut ctx_result = use_signal(|| "Right-click the frosted canvas".to_string());
     let mut radial_open = use_signal(|| false);
     let mut radial_result = use_signal(|| "Right-click or click Open Pie".to_string());
+    let mut tour_open = use_signal(|| true);
+    let mut tour_step = use_signal(|| 0_usize);
 
     let pie_slices = vec![
         PieSliceItem::new("Duplicate", "Duplicate")
@@ -358,6 +360,56 @@ pub fn DialogsFlyoutsPage() -> Element {
                             slices: pie_slices,
                             on_select: move |id| radial_result.set(format!("Pie slice: {id}")),
                             on_close: move |_| radial_open.set(false),
+                        }
+                    }
+                }
+
+                ControlSampleCard {
+                    full_span: true,
+                    title: "TourSpotlightCard (Multi-Step Product Walkthrough)".to_string(),
+                    description: "Interactive guided feature walkthrough card with animated step pill dots, Back / Next / Skip controls, and restart trigger.".to_string(),
+                    code: "TourSpotlightCard {\n    is_open: tour_open(),\n    steps: tour_steps,\n    active_step: tour_step(),\n    on_step_change: Some(EventHandler::new(move |i| tour_step.set(i))),\n    on_finish: Some(EventHandler::new(move |_| tour_open.set(false))),\n}".to_string(),
+                    div {
+                        class: "cw-stack-sm cw-w-full",
+                        if !tour_open() {
+                            Button {
+                                variant: ButtonVariant::Accent,
+                                left_icon: Some(IconName::Sparkles),
+                                onclick: move |_| {
+                                    tour_step.set(0);
+                                    tour_open.set(true);
+                                },
+                                "Restart Feature Walkthrough"
+                            }
+                        }
+                        TourSpotlightCard {
+                            is_open: tour_open(),
+                            active_step: tour_step(),
+                            on_step_change: Some(EventHandler::new(move |i| tour_step.set(i))),
+                            on_finish: Some(EventHandler::new(move |_| tour_open.set(false))),
+                            steps: vec![
+                                TourStep::new(
+                                    "s1",
+                                    "Liquid Glass Material Tuner",
+                                    "Open the Sliders icon in the Top Bar to adjust backdrop blur, window transparency, and UI density live.",
+                                )
+                                .with_icon(IconName::Sliders)
+                                .with_badge("Step 1"),
+                                TourStep::new(
+                                    "s2",
+                                    "Windows & Android Auto Accent",
+                                    "Enable Auto System Accent to mirror your OS theme color with automatic text contrast protection.",
+                                )
+                                .with_icon(IconName::Palette)
+                                .with_badge("Step 2"),
+                                TourStep::new(
+                                    "s3",
+                                    "2D Free-Transform & Curve Studio",
+                                    "Rotate from corners, skew along edges, relocate pivots stationarily, and sculpt 2D keyframe curves.",
+                                )
+                                .with_icon(IconName::Sparkles)
+                                .with_badge("Step 3"),
+                            ],
                         }
                     }
                 }

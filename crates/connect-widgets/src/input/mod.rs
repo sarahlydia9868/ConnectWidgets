@@ -2,6 +2,7 @@ pub mod advanced_inputs;
 pub mod button;
 pub mod color_studio;
 pub mod gradient_editor;
+pub mod hotkey_recorder;
 pub mod morph_button;
 pub mod rotary_xy;
 pub mod select_combo;
@@ -17,6 +18,7 @@ pub use button::{
 };
 pub use color_studio::{ColorReadoutMode, ColorSwatchPopover, HsvColorPicker, HsvaColor};
 pub use gradient_editor::{AngleDial, GradientBarEditor, GradientKind, GradientSpec, GradientStop};
+pub use hotkey_recorder::{capture_chord_from_key, HotkeyRecorder, ShortcutChord};
 pub use morph_button::{MorphButtonState, MorphingButton};
 pub use rotary_xy::{compute_rotary_arc_path, RotaryKnob, XyVectorPad};
 pub use select_combo::{ComboBox, Select, SelectOption};

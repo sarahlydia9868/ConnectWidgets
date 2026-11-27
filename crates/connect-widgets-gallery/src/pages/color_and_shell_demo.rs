@@ -1,7 +1,7 @@
 use connect_widgets::{
     use_connect_theme, AppMenuBar, AppMenuEntry, AppTopMenu, DockPanelTab, DockZone,
-    DockableWorkspace, GradientBarEditor, GradientSpec, HsvColorPicker, HsvaColor, IconName,
-    RotaryKnob, StatusSegment, StudioStatusBar, XyVectorPad,
+    DockableWorkspace, GradientBarEditor, GradientSpec, HotkeyRecorder, HsvColorPicker, HsvaColor,
+    IconName, RotaryKnob, ShortcutChord, StatusSegment, StudioStatusBar, XyVectorPad,
 };
 use dioxus::prelude::*;
 
@@ -16,6 +16,8 @@ pub fn ColorStudioDemoSection() -> Element {
     let mut filter_cutoff = use_signal(|| 420.0_f64);
     let mut reverb_mix = use_signal(|| 28.0_f64);
     let mut light_vec = use_signal(|| (24.0_f64, -18.0_f64));
+    let mut export_chord = use_signal(|| ShortcutChord::new(true, false, true, "E"));
+    let mut play_chord = use_signal(|| ShortcutChord::new(false, false, false, "Space"));
 
     rsx! {
         ControlSampleCard {
@@ -84,6 +86,19 @@ pub fn ColorStudioDemoSection() -> Element {
                     x_range: (-100.0, 100.0),
                     y_range: (-100.0, 100.0),
                     on_change: Some(EventHandler::new(move |pt| light_vec.set(pt))),
+                }
+            }
+            div {
+                class: "cw-grid-2 cw-w-full",
+                HotkeyRecorder {
+                    label: Some("Export Sprite Bundle Shortcut".to_string()),
+                    value: export_chord(),
+                    on_change: move |c| export_chord.set(c),
+                }
+                HotkeyRecorder {
+                    label: Some("Timeline Play / Pause Shortcut".to_string()),
+                    value: play_chord(),
+                    on_change: move |c| play_chord.set(c),
                 }
             }
         }

@@ -1,9 +1,10 @@
 use connect_widgets::{
-    compute_rotary_arc_path, normalize_range_bounds, sanitize_pin_value, try_append_tag, Button,
-    ButtonVariant, Checkbox, ColorSwatchPicker, ColorSwatchPopover, ComboBox, ConnectThemeProvider,
-    ControlSize, DropDownButton, IconName, MenuActionItem, MorphButtonState, MorphingButton,
-    PinInput, RadioGroup, RadioOption, RangeSlider, RatingControl, RotaryKnob, SelectOption,
-    Slider, SplitButton, TagInput, ToggleButton, ToggleSwitch, XyVectorPad,
+    capture_chord_from_key, compute_rotary_arc_path, normalize_range_bounds, sanitize_pin_value,
+    try_append_tag, Button, ButtonVariant, Checkbox, ColorSwatchPicker, ColorSwatchPopover,
+    ComboBox, ConnectThemeProvider, ControlSize, DropDownButton, HotkeyRecorder, IconName,
+    MenuActionItem, MorphButtonState, MorphingButton, PinInput, RadioGroup, RadioOption,
+    RangeSlider, RatingControl, RotaryKnob, SelectOption, ShortcutChord, Slider, SplitButton,
+    TagInput, ToggleButton, ToggleSwitch, XyVectorPad,
 };
 use dioxus::prelude::*;
 
@@ -114,6 +115,11 @@ fn InputsShowcase() -> Element {
                 label: "Light Vector".to_string(),
                 value: (25.0, -15.0),
             }
+            HotkeyRecorder {
+                label: Some("Export Shortcut".to_string()),
+                value: ShortcutChord::new(true, false, true, "E"),
+                on_change: move |_| {},
+            }
         }
     }
 }
@@ -155,4 +161,9 @@ fn renders_all_basic_input_controls() {
     assert!(html.contains("Light Vector"));
     assert!(compute_rotary_arc_path(0.0, 36.0, 36.0, 27.0).is_empty());
     assert!(compute_rotary_arc_path(0.75, 36.0, 36.0, 27.0).starts_with("M "));
+    assert!(html.contains("Export Shortcut"));
+    assert!(capture_chord_from_key(true, false, false, false, &Key::Control).is_none());
+    let chord = capture_chord_from_key(true, false, true, false, &Key::Character("k".into()))
+        .expect("captured chord");
+    assert_eq!(chord.to_display_string(), "Ctrl+Shift+K");
 }

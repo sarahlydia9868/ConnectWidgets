@@ -5,7 +5,8 @@ use connect_widgets::{
     ContextMenuArea, DrawerShell, DrawerTab, FloatingPosition, FloatingWindow, FlyoutMenuItem,
     IconName, MenuFlyout, MinimizedWindowShelf, PieSliceItem, Popover, RadialPieMenu,
     ResizableWindow, ResizeDirection, ShelfWindowItem, ShortcutBinding, ShortcutGroup,
-    ShortcutSheetModal, TeachingTip, Tooltip, WindowRect, WindowSnapZone,
+    ShortcutSheetModal, TeachingTip, Tooltip, TourSpotlightCard, TourStep, WindowRect,
+    WindowSnapZone,
 };
 use dioxus::prelude::*;
 
@@ -233,6 +234,9 @@ fn ShelfDockProbe() -> Element {
                     vec![ShortcutBinding::new(vec!["Shift", "Drag"], "Snap Rotation 15°")],
                 )],
             }
+            TourSpotlightCard {
+                steps: vec![TourStep::new("t1", "Welcome Tour", "Translucent studio guide")],
+            }
         }
     }
 }
@@ -256,6 +260,7 @@ fn renders_minimized_window_shelf_pills() {
     assert_eq!(hit_test_pie_sector(0.0, 80.0, 6, 30.0), Some(3));
     assert!(html.contains("Keyboard Shortcuts"));
     assert!(html.contains("Snap Rotation 15°"));
+    assert!(html.contains("Welcome Tour"));
 
     let groups = vec![
         ShortcutGroup::new("Shell", vec![ShortcutBinding::new(vec!["Ctrl", "K"], "Command Palette")]),

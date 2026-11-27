@@ -410,3 +410,44 @@
   cursor: ns-resize;
   z-index: 5;
 }
+
+/* HotkeyRecorder & TourSpotlightCard */
+.cw-hotkey-recorder {
+  min-height: 38px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.cw-hotkey-recorder[data-recording="true"] {
+  border-color: var(--cw-accent-primary);
+  box-shadow: 0 0 0 3px rgba(var(--cw-accent-rgb), 0.28);
+}
+
+.cw-tour-card {
+  width: min(440px, 100%);
+  padding: 16px 18px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cw-tour-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--cw-border-strong);
+  cursor: pointer;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.cw-tour-dot[data-active="true"] {
+  width: 20px;
+  background: var(--cw-accent-primary);
+}
