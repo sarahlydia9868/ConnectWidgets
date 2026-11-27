@@ -1,9 +1,10 @@
 use connect_widgets::{
-    clamp_context_menu_coords, compute_resized_rect, compute_snapped_rect, detect_window_snap_zone,
-    filter_palette_items, Button, CommandPalette, CommandPaletteItem, ConnectThemeProvider,
-    ContentDialog, ContextMenuArea, DrawerShell, DrawerTab, FloatingPosition, FloatingWindow,
-    FlyoutMenuItem, IconName, MenuFlyout, MinimizedWindowShelf, Popover, ResizableWindow,
-    ResizeDirection, ShelfWindowItem, TeachingTip, Tooltip, WindowRect, WindowSnapZone,
+    clamp_context_menu_coords, compute_pie_wedge_path, compute_resized_rect, compute_snapped_rect,
+    detect_window_snap_zone, filter_palette_items, hit_test_pie_sector, Button, CommandPalette,
+    CommandPaletteItem, ConnectThemeProvider, ContentDialog, ContextMenuArea, DrawerShell,
+    DrawerTab, FloatingPosition, FloatingWindow, FlyoutMenuItem, IconName, MenuFlyout,
+    MinimizedWindowShelf, PieSliceItem, Popover, RadialPieMenu, ResizableWindow, ResizeDirection,
+    ShelfWindowItem, TeachingTip, Tooltip, WindowRect, WindowSnapZone,
 };
 use dioxus::prelude::*;
 
@@ -212,6 +213,17 @@ fn ShelfDockProbe() -> Element {
                 ],
                 on_restore: move |_| {},
             }
+            RadialPieMenu {
+                is_open: true,
+                center: (320.0, 240.0),
+                slices: vec![
+                    PieSliceItem::new("dup", "Duplicate").with_icon(IconName::Copy),
+                    PieSliceItem::new("split", "Split").with_icon(IconName::Scissors),
+                    PieSliceItem::new("del", "Delete").danger(),
+                ],
+                on_select: move |_| {},
+                on_close: move |_| {},
+            }
         }
     }
 }
@@ -224,4 +236,13 @@ fn renders_minimized_window_shelf_pills() {
     assert!(html.contains("Minimized windows dock"));
     assert!(html.contains("Restore Studio Inspector"));
     assert!(html.contains("Restore Telemetry Stream"));
+    assert!(html.contains("Radial quick action menu"));
+    assert!(html.contains("Duplicate"));
+
+    let wedge = compute_pie_wedge_path(0, 6, 118.0, 118.0, 42.0, 108.0);
+    assert!(wedge.starts_with("M "));
+    assert!(wedge.ends_with(" Z"));
+    assert_eq!(hit_test_pie_sector(0.0, 0.0, 6, 30.0), None);
+    assert_eq!(hit_test_pie_sector(0.0, -80.0, 6, 30.0), Some(0));
+    assert_eq!(hit_test_pie_sector(0.0, 80.0, 6, 30.0), Some(3));
 }

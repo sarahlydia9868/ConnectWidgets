@@ -1,5 +1,6 @@
 mod assets_slicer;
 mod bezier;
+mod context_bar;
 mod gizmo;
 mod hierarchy_dock;
 mod inspector;
@@ -15,6 +16,9 @@ pub use assets_slicer::{
     SliceGridSpec, SliceRect,
 };
 pub use bezier::{BezierPreset, CubicBezierCurve, CubicBezierEditor, BEZIER_PRESETS};
+pub use context_bar::{
+    apply_canvas_quick_action, compute_context_bar_anchor, CanvasQuickAction, ContextualFloatingBar,
+};
 pub use hierarchy_dock::{
     flatten_visible_hierarchy, reorder_hierarchy_node, DockOrientation, HierarchyNode,
     HierarchyTree, ToolDock, ToolDockItem,

@@ -1,8 +1,9 @@
 use connect_widgets::{
     BadgeSeverity, Button, ButtonVariant, ColumnAlign, CommandPalette, CommandPaletteItem,
     ContentDialog, ContextMenuArea, DataTable, FlyoutMenuItem, Icon, IconName, ListItem, ListView,
-    MenuFlyout, Popover, PresenceStatus, PropertyEntry, PropertyList, SectionHeader, TableCell,
-    TableColumn, TableRow, TagChip, TeachingTip, Tooltip, TreeNode, TreeView,
+    MenuFlyout, PieSliceItem, Popover, PresenceStatus, PropertyEntry, PropertyList, RadialPieMenu,
+    RadialPieMenuArea, SectionHeader, TableCell, TableColumn, TableRow, TagChip, TeachingTip,
+    Tooltip, TreeNode, TreeView,
 };
 use dioxus::prelude::*;
 
@@ -177,6 +178,30 @@ pub fn DialogsFlyoutsPage() -> Element {
     let mut tip_open = use_signal(|| true);
     let mut menu_result = use_signal(|| "None".to_string());
     let mut ctx_result = use_signal(|| "Right-click the frosted canvas".to_string());
+    let mut radial_open = use_signal(|| false);
+    let mut radial_result = use_signal(|| "Right-click or click Open Pie".to_string());
+
+    let pie_slices = vec![
+        PieSliceItem::new("Duplicate", "Duplicate")
+            .with_icon(IconName::Copy)
+            .with_shortcut("Ctrl+D"),
+        PieSliceItem::new("Keyframe", "Keyframe")
+            .with_icon(IconName::Diamond)
+            .with_shortcut("K"),
+        PieSliceItem::new("Split Clip", "Split")
+            .with_icon(IconName::Scissors)
+            .with_shortcut("Ctrl+K"),
+        PieSliceItem::new("Inspect", "Inspect")
+            .with_icon(IconName::Sliders)
+            .with_shortcut("I"),
+        PieSliceItem::new("Lock", "Lock")
+            .with_icon(IconName::Lock)
+            .with_shortcut("L"),
+        PieSliceItem::new("Delete", "Delete")
+            .with_icon(IconName::Trash)
+            .with_shortcut("Del")
+            .danger(),
+    ];
 
     rsx! {
         div {
@@ -291,6 +316,46 @@ pub fn DialogsFlyoutsPage() -> Element {
                             subtitle: "Anchored dropdowns and menus measure viewport coordinates and flip upward near screen edges.".to_string(),
                             action_label: Some("Acknowledge".to_string()),
                             on_action: Some(EventHandler::new(move |_| menu_result.set("Acknowledged Tip".into()))),
+                        }
+                    }
+                }
+
+                ControlSampleCard {
+                    full_span: true,
+                    title: "RadialPieMenu & RadialPieMenuArea (Circular Frosted Marking Menu)".to_string(),
+                    description: "Pure-Rust SVG annular radial menu around the cursor for rapid creative tool switching. Right-click inside the pad or click Open Radial Pie Menu.".to_string(),
+                    code: "RadialPieMenuArea {\n    slices: pie_slices,\n    on_select: move |id| radial_result.set(id),\n    CanvasTarget {}\n}".to_string(),
+                    div {
+                        class: "cw-stack-sm cw-w-full",
+                        div {
+                            class: "cw-row-wrap",
+                            Button {
+                                variant: ButtonVariant::Accent,
+                                left_icon: Some(IconName::Compass),
+                                onclick: move |_| radial_open.set(true),
+                                "Open Radial Pie Menu"
+                            }
+                            span { class: "cw-mono cw-text-xs cw-text-muted", "{radial_result}" }
+                        }
+                        RadialPieMenuArea {
+                            slices: pie_slices.clone(),
+                            on_select: move |id| radial_result.set(format!("Pie slice: {id}")),
+                            div {
+                                class: "cw-card cw-row",
+                                style: "border-radius:16px;padding:22px;border-style:dashed;justify-content:center;gap:10px;user-select:none;",
+                                Icon { name: IconName::Compass, size: 16, class: "cw-text-accent".to_string() }
+                                span {
+                                    class: "cw-text-xs cw-text-muted",
+                                    "Right-click anywhere inside this frosted region to summon the 6-slice RadialPieMenu at cursor"
+                                }
+                            }
+                        }
+                        RadialPieMenu {
+                            is_open: radial_open(),
+                            center: (420.0, 320.0),
+                            slices: pie_slices,
+                            on_select: move |id| radial_result.set(format!("Pie slice: {id}")),
+                            on_close: move |_| radial_open.set(false),
                         }
                     }
                 }

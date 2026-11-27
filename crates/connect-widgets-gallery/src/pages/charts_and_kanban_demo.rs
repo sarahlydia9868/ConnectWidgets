@@ -1,7 +1,7 @@
 use connect_widgets::{
-    AudioWaveformScrubber, BadgeSeverity, BarChart, ChartPoint, DonutChart, DonutSlice,
-    KanbanBoard, KanbanCard, KanbanColumn, LineAreaChart, LogConsoleViewer, StatusSeverity,
-    VirtualLogEntry,
+    AudioWaveformScrubber, BadgeSeverity, BarChart, BeforeAfterSlider, ChartPoint, DonutChart,
+    DonutSlice, InfoBadge, KanbanBoard, KanbanCard, KanbanColumn, LineAreaChart, LogConsoleViewer,
+    StatusSeverity, VirtualLogEntry,
 };
 use dioxus::prelude::*;
 
@@ -11,6 +11,7 @@ use crate::sample_card::ControlSampleCard;
 pub fn ChartsWaveformDemoSection() -> Element {
     let mut play_time = use_signal(|| 3.6_f64);
     let mut loop_win = use_signal(|| (2.0_f64, 9.2_f64));
+    let mut split_pct = use_signal(|| 52.0_f64);
 
     let peaks: Vec<f32> = (0..72)
         .map(|i| {
@@ -81,6 +82,44 @@ pub fn ChartsWaveformDemoSection() -> Element {
                 loop_range: loop_win(),
                 on_scrub: Some(EventHandler::new(move |t| play_time.set(t))),
                 on_change_loop: Some(EventHandler::new(move |r| loop_win.set(r))),
+            }
+        }
+
+        ControlSampleCard {
+            full_span: true,
+            title: "BeforeAfterSlider (GPU Clip-Path Visual Split Comparison)".to_string(),
+            description: "Drag the frosted divider handle (or press Left/Right arrow keys) to compare two visual render passes without layout reflow.".to_string(),
+            code: "BeforeAfterSlider {\n    split_pct: split_pct(),\n    before_label: \"Wireframe Pass\".into(),\n    after_label: \"Liquid Glass Pass\".into(),\n    before_slot: rsx! { WireframePreview {} },\n    after_slot: rsx! { FrostedPreview {} },\n}".to_string(),
+            BeforeAfterSlider {
+                split_pct: split_pct(),
+                height_px: 210.0,
+                before_label: "Matte Wireframe".to_string(),
+                after_label: "Liquid Glass Render".to_string(),
+                on_change: Some(EventHandler::new(move |p| split_pct.set(p))),
+                before_slot: rsx! {
+                    div {
+                        style: "width:100%;height:100%;background:repeating-linear-gradient(45deg,#1e293b 0px,#1e293b 12px,#0f172a 12px,#0f172a 24px);\
+                                display:flex;align-items:center;justify-content:center;padding:24px;",
+                        div {
+                            style: "padding:18px 28px;border-radius:16px;border:1.5px dashed #64748b;background:#0f172a;color:#94a3b8;text-align:center;",
+                            div { class: "cw-mono cw-text-xs", "PASS 01 · UNSHADED WIREFRAME" }
+                            div { style: "font-size:15px;font-weight:700;margin-top:4px;color:#cbd5e1;", "Opaque Flat Geometry" }
+                        }
+                    }
+                },
+                after_slot: rsx! {
+                    div {
+                        style: "width:100%;height:100%;background:radial-gradient(circle at 30% 35%,rgba(var(--cw-accent-rgb),0.45),transparent 58%),\
+                                radial-gradient(circle at 75% 68%,rgba(56,189,248,0.38),transparent 55%),var(--cw-bg-app);\
+                                display:flex;align-items:center;justify-content:center;padding:24px;",
+                        div {
+                            class: "cw-flyout cw-stack-xs",
+                            style: "padding:18px 28px;border-radius:18px;align-items:center;text-align:center;",
+                            InfoBadge { value: "PASS 02 · LIQUID GLASS".to_string(), severity: BadgeSeverity::Accent }
+                            div { class: "cw-text-fg", style: "font-size:15px;font-weight:800;", "Refractive Specular Acrylic" }
+                        }
+                    }
+                },
             }
         }
     }

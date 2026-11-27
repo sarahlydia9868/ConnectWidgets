@@ -242,3 +242,68 @@
   border: 1.5px dashed var(--cw-accent-primary);
   background: rgba(var(--cw-accent-rgb), 0.12);
 }
+
+/* BeforeAfterSlider */
+.cw-before-after {
+  position: relative;
+  width: 100%;
+  border-radius: 18px;
+  border: 1px solid var(--cw-border-strong);
+  overflow: hidden;
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+}
+
+.cw-before-after:focus-visible {
+  outline: 2px solid var(--cw-accent-border);
+  outline-offset: 2px;
+}
+
+.cw-ba-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.cw-ba-badge {
+  position: absolute;
+  z-index: 6;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.cw-ba-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.45);
+  z-index: 8;
+  pointer-events: none;
+}
+
+.cw-ba-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 36px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+}

@@ -1,10 +1,10 @@
 use connect_widgets::{
-    build_sparkline_paths, cap_active_toasts, Avatar, AvatarGroup, BadgeSeverity, ColumnAlign,
-    ConnectThemeProvider, DataTable, EmptyState, FileDropzone, IconName, InfoBadge, InfoBar,
-    ListItem, ListView, NotificationCenterPopover, PresenceStatus, ProgressBar, ProgressRing,
-    PropertyEntry, PropertyList, Skeleton, Sparkline, StatCard, StatusSeverity, TableCell,
-    TableColumn, TableRow, TagChip, Timeline, TimelineItem, ToastMessage, ToastProvider, TreeNode,
-    TreeView, TrendDirection, MAX_VISIBLE_TOASTS,
+    build_sparkline_paths, cap_active_toasts, Avatar, AvatarGroup, BadgeSeverity,
+    BeforeAfterSlider, ColumnAlign, ConnectThemeProvider, DataTable, EmptyState, FileDropzone,
+    IconName, InfoBadge, InfoBar, ListItem, ListView, NotificationCenterPopover, PresenceStatus,
+    ProgressBar, ProgressRing, PropertyEntry, PropertyList, Skeleton, Sparkline, StatCard,
+    StatusSeverity, TableCell, TableColumn, TableRow, TagChip, Timeline, TimelineItem,
+    ToastMessage, ToastProvider, TreeNode, TreeView, TrendDirection, MAX_VISIBLE_TOASTS,
 };
 use dioxus::prelude::*;
 
@@ -97,6 +97,13 @@ fn CollectionsFeedbackProbe() -> Element {
                     ],
                 }
                 NotificationCenterPopover {}
+                BeforeAfterSlider {
+                    split_pct: 55.0,
+                    before_label: "Wireframe".to_string(),
+                    after_label: "Liquid Glass".to_string(),
+                    before_slot: rsx! { div { "Before Layer" } },
+                    after_slot: rsx! { div { "After Layer" } },
+                }
             }
         }
     }
@@ -163,4 +170,6 @@ fn renders_collections_and_feedback_controls() {
     assert!(html.contains("Patch Latency"));
     assert!(html.contains("Release Tagged"));
     assert!(html.contains("cw-toast-stack"));
+    assert!(html.contains("Before and after visual comparison"));
+    assert!(html.contains("clip-path:inset(0 45.00% 0 0)"));
 }

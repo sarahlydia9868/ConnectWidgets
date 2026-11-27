@@ -1,3 +1,4 @@
+pub mod before_after;
 pub mod charts;
 pub mod media;
 pub mod notification_center;
@@ -5,6 +6,7 @@ pub mod status;
 pub mod telemetry;
 pub mod toast;
 
+pub use before_after::BeforeAfterSlider;
 pub use charts::{
     build_area_chart_geometry, compute_donut_arcs, BarChart, ChartPoint, DonutChart, DonutSlice,
     LineAreaChart,

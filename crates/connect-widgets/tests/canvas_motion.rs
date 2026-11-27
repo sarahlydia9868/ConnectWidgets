@@ -1,13 +1,14 @@
 use connect_widgets::{
-    apply_alignment_action, apply_canvas_resize, apply_canvas_resize_2d, apply_canvas_skew,
-    compute_delta_rotation_deg, compute_grid_slices, compute_local_pivot, compute_rotation_deg,
-    compute_scrubbed_value, embedded_stylesheet, filter_asset_tiles, flatten_visible_hierarchy,
-    local_point_to_stage, project_stage_delta_to_local, relocate_canvas_pivot,
-    reorder_hierarchy_node, set_canvas_pivot_stationary, snap_canvas_item_guides, AlignAction,
-    AssetTile, AssetTileGrid, CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem,
-    ConnectThemeProvider, CubicBezierCurve, CubicBezierEditor, GridSlicePreview, HierarchyNode,
-    HierarchyTree, IconName, InteractiveCanvas, SliceGridSpec, ToolDock, ToolDockItem,
-    TransformInspector, TransformValues, BEZIER_PRESETS, MAX_SKEW_DEG,
+    apply_alignment_action, apply_canvas_quick_action, apply_canvas_resize, apply_canvas_resize_2d,
+    apply_canvas_skew, compute_context_bar_anchor, compute_delta_rotation_deg, compute_grid_slices,
+    compute_local_pivot, compute_rotation_deg, compute_scrubbed_value, embedded_stylesheet,
+    filter_asset_tiles, flatten_visible_hierarchy, local_point_to_stage,
+    project_stage_delta_to_local, relocate_canvas_pivot, reorder_hierarchy_node,
+    set_canvas_pivot_stationary, snap_canvas_item_guides, AlignAction, AssetTile, AssetTileGrid,
+    CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem, CanvasQuickAction, ConnectThemeProvider,
+    CubicBezierCurve, CubicBezierEditor, GridSlicePreview, HierarchyNode, HierarchyTree, IconName,
+    InteractiveCanvas, SliceGridSpec, ToolDock, ToolDockItem, TransformInspector, TransformValues,
+    BEZIER_PRESETS, MAX_SKEW_DEG,
 };
 use dioxus::prelude::*;
 
@@ -356,6 +357,25 @@ fn renders_interactive_canvas_gizmo_handles_and_ghosts() {
     assert!(html.contains("128×128"));
     assert!(html.contains("cw-slicer-card"));
     assert!(html.contains("Slice frame #0"));
+    assert!(html.contains("Selected layer quick actions"));
+    assert!(html.contains("Duplicate layer"));
+
+    let mut action_items = vec![
+        CanvasItem::new("a", "Base", 10.0, 20.0, 80.0, 60.0).with_rotation(15.0),
+    ];
+    let (anc_x, anc_y) = compute_context_bar_anchor(&action_items[0], (560.0, 315.0));
+    assert!(anc_x >= 112.0);
+    assert!(anc_y > action_items[0].y);
+    let dup_id = apply_canvas_quick_action(&mut action_items, "a", CanvasQuickAction::Duplicate)
+        .expect("duplicated id");
+    assert_eq!(action_items.len(), 2);
+    assert_eq!(
+        apply_canvas_quick_action(&mut action_items, "a", CanvasQuickAction::ResetTransform),
+        Some("a".to_string())
+    );
+    assert_eq!(action_items[0].rotation_deg, 0.0);
+    assert!(apply_canvas_quick_action(&mut action_items, &dup_id, CanvasQuickAction::Delete).is_none());
+    assert_eq!(action_items.len(), 1);
 
     let css = embedded_stylesheet();
     assert!(css.contains(".cw-canvas-shell"));

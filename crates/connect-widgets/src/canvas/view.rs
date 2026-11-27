@@ -2,7 +2,10 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
-use super::gizmo::{CanvasZoomHud, TransformGizmoOverlay};
+use super::context_bar::{
+    apply_canvas_quick_action, CanvasQuickAction, CanvasStageItemView, ContextualFloatingBar,
+};
+use super::gizmo::CanvasZoomHud;
 use super::minimap::CanvasMinimap;
 use super::model::{AlignmentGuide, CanvasBackdrop, CanvasHandle, CanvasItem, GuideAxis};
 use super::rulers_marquee::{
@@ -12,7 +15,6 @@ use super::rulers_marquee::{
 use super::transform_math::{
     apply_stage_transform_step, set_canvas_pivot_stationary, StageTransformStep,
 };
-use crate::timeline::track_color_rgb;
 
 #[derive(Clone, PartialEq)]
 enum StageDrag {
@@ -61,6 +63,7 @@ pub fn InteractiveCanvas(
     #[props(default = true)] allow_rotate: bool,
     #[props(default = true)] allow_skew: bool,
     #[props(default = true)] allow_pivot: bool,
+    #[props(default = true)] show_context_bar: bool,
     #[props(default = true)] show_hud: bool,
     #[props(default)] on_select: Option<EventHandler<Option<String>>>,
     #[props(default)] on_select_many: Option<EventHandler<Vec<String>>>,
@@ -345,164 +348,132 @@ pub fn InteractiveCanvas(
 
                 for (idx, item) in current_items.iter().enumerate() {
                     if item.visible {
-                        {
-                            let item_id = item.id.clone();
-                            let sel_id_click = item.id.clone();
-                            let is_selected = active_sel.as_deref() == Some(item.id.as_str())
-                                || active_multi.iter().any(|s| s == &item.id);
-                            let is_locked = item.locked;
-                            let rgb = track_color_rgb(&item.color_hex);
-                            let ix = item.x;
-                            let iy = item.y;
-                            let iw = item.width;
-                            let ih = item.height;
-                            let rot = item.rotation_deg;
-                            let sx = item.skew_x_deg;
-                            let sy = item.skew_y_deg;
-                            let piv_x = item.pivot_x;
-                            let piv_y = item.pivot_y;
-                            let piv_x_pct = piv_x * 100.0;
-                            let piv_y_pct = piv_y * 100.0;
-                            let item_tf = item.css_transform();
-                            let opac = item.opacity;
-                            let lbl = item.label.clone();
-                            let img_src = item.image_src.clone();
-                            let ghosts = if show_ghosts { item.ghosts.clone() } else { Vec::new() };
-
-                            rsx! {
-                                for (gh_i, gh) in ghosts.iter().enumerate() {
-                                    div {
-                                        key: "gh-{item_id}-{gh_i}",
-                                        class: "cw-canvas-ghost",
-                                        style: "left:{gh.x:.1}px;top:{gh.y:.1}px;width:{gh.width:.1}px;height:{gh.height:.1}px;\
-                                                color:{gh.tint_hex};opacity:{gh.opacity:.2};background:rgba({rgb},0.08);\
-                                                transform:{gh.css_transform()};",
+                        CanvasStageItemView {
+                            key: "{item.id}",
+                            idx,
+                            item: item.clone(),
+                            is_selected: active_sel.as_deref() == Some(item.id.as_str())
+                                || active_multi.iter().any(|s| s == &item.id),
+                            show_ghosts,
+                            allow_rotate,
+                            allow_skew,
+                            allow_pivot,
+                            on_item_mousedown: EventHandler::new(move |(i_idx, sel_id_click, evt): (usize, String, MouseEvent)| {
+                                let shift = evt.modifiers().shift();
+                                let mut cur_m = live_multi.read().clone();
+                                if shift {
+                                    if let Some(p) = cur_m.iter().position(|x| x == &sel_id_click) {
+                                        cur_m.remove(p);
+                                    } else {
+                                        cur_m.push(sel_id_click.clone());
+                                    }
+                                    live_multi.set(cur_m.clone());
+                                    if let Some(cb) = &on_select_many {
+                                        cb.call(cur_m.clone());
+                                    }
+                                } else if !cur_m.iter().any(|x| x == &sel_id_click) {
+                                    cur_m = vec![sel_id_click.clone()];
+                                    live_multi.set(cur_m.clone());
+                                    if let Some(cb) = &on_select_many {
+                                        cb.call(cur_m.clone());
                                     }
                                 }
-
-                                div {
-                                    key: "{item_id}",
-                                    "data-selected": "{is_selected}",
-                                    "data-locked": "{is_locked}",
-                                    class: "cw-canvas-item",
-                                    style: "left:{ix:.1}px;top:{iy:.1}px;width:{iw:.1}px;height:{ih:.1}px;\
-                                            opacity:{opac:.2};transform-origin:{piv_x_pct:.1}% {piv_y_pct:.1}%;\
-                                            transform:{item_tf};",
-                                    onmousedown: move |evt| {
-                                        evt.stop_propagation();
-                                        evt.prevent_default();
-                                        let shift = evt.modifiers().shift();
-                                        let mut cur_m = live_multi.read().clone();
-                                        if shift {
-                                            if let Some(p) = cur_m.iter().position(|x| x == &sel_id_click) {
-                                                cur_m.remove(p);
-                                            } else {
-                                                cur_m.push(sel_id_click.clone());
-                                            }
-                                            live_multi.set(cur_m.clone());
-                                            if let Some(cb) = &on_select_many {
-                                                cb.call(cur_m.clone());
-                                            }
-                                        } else if !cur_m.iter().any(|x| x == &sel_id_click) {
-                                            cur_m = vec![sel_id_click.clone()];
-                                            live_multi.set(cur_m.clone());
-                                            if let Some(cb) = &on_select_many {
-                                                cb.call(cur_m.clone());
+                                live_sel.set(Some(sel_id_click.clone()));
+                                if let Some(cb) = &on_select {
+                                    cb.call(Some(sel_id_click.clone()));
+                                }
+                                let snap_list = live_items.read().clone();
+                                if let Some(target) = snap_list.get(i_idx) {
+                                    if !target.locked {
+                                        let c = evt.data().client_coordinates();
+                                        let mut grp = Vec::new();
+                                        for (gi, git) in snap_list.iter().enumerate() {
+                                            if cur_m.iter().any(|m| m == &git.id) {
+                                                grp.push((gi, git.x, git.y));
                                             }
                                         }
-                                        live_sel.set(Some(sel_id_click.clone()));
-                                        if let Some(cb) = &on_select {
-                                            cb.call(Some(sel_id_click.clone()));
-                                        }
-                                        if !is_locked {
-                                            let c = evt.data().client_coordinates();
-                                            let snap_list = live_items.read().clone();
-                                            let mut grp = Vec::new();
-                                            for (gi, git) in snap_list.iter().enumerate() {
-                                                if cur_m.iter().any(|m| m == &git.id) {
-                                                    grp.push((gi, git.x, git.y));
-                                                }
-                                            }
-                                            drag.set(StageDrag::Transform {
-                                                item_idx: idx,
-                                                handle: CanvasHandle::Move,
-                                                start_cx: c.x,
-                                                start_cy: c.y,
-                                                orig_rect: (ix, iy, iw, ih),
-                                                orig_rotation_deg: rot,
-                                                orig_skew: (sx, sy),
-                                                orig_pivot: (piv_x, piv_y),
-                                                group_origins: grp,
-                                            });
-                                        }
-                                    },
-
-                                    div {
-                                        class: "cw-canvas-item-body",
-                                        style: "background:rgba({rgb},0.24);border:1.5px solid rgba({rgb},0.68);",
-                                        if let Some(src) = img_src {
-                                            img { src: "{src}", alt: "{lbl}", class: "cw-canvas-item-img" }
-                                        } else {
-                                            span {
-                                                class: "cw-text-xs cw-text-fg cw-truncate",
-                                                style: "font-weight:700;",
-                                                "{lbl}"
-                                            }
-                                            span {
-                                                class: "cw-mono cw-text-muted",
-                                                style: "font-size:10px;",
-                                                "{iw:.0}×{ih:.0}"
-                                            }
-                                        }
-                                    }
-
-                                    if is_selected && !is_locked {
-                                        TransformGizmoOverlay {
-                                            allow_rotate,
-                                            allow_skew,
-                                            allow_pivot,
-                                            pivot_x_pct: piv_x_pct,
-                                            pivot_y_pct: piv_y_pct,
-                                            skew_x_deg: sx,
-                                            skew_y_deg: sy,
-                                            on_begin_handle: EventHandler::new(move |(h_kind, cx, cy)| {
-                                                drag.set(StageDrag::Transform {
-                                                    item_idx: idx,
-                                                    handle: h_kind,
-                                                    start_cx: cx,
-                                                    start_cy: cy,
-                                                    orig_rect: (ix, iy, iw, ih),
-                                                    orig_rotation_deg: rot,
-                                                    orig_skew: (sx, sy),
-                                                    orig_pivot: (piv_x, piv_y),
-                                                    group_origins: Vec::new(),
-                                                });
-                                            }),
-                                            on_reset_pivot: EventHandler::new(move |_| {
-                                                let mut snapshot = live_items.read().clone();
-                                                if let Some(cur) = snapshot.get_mut(idx) {
-                                                    let (nx, ny, npx, npy) = set_canvas_pivot_stationary(
-                                                        (cur.x, cur.y),
-                                                        (cur.width, cur.height),
-                                                        cur.rotation_deg,
-                                                        (cur.skew_x_deg, cur.skew_y_deg),
-                                                        (cur.pivot_x, cur.pivot_y),
-                                                        (0.5, 0.5),
-                                                    );
-                                                    cur.x = nx;
-                                                    cur.y = ny;
-                                                    cur.pivot_x = npx;
-                                                    cur.pivot_y = npy;
-                                                    live_items.set(snapshot.clone());
-                                                    if let Some(cb) = &on_change_items {
-                                                        cb.call(snapshot);
-                                                    }
-                                                }
-                                            }),
-                                        }
+                                        drag.set(StageDrag::Transform {
+                                            item_idx: i_idx,
+                                            handle: CanvasHandle::Move,
+                                            start_cx: c.x,
+                                            start_cy: c.y,
+                                            orig_rect: (target.x, target.y, target.width, target.height),
+                                            orig_rotation_deg: target.rotation_deg,
+                                            orig_skew: (target.skew_x_deg, target.skew_y_deg),
+                                            orig_pivot: (target.pivot_x, target.pivot_y),
+                                            group_origins: grp,
+                                        });
                                     }
                                 }
-                            }
+                            }),
+                            on_begin_handle: EventHandler::new(move |(i_idx, h_kind, cx, cy)| {
+                                let snap_list = live_items.read();
+                                if let Some(target) = snap_list.get(i_idx) {
+                                    drag.set(StageDrag::Transform {
+                                        item_idx: i_idx,
+                                        handle: h_kind,
+                                        start_cx: cx,
+                                        start_cy: cy,
+                                        orig_rect: (target.x, target.y, target.width, target.height),
+                                        orig_rotation_deg: target.rotation_deg,
+                                        orig_skew: (target.skew_x_deg, target.skew_y_deg),
+                                        orig_pivot: (target.pivot_x, target.pivot_y),
+                                        group_origins: Vec::new(),
+                                    });
+                                }
+                            }),
+                            on_reset_pivot: EventHandler::new(move |i_idx: usize| {
+                                let mut snapshot = live_items.read().clone();
+                                if let Some(cur) = snapshot.get_mut(i_idx) {
+                                    let (nx, ny, npx, npy) = set_canvas_pivot_stationary(
+                                        (cur.x, cur.y),
+                                        (cur.width, cur.height),
+                                        cur.rotation_deg,
+                                        (cur.skew_x_deg, cur.skew_y_deg),
+                                        (cur.pivot_x, cur.pivot_y),
+                                        (0.5, 0.5),
+                                    );
+                                    cur.x = nx;
+                                    cur.y = ny;
+                                    cur.pivot_x = npx;
+                                    cur.pivot_y = npy;
+                                    live_items.set(snapshot.clone());
+                                    if let Some(cb) = &on_change_items {
+                                        cb.call(snapshot);
+                                    }
+                                }
+                            }),
+                        }
+                    }
+                }
+
+                if show_context_bar && !is_dragging {
+                    if let Some(sel_item) = active_sel
+                        .as_deref()
+                        .and_then(|sid| current_items.iter().find(|i| i.id == sid && i.visible).cloned())
+                    {
+                        ContextualFloatingBar {
+                            item: sel_item.clone(),
+                            stage_width: safe_w,
+                            stage_height: safe_h,
+                            zoom: z,
+                            on_action: EventHandler::new(move |action: CanvasQuickAction| {
+                                let mut snapshot = live_items.read().clone();
+                                let next_sel = apply_canvas_quick_action(&mut snapshot, &sel_item.id, action);
+                                let next_multi = next_sel.clone().into_iter().collect::<Vec<_>>();
+                                live_items.set(snapshot.clone());
+                                live_sel.set(next_sel.clone());
+                                live_multi.set(next_multi.clone());
+                                if let Some(cb) = &on_change_items {
+                                    cb.call(snapshot);
+                                }
+                                if let Some(cb) = &on_select {
+                                    cb.call(next_sel);
+                                }
+                                if let Some(cb) = &on_select_many {
+                                    cb.call(next_multi);
+                                }
+                            }),
                         }
                     }
                 }

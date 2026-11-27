@@ -390,3 +390,52 @@
   grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   gap: 10px;
 }
+
+/* ContextualFloatingBar on InteractiveCanvas */
+.cw-canvas-ctx-bar {
+  position: absolute;
+  z-index: 28;
+  height: 32px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  transform-origin: center top;
+  pointer-events: auto;
+}
+
+.cw-ctx-bar-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cw-text-secondary);
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.14s ease;
+}
+
+.cw-ctx-bar-btn:hover {
+  background: var(--cw-bg-subtle);
+  color: var(--cw-text-primary);
+  transform: scale(1.08);
+}
+
+.cw-ctx-bar-btn[data-active="true"] {
+  background: rgba(var(--cw-accent-rgb), 0.24);
+  color: var(--cw-accent-light);
+}
+
+.cw-ctx-bar-danger:hover {
+  background: rgba(244, 63, 94, 0.22);
+  color: #fb7185;
+}
+
+.cw-ctx-bar-sep {
+  width: 1px;
+  height: 14px;
+  margin: 0 2px;
+  background: var(--cw-border);
+}

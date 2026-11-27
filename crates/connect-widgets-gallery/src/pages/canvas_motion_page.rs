@@ -113,8 +113,8 @@ pub fn CanvasMotionPage() -> Element {
                 class: "cw-demo-grid",
                 ControlSampleCard {
                     full_span: true,
-                    title: "InteractiveCanvas & 2D TransformGizmo (Resize, Corner Rotate, Edge Skew, Pivot & Smart Guides)".to_string(),
-                    description: "Click any item to reveal 8 resize handles, outer-corner rotation zones (hold Shift to snap 15°), 4-edge X/Y skew bars (hold Shift to snap 5°), and a draggable pivot anchor. Drag empty stage to pan.".to_string(),
+                    title: "InteractiveCanvas, ContextualFloatingBar & 2D TransformGizmo".to_string(),
+                    description: "Click any item to reveal 8 resize handles, outer-corner rotation zones (Shift snaps 15°), 4-edge X/Y skew bars (Shift snaps 5°), a stationary pivot anchor, and an upright ContextualFloatingBar (Duplicate, Flip, Reset, Front, Lock, Delete).".to_string(),
                     code: "InteractiveCanvas {\n    stage_width: 560.0,\n    stage_height: 315.0,\n    items: items(),\n    selected_id: selected_id(),\n    backdrop: CanvasBackdrop::Checkerboard,\n    snap_to_guides: true,\n    on_select: Some(EventHandler::new(move |id| selected_id.set(id))),\n    on_change_items: Some(EventHandler::new(move |next| items.set(next))),\n}".to_string(),
                     div {
                         class: "cw-stack",
