@@ -299,6 +299,19 @@
   pointer-events: none;
 }
 
+.cw-window-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 12px;
+  min-height: 50px;
+  padding: 10px 12px 10px 16px;
+  user-select: none;
+  touch-action: none;
+  flex-shrink: 0;
+}
+
 .cw-resize-handle { position: absolute; z-index: 25; touch-action: none; user-select: none; }
 .cw-rh-n { top: -4px; left: 14px; right: 14px; height: 10px; cursor: ns-resize; }
 .cw-rh-s { bottom: -4px; left: 14px; right: 14px; height: 10px; cursor: ns-resize; }

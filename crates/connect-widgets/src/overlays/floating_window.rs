@@ -50,11 +50,12 @@ pub fn FloatingWindow(
     let oy = offset_y();
     let is_dragging = !matches!(drag(), MoveState::Idle);
 
+    let is_inline = position == FloatingPosition::Inline;
     let frame_style = match position {
-        FloatingPosition::Inline => format!(
-            "position:relative;left:{ox:.1}px;top:{oy:.1}px;width:min(420px,100%);\
-             border-radius:22px;display:flex;flex-direction:column;"
-        ),
+        FloatingPosition::Inline => {
+            "position:relative;width:min(420px,100%);border-radius:22px;display:flex;flex-direction:column;"
+                .to_string()
+        }
         FloatingPosition::Left => format!(
             "position:fixed;left:calc(28px + {ox:.1}px);bottom:calc(36px - {oy:.1}px);z-index:{z_index};\
              width:min(420px,calc(100vw - 32px));max-height:72dvh;border-radius:22px;display:flex;flex-direction:column;"
@@ -70,6 +71,7 @@ pub fn FloatingWindow(
     };
 
     let header_border = if is_collapsed { "" } else { "border-bottom:1px solid var(--cw-border);" };
+    let header_cursor = if is_inline { "cursor:default;" } else { "cursor:grab;" };
     let collapse_label = if is_collapsed { "Expand window" } else { "Collapse window" };
 
     rsx! {
@@ -113,26 +115,14 @@ pub fn FloatingWindow(
                 }
             },
             div {
-                class: "cw-row-between",
-                style: "padding:12px 18px;cursor:grab;user-select:none;touch-action:none;flex-shrink:0;{header_border}",
+                class: "cw-window-header",
+                style: "{header_border}{header_cursor}",
                 onmousedown: move |evt| {
                     if let Some(f) = &on_focus {
                         f.call(());
                     }
-                    let coords = evt.data().client_coordinates();
-                    drag.set(MoveState::Active {
-                        start_x: coords.x,
-                        start_y: coords.y,
-                        orig_x: offset_x(),
-                        orig_y: offset_y(),
-                    });
-                },
-                ontouchstart: move |evt| {
-                    if let Some(f) = &on_focus {
-                        f.call(());
-                    }
-                    if let Some(t) = evt.data().touches().first() {
-                        let coords = t.client_coordinates();
+                    if !is_inline {
+                        let coords = evt.data().client_coordinates();
                         drag.set(MoveState::Active {
                             start_x: coords.x,
                             start_y: coords.y,
@@ -141,29 +131,52 @@ pub fn FloatingWindow(
                         });
                     }
                 },
+                ontouchstart: move |evt| {
+                    if let Some(f) = &on_focus {
+                        f.call(());
+                    }
+                    if !is_inline {
+                        if let Some(t) = evt.data().touches().first() {
+                            let coords = t.client_coordinates();
+                            drag.set(MoveState::Active {
+                                start_x: coords.x,
+                                start_y: coords.y,
+                                orig_x: offset_x(),
+                                orig_y: offset_y(),
+                            });
+                        }
+                    }
+                },
                 div {
-                    class: "cw-row cw-truncate",
+                    style: "display:flex;align-items:center;gap:10px;flex:1 1 0%;min-width:0;",
                     if let Some(ic) = icon {
-                        Icon { name: ic, size: 16, class: "cw-text-accent".to_string() }
+                        span {
+                            style: "width:28px;height:28px;border-radius:9px;background:rgba(var(--cw-accent-rgb),0.15);\
+                                    border:1px solid rgba(var(--cw-accent-border-rgb),0.32);display:flex;align-items:center;justify-content:center;flex-shrink:0;",
+                            Icon { name: ic, size: 15, class: "cw-text-accent".to_string() }
+                        }
                     }
                     div {
-                        class: "cw-truncate",
+                        style: "display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 0%;",
                         h3 {
                             class: "cw-text-sm cw-text-fg cw-truncate",
-                            style: "font-weight:700;margin:0;",
+                            style: "font-weight:700;line-height:1.3;",
                             "{title}"
                         }
                         if !is_collapsed {
                             if let Some(sub) = &subtitle {
-                                p { class: "cw-text-xs cw-text-muted cw-truncate", "{sub}" }
+                                p {
+                                    class: "cw-text-xs cw-text-muted cw-truncate",
+                                    style: "line-height:1.3;",
+                                    "{sub}"
+                                }
                             }
                         }
                     }
                 }
 
                 div {
-                    class: "cw-row",
-                    style: "gap: 4px;",
+                    style: "display:flex;align-items:center;gap:4px;flex-shrink:0;",
                     onmousedown: move |evt| evt.stop_propagation(),
                     ontouchstart: move |evt| evt.stop_propagation(),
                     if collapsible {

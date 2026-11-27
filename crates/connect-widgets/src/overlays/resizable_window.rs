@@ -26,6 +26,8 @@ impl ResizeDirection {
         Self::Se,
     ];
 
+    pub const INLINE: [Self; 3] = [Self::E, Self::S, Self::Se];
+
     pub const fn handle_class(self) -> &'static str {
         match self {
             Self::N => "cw-resize-handle cw-rh-n",
@@ -249,18 +251,12 @@ pub fn ResizableWindow(
     let frame_style = if inline_mode {
         if is_min {
             format!(
-                "position:relative;left:{}px;top:{}px;width:{}px;max-width:calc(100% - 8px);\
-                 border-radius:22px;display:flex;flex-direction:column;",
-                r.x.round(),
-                r.y.round(),
+                "position:relative;width:{}px;max-width:100%;border-radius:22px;display:flex;flex-direction:column;",
                 r.width.round()
             )
         } else {
             format!(
-                "position:relative;left:{}px;top:{}px;width:{}px;height:{}px;max-width:calc(100% - 8px);\
-                 border-radius:22px;display:flex;flex-direction:column;",
-                r.x.round(),
-                r.y.round(),
+                "position:relative;width:{}px;height:{}px;max-width:100%;border-radius:22px;display:flex;flex-direction:column;",
                 r.width.round(),
                 r.height.round()
             )
@@ -290,9 +286,14 @@ pub fn ResizableWindow(
 
     let size_text = format!("{} × {}", r.width.round() as i32, r.height.round() as i32);
     let header_border = if is_min { "" } else { "border-bottom:1px solid var(--cw-border);" };
-    let header_cursor = if is_max { "cursor:default;" } else { "cursor:grab;" };
+    let header_cursor = if is_max || inline_mode { "cursor:default;" } else { "cursor:grab;" };
     let min_label = if is_min { "Expand window" } else { "Minimize window" };
     let max_label = if is_max { "Restore window" } else { "Maximize window" };
+    let resize_dirs: &[ResizeDirection] = if inline_mode {
+        &ResizeDirection::INLINE
+    } else {
+        &ResizeDirection::ALL
+    };
 
     rsx! {
         if !matches!(active_drag, DragAction::Idle) {
@@ -328,13 +329,13 @@ pub fn ResizableWindow(
                 }
             },
             div {
-                class: "cw-row-between",
-                style: "padding:12px 18px;user-select:none;touch-action:none;flex-shrink:0;{header_border}{header_cursor}",
+                class: "cw-window-header",
+                style: "{header_border}{header_cursor}",
                 onmousedown: move |evt| {
                     if let Some(f) = &on_focus {
                         f.call(());
                     }
-                    if !maximized() {
+                    if !maximized() && !inline_mode {
                         let (cx, cy) = mouse_xy(&evt);
                         let cur = rect();
                         drag.set(DragAction::Move {
@@ -349,7 +350,7 @@ pub fn ResizableWindow(
                     if let Some(f) = &on_focus {
                         f.call(());
                     }
-                    if !maximized() {
+                    if !maximized() && !inline_mode {
                         if let Some((cx, cy)) = touch_xy(&evt) {
                             let cur = rect();
                             drag.set(DragAction::Move {
@@ -374,28 +375,35 @@ pub fn ResizableWindow(
                     }
                 },
                 div {
-                    class: "cw-row cw-truncate",
+                    style: "display:flex;align-items:center;gap:10px;flex:1 1 0%;min-width:0;",
                     if let Some(ic) = icon {
-                        Icon { name: ic, size: 16, class: "cw-text-accent".to_string() }
+                        span {
+                            style: "width:28px;height:28px;border-radius:9px;background:rgba(var(--cw-accent-rgb),0.15);\
+                                    border:1px solid rgba(var(--cw-accent-border-rgb),0.32);display:flex;align-items:center;justify-content:center;flex-shrink:0;",
+                            Icon { name: ic, size: 15, class: "cw-text-accent".to_string() }
+                        }
                     }
                     div {
-                        class: "cw-truncate",
+                        style: "display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 0%;",
                         h3 {
                             class: "cw-text-sm cw-text-fg cw-truncate",
-                            style: "font-weight:700;margin:0;",
+                            style: "font-weight:700;line-height:1.3;",
                             "{title}"
                         }
                         if !is_min {
                             if let Some(sub) = &subtitle {
-                                p { class: "cw-text-xs cw-text-muted cw-truncate", "{sub}" }
+                                p {
+                                    class: "cw-text-xs cw-text-muted cw-truncate",
+                                    style: "line-height:1.3;",
+                                    "{sub}"
+                                }
                             }
                         }
                     }
                 }
 
                 div {
-                    class: "cw-row",
-                    style: "gap: 4px;",
+                    style: "display:flex;align-items:center;gap:4px;flex-shrink:0;",
                     onmousedown: move |evt| evt.stop_propagation(),
                     ontouchstart: move |evt| evt.stop_propagation(),
                     if show_size_badge && !is_min {
@@ -469,7 +477,7 @@ pub fn ResizableWindow(
                 }
 
                 if !is_max {
-                    for dir in ResizeDirection::ALL {
+                    for dir in resize_dirs.iter().copied() {
                         {
                             let d = dir;
                             rsx! {

@@ -183,7 +183,7 @@ pub fn PivotTabs(
         div {
             role: "tablist",
             class: "cw-row-wrap",
-            style: "position:relative;gap:22px;border-bottom:1px solid var(--cw-border);",
+            style: "position:relative;gap:18px;border-bottom:1px solid var(--cw-border);",
             onmounted: move |evt| bar_el.set(Some(evt.data())),
             span {
                 aria_hidden: "true",
@@ -210,7 +210,7 @@ pub fn PivotTabs(
                             role: "tab",
                             aria_selected: "{active}",
                             class: "{text_cls}",
-                            style: "position:relative;padding:8px 2px 11px;font-weight:700;cursor:pointer;gap:6px;transition:color 0.2s ease;",
+                            style: "position:relative;padding:9px 6px 11px;font-weight:700;cursor:pointer;gap:6px;transition:color 0.2s ease;",
                             onmounted: move |evt| register_tab_mount(btn_els, mount_id.clone(), evt.data()),
                             onclick: move |_| on_change.call(tab_id.clone()),
                             if let Some(ic) = tab_icon {
@@ -261,6 +261,13 @@ pub fn TabView(
     #[props(default)] on_add_tab: Option<EventHandler<MouseEvent>>,
     children: Element,
 ) -> Element {
+    let has_close = on_close_tab.is_some();
+    let item_pad = if has_close {
+        "padding:0 10px 0 14px;"
+    } else {
+        "padding:0 15px;"
+    };
+
     rsx! {
         div {
             class: "cw-card cw-w-full",
@@ -268,7 +275,7 @@ pub fn TabView(
             div {
                 role: "tablist",
                 class: "cw-no-scrollbar",
-                style: "display:flex;align-items:center;gap:4px;padding:6px 8px 0;background:var(--cw-bg-subtle);border-bottom:1px solid var(--cw-border);overflow-x:auto;",
+                style: "display:flex;align-items:flex-end;gap:6px;padding:8px 10px 0;background:var(--cw-bg-subtle);border-bottom:1px solid var(--cw-border);overflow-x:auto;",
                 for tab in tabs.iter() {
                     {
                         let active = tab.id == active_tab_id;
@@ -277,11 +284,15 @@ pub fn TabView(
                         let tab_title = tab.title.clone();
                         let tab_icon = tab.icon;
                         let tab_style = if active {
-                            "display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-top-left-radius:10px;border-top-right-radius:10px;\
-                             background:var(--cw-bg-card-hover);border:1px solid var(--cw-border);border-bottom:0;font-weight:600;cursor:pointer;"
+                            format!(
+                                "display:inline-flex;align-items:center;gap:8px;height:36px;{item_pad}border-top-left-radius:11px;border-top-right-radius:11px;\
+                                 background:var(--cw-bg-card-hover);border:1px solid var(--cw-border);border-bottom:0;font-weight:600;cursor:pointer;flex-shrink:0;"
+                            )
                         } else {
-                            "display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-top-left-radius:10px;border-top-right-radius:10px;\
-                             color:var(--cw-text-secondary);cursor:pointer;"
+                            format!(
+                                "display:inline-flex;align-items:center;gap:8px;height:36px;{item_pad}border-top-left-radius:11px;border-top-right-radius:11px;\
+                                 border:1px solid transparent;border-bottom:0;color:var(--cw-text-secondary);cursor:pointer;flex-shrink:0;"
+                            )
                         };
                         rsx! {
                             div {
@@ -299,8 +310,8 @@ pub fn TabView(
                                             button {
                                                 r#type: "button",
                                                 aria_label: "Close {tab_title}",
-                                                class: "cw-text-subtle",
-                                                style: "display:flex;padding:2px;border-radius:6px;cursor:pointer;",
+                                                class: "cw-btn-subtle cw-text-subtle",
+                                                style: "width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;",
                                                 onclick: move |evt| {
                                                     evt.stop_propagation();
                                                     close_handler.call(close_id.clone());
@@ -322,7 +333,7 @@ pub fn TabView(
                                 r#type: "button",
                                 aria_label: "Add tab",
                                 class: "cw-btn-subtle",
-                                style: "width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-bottom:3px;",
+                                style: "width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin:0 2px 3px;flex-shrink:0;",
                                 onclick: move |evt| add_handler.call(evt),
                                 Icon { name: IconName::Plus, size: 14 }
                             }

@@ -134,6 +134,38 @@ fn WindowsOverlaysProbe() -> Element {
     }
 }
 
+#[component]
+fn InlineWindowProbe() -> Element {
+    rsx! {
+        ConnectThemeProvider {
+            ResizableWindow {
+                is_open: true,
+                inline_mode: true,
+                maximizable: false,
+                on_close: move |_| {},
+                title: "Inline Surface".to_string(),
+                subtitle: Some("Resize-only flow surface".to_string()),
+                default_rect: WindowRect { x: 24.0, y: 18.0, width: 480.0, height: 260.0 },
+                div { "Inline Body" }
+            }
+        }
+    }
+}
+
+#[test]
+fn inline_resizable_window_omits_drag_offset_and_north_west_handles() {
+    let mut vdom = VirtualDom::new(InlineWindowProbe);
+    vdom.rebuild_in_place();
+    let html = dioxus_ssr::render(&vdom);
+    assert!(html.contains("cw-window-header"));
+    assert!(html.contains("cursor:default;"));
+    assert!(!html.contains("left:24px;"));
+    assert!(html.contains("Resize east"));
+    assert!(html.contains("Resize south"));
+    assert!(html.contains("Resize southeast"));
+    assert!(!html.contains("Resize northwest"));
+}
+
 #[test]
 fn renders_resizable_window_floating_window_dialogs_and_flyouts() {
     let mut vdom = VirtualDom::new(WindowsOverlaysProbe);

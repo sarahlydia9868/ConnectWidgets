@@ -315,8 +315,8 @@ button.cw-card:hover:not(:disabled)::before {
 .cw-seg-tab {
   position: relative;
   z-index: 1;
-  height: 30px;
-  padding: 0 14px;
+  height: 32px;
+  padding: 0 15px;
   border-radius: 10px;
   border: 1px solid transparent;
   font-weight: 600;
