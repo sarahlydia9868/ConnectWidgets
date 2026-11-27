@@ -4,6 +4,7 @@ pub mod charts_and_kanban_demo;
 pub mod collections_and_dialogs;
 pub mod collections_studio_demo;
 pub mod color_and_shell_demo;
+pub mod harmony_levels_demo;
 pub mod home;
 pub mod json_and_transfer_demo;
 pub mod layout_bento_demo;

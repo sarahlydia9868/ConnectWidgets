@@ -1,10 +1,11 @@
 use connect_widgets::{
-    capture_chord_from_key, compute_rotary_arc_path, normalize_range_bounds, sanitize_pin_value,
-    try_append_tag, Button, ButtonVariant, Checkbox, ColorSwatchPicker, ColorSwatchPopover,
-    ComboBox, ConnectThemeProvider, ControlSize, DropDownButton, HotkeyRecorder, IconName,
-    MenuActionItem, MorphButtonState, MorphingButton, PinInput, RadioGroup, RadioOption,
-    RangeSlider, RatingControl, RotaryKnob, SelectOption, ShortcutChord, Slider, SplitButton,
-    TagInput, ToggleButton, ToggleSwitch, XyVectorPad,
+    capture_chord_from_key, compute_harmony_swatches, compute_rotary_arc_path, map_levels_value,
+    normalize_range_bounds, sanitize_pin_value, try_append_tag, Button, ButtonVariant, Checkbox,
+    ColorHarmonyStrip, ColorSwatchPicker, ColorSwatchPopover, ComboBox, ConnectThemeProvider,
+    ControlSize, DropDownButton, HarmonyRule, HotkeyRecorder, IconName, LevelsHistogram,
+    LevelsParams, MenuActionItem, MorphButtonState, MorphingButton, PinInput, RadioGroup,
+    RadioOption, RangeSlider, RatingControl, RotaryKnob, SelectOption, ShortcutChord, Slider,
+    SplitButton, TagInput, ToggleButton, ToggleSwitch, XyVectorPad,
 };
 use dioxus::prelude::*;
 
@@ -120,6 +121,14 @@ fn InputsShowcase() -> Element {
                 value: ShortcutChord::new(true, false, true, "E"),
                 on_change: move |_| {},
             }
+            LevelsHistogram {
+                bins: vec![0.2, 0.6, 0.8, 0.4],
+                value: LevelsParams::default(),
+            }
+            ColorHarmonyStrip {
+                seed_hex: "#38bdf8".to_string(),
+                default_rule: HarmonyRule::Triadic,
+            }
         }
     }
 }
@@ -166,4 +175,9 @@ fn renders_all_basic_input_controls() {
     let chord = capture_chord_from_key(true, false, true, false, &Key::Character("k".into()))
         .expect("captured chord");
     assert_eq!(chord.to_display_string(), "Ctrl+Shift+K");
+    assert!(html.contains("Luminance Input Levels"));
+    assert!(html.contains("Color Harmony Generator"));
+    assert_eq!(compute_harmony_swatches("#38bdf8", HarmonyRule::Triadic).len(), 3);
+    assert!((map_levels_value(0.0, LevelsParams::default()) - 0.0).abs() < 1e-6);
+    assert!((map_levels_value(255.0, LevelsParams::default()) - 1.0).abs() < 1e-6);
 }

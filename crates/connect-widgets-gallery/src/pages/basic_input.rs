@@ -319,6 +319,8 @@ pub fn BasicInputPage() -> Element {
                 }
 
                 crate::pages::color_and_shell_demo::ColorStudioDemoSection {}
+
+                crate::pages::harmony_levels_demo::HarmonyAndLevelsDemoSection {}
             }
         }
     }
