@@ -151,7 +151,7 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 11] = [
     CategoryMeta {
         id: GalleryPageId::CanvasMotion,
         title: "Canvas, Motion & Inspectors",
-        subtitle: "2D interactive stage with 8-way resize, rotation & pivot gizmos, smart alignment guides, and ghost overlays.",
+        subtitle: "2D interactive stage with 8-way resize, corner rotation, edge skew, pivot gizmos, smart guides, and ghost overlays.",
         icon: IconName::Sparkles,
         controls: &[
             "InteractiveCanvas", "TransformInspector", "ScrubNumberInput",

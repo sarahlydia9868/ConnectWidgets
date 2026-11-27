@@ -161,4 +161,5 @@ fn renders_collections_and_feedback_controls() {
     assert!(html.contains("Inspector Metadata"));
     assert!(html.contains("Patch Latency"));
     assert!(html.contains("Release Tagged"));
+    assert!(html.contains("cw-toast-stack"));
 }

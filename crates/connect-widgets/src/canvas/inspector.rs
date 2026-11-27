@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use super::model::MAX_SKEW_DEG;
 use crate::icons::{Icon, IconName};
 use crate::input::{Button, ButtonVariant, ControlSize};
 
@@ -172,6 +173,8 @@ pub struct TransformValues {
     pub width: f64,
     pub height: f64,
     pub rotation_deg: f64,
+    pub skew_x_deg: f64,
+    pub skew_y_deg: f64,
     pub opacity_pct: f64,
 }
 
@@ -183,6 +186,8 @@ impl Default for TransformValues {
             width: 140.0,
             height: 120.0,
             rotation_deg: 0.0,
+            skew_x_deg: 0.0,
+            skew_y_deg: 0.0,
             opacity_pct: 100.0,
         }
     }
@@ -409,6 +414,50 @@ pub fn TransformInspector(
                         Some(EventHandler::new(move |_| {
                             if let Some(cb) = &on_keyframe_property {
                                 cb.call("rotation".to_string());
+                            }
+                        }))
+                    } else {
+                        None
+                    },
+                }
+                ScrubNumberInput {
+                    label: "Skew X".to_string(),
+                    value: cur.skew_x_deg,
+                    min: -MAX_SKEW_DEG,
+                    max: MAX_SKEW_DEG,
+                    suffix: Some("°".into()),
+                    keyframed: is_kf("skew_x"),
+                    on_change: move |nsx| {
+                        let mut next = live();
+                        next.skew_x_deg = nsx;
+                        emit_vals(live, next);
+                    },
+                    on_toggle_keyframe: if has_kf_cb {
+                        Some(EventHandler::new(move |_| {
+                            if let Some(cb) = &on_keyframe_property {
+                                cb.call("skew_x".to_string());
+                            }
+                        }))
+                    } else {
+                        None
+                    },
+                }
+                ScrubNumberInput {
+                    label: "Skew Y".to_string(),
+                    value: cur.skew_y_deg,
+                    min: -MAX_SKEW_DEG,
+                    max: MAX_SKEW_DEG,
+                    suffix: Some("°".into()),
+                    keyframed: is_kf("skew_y"),
+                    on_change: move |nsy| {
+                        let mut next = live();
+                        next.skew_y_deg = nsy;
+                        emit_vals(live, next);
+                    },
+                    on_toggle_keyframe: if has_kf_cb {
+                        Some(EventHandler::new(move |_| {
+                            if let Some(cb) = &on_keyframe_property {
+                                cb.call("skew_y".to_string());
                             }
                         }))
                     } else {

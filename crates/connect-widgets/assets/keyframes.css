@@ -53,10 +53,28 @@
   }
 }
 
+@keyframes cw-toast-slot-enter {
+  0% {
+    grid-template-rows: 0fr;
+  }
+  100% {
+    grid-template-rows: 1fr;
+  }
+}
+
+@keyframes cw-toast-slot-exit {
+  0% {
+    grid-template-rows: 1fr;
+  }
+  100% {
+    grid-template-rows: 0fr;
+  }
+}
+
 @keyframes cw-toast-enter {
   0% {
     opacity: 0;
-    transform: translate3d(28px, 10px, 0) scale(0.95);
+    transform: translate3d(24px, 8px, 0) scale(0.96);
   }
   100% {
     opacity: 1;
@@ -68,16 +86,10 @@
   0% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
-    max-height: 140px;
   }
   100% {
     opacity: 0;
-    transform: translate3d(36px, -4px, 0) scale(0.94);
-    max-height: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-    margin-top: -10px;
-    border-width: 0;
+    transform: translate3d(28px, -4px, 0) scale(0.96);
   }
 }
 
@@ -128,13 +140,22 @@
   animation: cw-slide-in-up 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.cw-toast-slot-in {
+  animation: cw-toast-slot-enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cw-toast-slot-out {
+  pointer-events: none;
+  animation: cw-toast-slot-exit 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 .cw-toast-in {
-  animation: cw-toast-enter 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cw-toast-enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .cw-toast-out {
   pointer-events: none !important;
-  animation: cw-toast-exit 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+  animation: cw-toast-exit 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 .cw-toast-timer {
@@ -190,12 +211,14 @@
   .cw-anim-slide-right,
   .cw-anim-slide-left,
   .cw-anim-slide-up,
+  .cw-toast-slot-in,
   .cw-toast-in,
   .cw-anim-fade,
   .cw-spin {
     animation: none;
   }
 
+  .cw-toast-slot-out,
   .cw-toast-out {
     animation-duration: 0.01s;
   }
@@ -213,12 +236,14 @@
 [data-cw-reduced-motion="true"] .cw-anim-slide-right,
 [data-cw-reduced-motion="true"] .cw-anim-slide-left,
 [data-cw-reduced-motion="true"] .cw-anim-slide-up,
+[data-cw-reduced-motion="true"] .cw-toast-slot-in,
 [data-cw-reduced-motion="true"] .cw-toast-in,
 [data-cw-reduced-motion="true"] .cw-anim-fade,
 [data-cw-reduced-motion="true"] .cw-spin {
   animation: none !important;
 }
 
+[data-cw-reduced-motion="true"] .cw-toast-slot-out,
 [data-cw-reduced-motion="true"] .cw-toast-out {
   animation-duration: 0.01s !important;
 }

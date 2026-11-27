@@ -1,5 +1,6 @@
 mod assets_slicer;
 mod bezier;
+mod gizmo;
 mod hierarchy_dock;
 mod inspector;
 mod model;
@@ -19,7 +20,9 @@ pub use inspector::{
     TransformInspector, TransformValues,
 };
 pub use model::{
-    apply_canvas_resize, compute_local_pivot, compute_rotation_deg, snap_canvas_item_guides,
-    AlignmentGuide, CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem, GuideAxis,
+    apply_canvas_resize, apply_canvas_skew, compute_delta_rotation_deg, compute_local_pivot,
+    compute_rotation_deg, normalize_angle_deg, project_stage_delta_to_local,
+    snap_canvas_item_guides, AlignmentGuide, CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem,
+    GuideAxis, MAX_SKEW_DEG,
 };
 pub use view::InteractiveCanvas;

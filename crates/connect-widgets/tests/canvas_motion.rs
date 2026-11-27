@@ -1,11 +1,12 @@
 use connect_widgets::{
-    apply_alignment_action, apply_canvas_resize, compute_grid_slices, compute_local_pivot,
-    compute_rotation_deg, compute_scrubbed_value, embedded_stylesheet, filter_asset_tiles,
-    flatten_visible_hierarchy, reorder_hierarchy_node, snap_canvas_item_guides, AlignAction,
+    apply_alignment_action, apply_canvas_resize, apply_canvas_skew, compute_delta_rotation_deg,
+    compute_grid_slices, compute_local_pivot, compute_rotation_deg, compute_scrubbed_value,
+    embedded_stylesheet, filter_asset_tiles, flatten_visible_hierarchy,
+    project_stage_delta_to_local, reorder_hierarchy_node, snap_canvas_item_guides, AlignAction,
     AssetTile, AssetTileGrid, CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem,
     ConnectThemeProvider, CubicBezierCurve, CubicBezierEditor, GridSlicePreview, HierarchyNode,
     HierarchyTree, IconName, InteractiveCanvas, SliceGridSpec, ToolDock, ToolDockItem,
-    TransformInspector, TransformValues, BEZIER_PRESETS,
+    TransformInspector, TransformValues, BEZIER_PRESETS, MAX_SKEW_DEG,
 };
 use dioxus::prelude::*;
 
@@ -37,9 +38,55 @@ fn computes_canvas_resize_rotation_pivot_and_smart_guides() {
     assert!((ww - 24.0).abs() < 1e-6);
     assert!((wx - 156.0).abs() < 1e-6);
 
-    // Rotation angle & 15-deg snapping
+    // Rotation angle & 15-deg snapping + relative corner rotation without jump
     let deg = compute_rotation_deg(100.0, 100.0, 200.0, 100.0, true);
     assert!((deg - 90.0).abs() < 1e-6);
+
+    let no_jump = compute_delta_rotation_deg(12.5, 100.0, 100.0, 40.0, 40.0, 40.0, 40.0, false);
+    assert!((no_jump - 12.5).abs() < 1e-6);
+    let quarter_turn = compute_delta_rotation_deg(10.0, 0.0, 0.0, 100.0, 0.0, 0.0, 100.0, false);
+    assert!((quarter_turn - 100.0).abs() < 1e-6);
+    let snapped_turn = compute_delta_rotation_deg(8.0, 0.0, 0.0, 100.0, 0.0, 0.0, 100.0, true);
+    assert!((snapped_turn - 105.0).abs() < 1e-6);
+
+    // 4-edge 2D skew X/Y and local-space delta projection
+    let (lx, ly) = project_stage_delta_to_local(0.0, 30.0, 90.0);
+    assert!((lx - 30.0).abs() < 1e-6);
+    assert!(ly.abs() < 1e-6);
+
+    let (sx_south, sy_south) = apply_canvas_skew(
+        (0.0, 0.0),
+        (120.0, 100.0),
+        (0.5, 0.5),
+        CanvasHandle::SkewSouth,
+        50.0,
+        0.0,
+        false,
+    );
+    assert!((sx_south - 45.0).abs() < 1e-6);
+    assert!(sy_south.abs() < 1e-6);
+
+    let (sx_north, _) = apply_canvas_skew(
+        (0.0, 0.0),
+        (120.0, 100.0),
+        (0.5, 0.5),
+        CanvasHandle::SkewNorth,
+        50.0,
+        0.0,
+        false,
+    );
+    assert!((sx_north + 45.0).abs() < 1e-6);
+
+    let (_, sy_east_clamped) = apply_canvas_skew(
+        (0.0, 0.0),
+        (100.0, 100.0),
+        (0.5, 0.5),
+        CanvasHandle::SkewEast,
+        0.0,
+        9999.0,
+        true,
+    );
+    assert!((sy_east_clamped - MAX_SKEW_DEG).abs() < 1e-6);
 
     // Local normalized pivot calculation
     let item = CanvasItem::new("a", "Sprite", 100.0, 100.0, 200.0, 100.0);
@@ -170,6 +217,8 @@ fn scrubs_numeric_values_and_aligns_transforms() {
             width: 100.0,
             height: 60.0,
             rotation_deg: 0.0,
+            skew_x_deg: 0.0,
+            skew_y_deg: 0.0,
             opacity_pct: 100.0,
         },
         AlignAction::CenterH,
@@ -200,8 +249,15 @@ fn renders_interactive_canvas_gizmo_handles_and_ghosts() {
     assert!(html.contains("cw-canvas-ghost"));
     assert!(html.contains("cw-gizmo-frame"));
     assert!(html.contains("Resize bottom-right"));
-    assert!(html.contains("Rotate item"));
+    assert!(html.contains("Rotate item top-left"));
+    assert!(html.contains("Rotate item bottom-right"));
+    assert!(!html.contains("cw-gizmo-rot-knob"));
+    assert!(!html.contains("cw-gizmo-rot-stem"));
+    assert!(html.contains("Skew top edge"));
+    assert!(html.contains("Skew right edge"));
     assert!(html.contains("Pivot anchor point"));
+    assert!(html.contains("Skew X"));
+    assert!(html.contains("Skew Y"));
     assert!(html.contains("cw-bezier-card"));
     assert!(html.contains("Control point P1"));
     assert!(html.contains("cw-inspector-card"));

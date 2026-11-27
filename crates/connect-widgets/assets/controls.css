@@ -294,9 +294,32 @@
   z-index: 95;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
   width: min(360px, calc(100vw - 40px));
   pointer-events: none;
+}
+.cw-toast-slot {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.cw-toast-slot-inner {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.cw-toast-pad {
+  flex-shrink: 0;
+  padding-top: 10px;
+}
+.cw-toast-item {
+  pointer-events: auto;
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 12px 12px 14px 16px;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
 }
 
 .cw-window-header {

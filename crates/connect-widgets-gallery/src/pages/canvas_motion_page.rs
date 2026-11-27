@@ -61,10 +61,24 @@ pub fn CanvasMotionPage() -> Element {
     let active_summary = selected_id()
         .and_then(|id| items.read().iter().find(|i| i.id == id).cloned())
         .map(|it| {
-            format!(
-                "{} · ({:.0}, {:.0}) · {:.0}×{:.0} · {:.1}°",
-                it.label, it.x, it.y, it.width, it.height, it.rotation_deg
-            )
+            if it.skew_x_deg.abs() > 0.05 || it.skew_y_deg.abs() > 0.05 {
+                format!(
+                    "{} · ({:.0}, {:.0}) · {:.0}×{:.0} · {:.1}° · skew ({:.1}°, {:.1}°)",
+                    it.label,
+                    it.x,
+                    it.y,
+                    it.width,
+                    it.height,
+                    it.rotation_deg,
+                    it.skew_x_deg,
+                    it.skew_y_deg
+                )
+            } else {
+                format!(
+                    "{} · ({:.0}, {:.0}) · {:.0}×{:.0} · {:.1}°",
+                    it.label, it.x, it.y, it.width, it.height, it.rotation_deg
+                )
+            }
         })
         .unwrap_or_else(|| "No selection (drag stage to pan)".to_string());
 
@@ -76,6 +90,8 @@ pub fn CanvasMotionPage() -> Element {
             width: it.width,
             height: it.height,
             rotation_deg: it.rotation_deg,
+            skew_x_deg: it.skew_x_deg,
+            skew_y_deg: it.skew_y_deg,
             opacity_pct: (it.opacity * 100.0).round(),
         })
         .unwrap_or_default();
@@ -85,15 +101,15 @@ pub fn CanvasMotionPage() -> Element {
             class: "cw-stack-lg cw-w-full cw-anim-fade",
             SectionHeader {
                 title: "Canvas, Motion & Inspectors".to_string(),
-                subtitle: Some("General-purpose 2D viewport, transform gizmos, motion curve editors, numeric scrubbers, hierarchy trees, and asset grids.".to_string()),
+                subtitle: Some("General-purpose 2D viewport, free-transform gizmos, motion curve editors, numeric scrubbers, hierarchy trees, and asset grids.".to_string()),
             }
 
             div {
                 class: "cw-demo-grid",
                 ControlSampleCard {
                     full_span: true,
-                    title: "InteractiveCanvas & TransformGizmo (8-Way Resize, Rotate, Pivot & Smart Guides)".to_string(),
-                    description: "Click any item to reveal 8 resize handles, top rotation handle (hold Shift to snap 15°), and draggable pivot crosshair. Drag empty stage to pan, or align items to trigger smart guides.".to_string(),
+                    title: "InteractiveCanvas & 2D TransformGizmo (Resize, Corner Rotate, Edge Skew, Pivot & Smart Guides)".to_string(),
+                    description: "Click any item to reveal 8 resize handles, outer-corner rotation zones (hold Shift to snap 15°), 4-edge X/Y skew bars (hold Shift to snap 5°), and a draggable pivot anchor. Drag empty stage to pan.".to_string(),
                     code: "InteractiveCanvas {\n    stage_width: 560.0,\n    stage_height: 315.0,\n    items: items(),\n    selected_id: selected_id(),\n    backdrop: CanvasBackdrop::Checkerboard,\n    snap_to_guides: true,\n    on_select: Some(EventHandler::new(move |id| selected_id.set(id))),\n    on_change_items: Some(EventHandler::new(move |next| items.set(next))),\n}".to_string(),
                     div {
                         class: "cw-stack",
@@ -165,7 +181,7 @@ pub fn CanvasMotionPage() -> Element {
                 ControlSampleCard {
                     full_span: true,
                     title: "TransformInspector & ScrubNumberInput (Live Bound to Selected Canvas Item)".to_string(),
-                    description: "Drag horizontally on any field label (X, Y, W, H, Rot, Alpha) to scrub values continuously (Shift = 5×, Alt = 0.1×), lock W/H aspect ratio, align to stage bounds, or toggle property keyframe pins.".to_string(),
+                    description: "Drag horizontally on any field label (X, Y, W, H, Rot, Skew X, Skew Y, Alpha) to scrub values continuously (Shift = 5×, Alt = 0.1×), lock W/H aspect ratio, align to stage bounds, or toggle property keyframe pins.".to_string(),
                     code: "TransformInspector {\n    value: inspector_vals,\n    lock_aspect: lock_aspect(),\n    keyframed_props: keyframed_props(),\n    on_change: Some(EventHandler::new(update_selected_item)),\n}".to_string(),
                     TransformInspector {
                         value: inspector_vals,
@@ -190,6 +206,8 @@ pub fn CanvasMotionPage() -> Element {
                                 it.width = vals.width;
                                 it.height = vals.height;
                                 it.rotation_deg = vals.rotation_deg;
+                                it.skew_x_deg = vals.skew_x_deg;
+                                it.skew_y_deg = vals.skew_y_deg;
                                 it.opacity = (vals.opacity_pct / 100.0).clamp(0.05, 1.0);
                             }
                         })),

@@ -2,12 +2,12 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
+use super::gizmo::{CanvasZoomHud, TransformGizmoOverlay};
 use super::model::{
-    apply_canvas_resize, compute_local_pivot, compute_rotation_deg, snap_canvas_item_guides,
-    AlignmentGuide, CanvasBackdrop, CanvasHandle, CanvasItem, GuideAxis,
+    apply_canvas_resize, apply_canvas_skew, compute_delta_rotation_deg, compute_local_pivot,
+    project_stage_delta_to_local, snap_canvas_item_guides, AlignmentGuide, CanvasBackdrop,
+    CanvasHandle, CanvasItem, GuideAxis,
 };
-use crate::icons::IconName;
-use crate::input::{ButtonVariant, ControlSize, IconButton};
 use crate::timeline::track_color_rgb;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -24,19 +24,11 @@ enum StageDrag {
         start_cx: f64,
         start_cy: f64,
         orig_rect: (f64, f64, f64, f64),
+        orig_rotation_deg: f64,
+        orig_skew: (f64, f64),
+        orig_pivot: (f64, f64),
     },
 }
-
-const RESIZE_HANDLES: [(CanvasHandle, &str, f64, f64); 8] = [
-    (CanvasHandle::NorthWest, "Resize top-left", 0.0, 0.0),
-    (CanvasHandle::North, "Resize top", 50.0, 0.0),
-    (CanvasHandle::NorthEast, "Resize top-right", 100.0, 0.0),
-    (CanvasHandle::East, "Resize right", 100.0, 50.0),
-    (CanvasHandle::SouthEast, "Resize bottom-right", 100.0, 100.0),
-    (CanvasHandle::South, "Resize bottom", 50.0, 100.0),
-    (CanvasHandle::SouthWest, "Resize bottom-left", 0.0, 100.0),
-    (CanvasHandle::West, "Resize left", 0.0, 50.0),
-];
 
 #[component]
 pub fn InteractiveCanvas(
@@ -51,6 +43,7 @@ pub fn InteractiveCanvas(
     #[props(default = true)] show_ghosts: bool,
     #[props(default = true)] allow_pan: bool,
     #[props(default = true)] allow_rotate: bool,
+    #[props(default = true)] allow_skew: bool,
     #[props(default = true)] allow_pivot: bool,
     #[props(default = true)] show_hud: bool,
     #[props(default)] on_select: Option<EventHandler<Option<String>>>,
@@ -135,6 +128,9 @@ pub fn InteractiveCanvas(
                             start_cx,
                             start_cy,
                             orig_rect,
+                            orig_rotation_deg,
+                            orig_skew,
+                            orig_pivot,
                         } => {
                             let dx = (coords.x - start_cx) / cur_z;
                             let dy = (coords.y - start_cy) / cur_z;
@@ -143,62 +139,85 @@ pub fn InteractiveCanvas(
                                 return;
                             };
 
-                            match handle {
-                                CanvasHandle::Move => {
-                                    let raw_x = orig_rect.0 + dx;
-                                    let raw_y = orig_rect.1 + dy;
-                                    let (nx, ny, next_guides) = if snap_to_guides {
-                                        snap_canvas_item_guides(
-                                            &cur_item.id,
-                                            raw_x,
-                                            raw_y,
-                                            cur_item.width,
-                                            cur_item.height,
-                                            &snapshot,
-                                            safe_w,
-                                            safe_h,
-                                            6.0,
-                                        )
-                                    } else {
-                                        (raw_x, raw_y, Vec::new())
-                                    };
-                                    snapshot[item_idx].x = nx;
-                                    snapshot[item_idx].y = ny;
-                                    guides.set(next_guides);
-                                }
-                                CanvasHandle::Rotate => {
-                                    if let Some((ox, oy)) = stage_origin() {
-                                        let px = (coords.x - ox) / cur_z;
-                                        let py = (coords.y - oy) / cur_z;
-                                        let (piv_x, piv_y) = cur_item.pivot_stage_coords();
-                                        snapshot[item_idx].rotation_deg =
-                                            compute_rotation_deg(piv_x, piv_y, px, py, shift);
-                                    }
-                                }
-                                CanvasHandle::Pivot => {
-                                    if let Some((ox, oy)) = stage_origin() {
-                                        let px = (coords.x - ox) / cur_z;
-                                        let py = (coords.y - oy) / cur_z;
-                                        let (npx, npy) = compute_local_pivot(&cur_item, px, py);
-                                        snapshot[item_idx].pivot_x = npx;
-                                        snapshot[item_idx].pivot_y = npy;
-                                    }
-                                }
-                                _ => {
-                                    let (nx, ny, nw, nh) = apply_canvas_resize(
-                                        orig_rect,
-                                        handle,
-                                        dx,
-                                        dy,
-                                        lock_aspect_ratio || shift,
-                                        20.0,
+                            if handle == CanvasHandle::Move {
+                                let raw_x = orig_rect.0 + dx;
+                                let raw_y = orig_rect.1 + dy;
+                                let (nx, ny, next_guides) = if snap_to_guides {
+                                    snap_canvas_item_guides(
+                                        &cur_item.id,
+                                        raw_x,
+                                        raw_y,
+                                        cur_item.width,
+                                        cur_item.height,
+                                        &snapshot,
+                                        safe_w,
+                                        safe_h,
+                                        6.0,
+                                    )
+                                } else {
+                                    (raw_x, raw_y, Vec::new())
+                                };
+                                snapshot[item_idx].x = nx;
+                                snapshot[item_idx].y = ny;
+                                guides.set(next_guides);
+                            } else if handle.is_rotate() {
+                                let piv_x = orig_rect.0 + orig_rect.2 * orig_pivot.0;
+                                let piv_y = orig_rect.1 + orig_rect.3 * orig_pivot.1;
+                                if let Some((ox, oy)) = stage_origin() {
+                                    let start_px = (start_cx - ox) / cur_z;
+                                    let start_py = (start_cy - oy) / cur_z;
+                                    let cur_px = (coords.x - ox) / cur_z;
+                                    let cur_py = (coords.y - oy) / cur_z;
+                                    snapshot[item_idx].rotation_deg = compute_delta_rotation_deg(
+                                        orig_rotation_deg,
+                                        piv_x,
+                                        piv_y,
+                                        start_px,
+                                        start_py,
+                                        cur_px,
+                                        cur_py,
+                                        shift,
                                     );
-                                    snapshot[item_idx].x = nx;
-                                    snapshot[item_idx].y = ny;
-                                    snapshot[item_idx].width = nw;
-                                    snapshot[item_idx].height = nh;
                                 }
+                            } else if handle.is_skew() {
+                                let (local_dx, local_dy) =
+                                    project_stage_delta_to_local(dx, dy, orig_rotation_deg);
+                                let (nsx, nsy) = apply_canvas_skew(
+                                    orig_skew,
+                                    (orig_rect.2, orig_rect.3),
+                                    orig_pivot,
+                                    handle,
+                                    local_dx,
+                                    local_dy,
+                                    shift,
+                                );
+                                snapshot[item_idx].skew_x_deg = nsx;
+                                snapshot[item_idx].skew_y_deg = nsy;
+                            } else if handle == CanvasHandle::Pivot {
+                                if let Some((ox, oy)) = stage_origin() {
+                                    let px = (coords.x - ox) / cur_z;
+                                    let py = (coords.y - oy) / cur_z;
+                                    let (npx, npy) = compute_local_pivot(&cur_item, px, py);
+                                    snapshot[item_idx].pivot_x = npx;
+                                    snapshot[item_idx].pivot_y = npy;
+                                }
+                            } else {
+                                let (local_dx, local_dy) =
+                                    project_stage_delta_to_local(dx, dy, orig_rotation_deg);
+                                let (nx, ny, nw, nh) = apply_canvas_resize(
+                                    orig_rect,
+                                    handle,
+                                    local_dx,
+                                    local_dy,
+                                    lock_aspect_ratio || shift,
+                                    20.0,
+                                );
+                                snapshot[item_idx].x = nx;
+                                snapshot[item_idx].y = ny;
+                                snapshot[item_idx].width = nw;
+                                snapshot[item_idx].height = nh;
                             }
+
                             live_items.set(snapshot.clone());
                             if let Some(cb) = &on_change_items {
                                 cb.call(snapshot);
@@ -280,8 +299,13 @@ pub fn InteractiveCanvas(
                             let iw = item.width;
                             let ih = item.height;
                             let rot = item.rotation_deg;
-                            let piv_x_pct = item.pivot_x * 100.0;
-                            let piv_y_pct = item.pivot_y * 100.0;
+                            let sx = item.skew_x_deg;
+                            let sy = item.skew_y_deg;
+                            let piv_x = item.pivot_x;
+                            let piv_y = item.pivot_y;
+                            let piv_x_pct = piv_x * 100.0;
+                            let piv_y_pct = piv_y * 100.0;
+                            let item_tf = item.css_transform();
                             let opac = item.opacity;
                             let lbl = item.label.clone();
                             let img_src = item.image_src.clone();
@@ -294,7 +318,7 @@ pub fn InteractiveCanvas(
                                         class: "cw-canvas-ghost",
                                         style: "left:{gh.x:.1}px;top:{gh.y:.1}px;width:{gh.width:.1}px;height:{gh.height:.1}px;\
                                                 color:{gh.tint_hex};opacity:{gh.opacity:.2};background:rgba({rgb},0.08);\
-                                                transform:rotate({gh.rotation_deg:.1}deg);",
+                                                transform:{gh.css_transform()};",
                                     }
                                 }
 
@@ -305,7 +329,7 @@ pub fn InteractiveCanvas(
                                     class: "cw-canvas-item",
                                     style: "left:{ix:.1}px;top:{iy:.1}px;width:{iw:.1}px;height:{ih:.1}px;\
                                             opacity:{opac:.2};transform-origin:{piv_x_pct:.1}% {piv_y_pct:.1}%;\
-                                            transform:rotate({rot:.1}deg);",
+                                            transform:{item_tf};",
                                     onmousedown: move |evt| {
                                         evt.stop_propagation();
                                         evt.prevent_default();
@@ -321,6 +345,9 @@ pub fn InteractiveCanvas(
                                                 start_cx: c.x,
                                                 start_cy: c.y,
                                                 orig_rect: (ix, iy, iw, ih),
+                                                orig_rotation_deg: rot,
+                                                orig_skew: (sx, sy),
+                                                orig_pivot: (piv_x, piv_y),
                                             });
                                             spawn(async move {
                                                 if let Some(el) = stage_el() {
@@ -352,84 +379,33 @@ pub fn InteractiveCanvas(
                                     }
 
                                     if is_selected && !is_locked {
-                                        div {
-                                            class: "cw-gizmo-frame",
-                                            if allow_rotate {
-                                                span { class: "cw-gizmo-rot-stem" }
-                                                span {
-                                                    aria_label: "Rotate item",
-                                                    title: "Drag to rotate (hold Shift to snap 15°)",
-                                                    class: "cw-gizmo-rot-knob",
-                                                    onmousedown: move |evt| {
-                                                        evt.stop_propagation();
-                                                        evt.prevent_default();
-                                                        let c = evt.data().client_coordinates();
-                                                        drag.set(StageDrag::Transform {
-                                                            item_idx: idx,
-                                                            handle: CanvasHandle::Rotate,
-                                                            start_cx: c.x,
-                                                            start_cy: c.y,
-                                                            orig_rect: (ix, iy, iw, ih),
-                                                        });
-                                                        spawn(async move {
-                                                            if let Some(el) = stage_el() {
-                                                                if let Ok(r) = el.get_client_rect().await {
-                                                                    stage_origin.set(Some((r.origin.x, r.origin.y)));
-                                                                }
-                                                            }
-                                                        });
-                                                    },
-                                                }
-                                            }
-
-                                            for (h_kind, h_lbl, hx, hy) in RESIZE_HANDLES {
-                                                span {
-                                                    key: "{h_lbl}",
-                                                    aria_label: "{h_lbl}",
-                                                    class: "cw-gizmo-handle",
-                                                    style: "left:{hx:.0}%;top:{hy:.0}%;cursor:{h_kind.cursor()};",
-                                                    onmousedown: move |evt| {
-                                                        evt.stop_propagation();
-                                                        evt.prevent_default();
-                                                        let c = evt.data().client_coordinates();
-                                                        drag.set(StageDrag::Transform {
-                                                            item_idx: idx,
-                                                            handle: h_kind,
-                                                            start_cx: c.x,
-                                                            start_cy: c.y,
-                                                            orig_rect: (ix, iy, iw, ih),
-                                                        });
-                                                    },
-                                                }
-                                            }
-
-                                            if allow_pivot {
-                                                span {
-                                                    aria_label: "Pivot anchor point",
-                                                    title: "Drag to relocate transform pivot",
-                                                    class: "cw-gizmo-pivot",
-                                                    style: "left:{piv_x_pct:.1}%;top:{piv_y_pct:.1}%;",
-                                                    onmousedown: move |evt| {
-                                                        evt.stop_propagation();
-                                                        evt.prevent_default();
-                                                        let c = evt.data().client_coordinates();
-                                                        drag.set(StageDrag::Transform {
-                                                            item_idx: idx,
-                                                            handle: CanvasHandle::Pivot,
-                                                            start_cx: c.x,
-                                                            start_cy: c.y,
-                                                            orig_rect: (ix, iy, iw, ih),
-                                                        });
-                                                        spawn(async move {
-                                                            if let Some(el) = stage_el() {
-                                                                if let Ok(r) = el.get_client_rect().await {
-                                                                    stage_origin.set(Some((r.origin.x, r.origin.y)));
-                                                                }
-                                                            }
-                                                        });
-                                                    },
-                                                }
-                                            }
+                                        TransformGizmoOverlay {
+                                            allow_rotate,
+                                            allow_skew,
+                                            allow_pivot,
+                                            pivot_x_pct: piv_x_pct,
+                                            pivot_y_pct: piv_y_pct,
+                                            skew_x_deg: sx,
+                                            skew_y_deg: sy,
+                                            on_begin_handle: EventHandler::new(move |(h_kind, cx, cy)| {
+                                                drag.set(StageDrag::Transform {
+                                                    item_idx: idx,
+                                                    handle: h_kind,
+                                                    start_cx: cx,
+                                                    start_cy: cy,
+                                                    orig_rect: (ix, iy, iw, ih),
+                                                    orig_rotation_deg: rot,
+                                                    orig_skew: (sx, sy),
+                                                    orig_pivot: (piv_x, piv_y),
+                                                });
+                                                spawn(async move {
+                                                    if let Some(el) = stage_el() {
+                                                        if let Ok(r) = el.get_client_rect().await {
+                                                            stage_origin.set(Some((r.origin.x, r.origin.y)));
+                                                        }
+                                                    }
+                                                });
+                                            }),
                                         }
                                     }
                                 }
@@ -440,53 +416,22 @@ pub fn InteractiveCanvas(
             }
 
             if show_hud {
-                div {
-                    class: "cw-canvas-hud",
-                    onmousedown: move |evt| evt.stop_propagation(),
-                    IconButton {
-                        size: ControlSize::Sm,
-                        variant: ButtonVariant::Subtle,
-                        label: "Zoom out".to_string(),
-                        icon: IconName::Minus,
-                        onclick: move |_| {
-                            let next = (live_zoom() - 0.15).clamp(0.4, 3.0);
-                            live_zoom.set(next);
-                            if let Some(cb) = &on_zoom_change {
-                                cb.call(next);
-                            }
-                        },
-                    }
-                    span {
-                        class: "cw-mono cw-text-xs cw-text-fg",
-                        style: "min-width:44px;text-align:center;font-weight:700;",
-                        "{(z * 100.0).round() as i32}%"
-                    }
-                    IconButton {
-                        size: ControlSize::Sm,
-                        variant: ButtonVariant::Subtle,
-                        label: "Zoom in".to_string(),
-                        icon: IconName::Plus,
-                        onclick: move |_| {
-                            let next = (live_zoom() + 0.15).clamp(0.4, 3.0);
-                            live_zoom.set(next);
-                            if let Some(cb) = &on_zoom_change {
-                                cb.call(next);
-                            }
-                        },
-                    }
-                    IconButton {
-                        size: ControlSize::Sm,
-                        variant: ButtonVariant::Subtle,
-                        label: "Reset view".to_string(),
-                        icon: IconName::RotateCcw,
-                        onclick: move |_| {
-                            pan.set((0.0, 0.0));
-                            live_zoom.set(1.0);
-                            if let Some(cb) = &on_zoom_change {
-                                cb.call(1.0);
-                            }
-                        },
-                    }
+                CanvasZoomHud {
+                    zoom: z,
+                    on_zoom_step: EventHandler::new(move |delta: f64| {
+                        let next = (live_zoom() + delta).clamp(0.4, 3.0);
+                        live_zoom.set(next);
+                        if let Some(cb) = &on_zoom_change {
+                            cb.call(next);
+                        }
+                    }),
+                    on_reset_view: EventHandler::new(move |_| {
+                        pan.set((0.0, 0.0));
+                        live_zoom.set(1.0);
+                        if let Some(cb) = &on_zoom_change {
+                            cb.call(1.0);
+                        }
+                    }),
                 }
             }
         }
