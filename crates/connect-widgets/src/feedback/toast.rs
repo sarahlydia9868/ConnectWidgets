@@ -83,7 +83,7 @@ impl ToastContext {
         }
     }
 
-    fn remove_immediately(&mut self, id: u64) {
+    pub(crate) fn remove_immediately(&mut self, id: u64) {
         self.entries.write().retain(|t| t.id != id);
     }
 }
@@ -91,6 +91,10 @@ impl ToastContext {
 pub fn use_toast() -> ToastContext {
     use_context::<ToastContext>()
 }
+
+#[cfg(test)]
+#[derive(Clone)]
+struct MountLog(std::rc::Rc<std::cell::RefCell<Vec<u64>>>);
 
 #[component]
 pub fn ToastProvider(children: Element) -> Element {
@@ -107,111 +111,254 @@ pub fn ToastProvider(children: Element) -> Element {
 
 #[component]
 fn ToastViewport() -> Element {
-    let mut ctx = use_toast();
+    let ctx = use_toast();
     let list = ctx.entries.read().clone();
 
     rsx! {
         div {
             aria_live: "polite",
             class: "cw-toast-stack",
-            for item in list.iter() {
-                {
-                    let toast_id = item.id;
-                    let title = item.title.clone();
-                    let desc = item.description.clone();
-                    let act = item.action_label.clone();
-                    let is_exiting = item.exiting;
-                    let slot_cls = if is_exiting {
-                        "cw-toast-slot cw-toast-slot-out"
-                    } else {
-                        "cw-toast-slot cw-toast-slot-in"
-                    };
-                    let anim_cls = if is_exiting {
-                        "cw-flyout cw-toast-item cw-toast-out cw-row-between"
-                    } else {
-                        "cw-flyout cw-toast-item cw-toast-in cw-row-between"
-                    };
-                    let (stripe_color, icon_name) = match item.severity {
-                        StatusSeverity::Informational => ("#38bdf8", IconName::Info),
-                        StatusSeverity::Success => ("#34d399", IconName::CheckCircle),
-                        StatusSeverity::Warning => ("#fbbf24", IconName::AlertTriangle),
-                        StatusSeverity::Error => ("#fb7185", IconName::AlertTriangle),
-                    };
-                    rsx! {
+            for item in list {
+                ToastItemSlot {
+                    key: "{item.id}",
+                    item,
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn ToastItemSlot(item: ToastMessage) -> Element {
+    let mut ctx = use_toast();
+    let mut entered = use_signal(|| false);
+
+    #[cfg(test)]
+    {
+        let mount_log = try_use_context::<MountLog>();
+        use_hook(move || {
+            if let Some(log) = mount_log {
+                log.0.borrow_mut().push(item.id);
+            }
+        });
+    }
+
+    let toast_id = item.id;
+    let title = item.title;
+    let desc = item.description;
+    let act = item.action_label;
+    let is_exiting = item.exiting;
+    let is_entered = entered();
+
+    let slot_cls = if is_exiting {
+        "cw-toast-slot cw-toast-slot-out"
+    } else if is_entered {
+        "cw-toast-slot"
+    } else {
+        "cw-toast-slot cw-toast-slot-in"
+    };
+    let anim_cls = if is_exiting {
+        "cw-flyout cw-toast-item cw-toast-out cw-row-between"
+    } else if is_entered {
+        "cw-flyout cw-toast-item cw-row-between"
+    } else {
+        "cw-flyout cw-toast-item cw-toast-in cw-row-between"
+    };
+    let (stripe_color, icon_name) = match item.severity {
+        StatusSeverity::Informational => ("#38bdf8", IconName::Info),
+        StatusSeverity::Success => ("#34d399", IconName::CheckCircle),
+        StatusSeverity::Warning => ("#fbbf24", IconName::AlertTriangle),
+        StatusSeverity::Error => ("#fb7185", IconName::AlertTriangle),
+    };
+
+    rsx! {
+        div {
+            "data-toast-id": "{toast_id}",
+            "data-exiting": "{is_exiting}",
+            class: "{slot_cls}",
+            onanimationend: move |_| {
+                if is_exiting {
+                    ctx.remove_immediately(toast_id);
+                } else if !entered() {
+                    entered.set(true);
+                }
+            },
+            div {
+                class: "cw-toast-slot-inner",
+                div {
+                    class: "cw-toast-pad",
+                    div {
+                        role: "status",
+                        class: "{anim_cls}",
+                        onanimationend: move |evt| evt.stop_propagation(),
+                        span {
+                            style: "position:absolute;left:0;top:0;bottom:0;width:4px;background:{stripe_color};",
+                        }
+                        if !is_exiting {
+                            span {
+                                aria_hidden: "true",
+                                class: "cw-toast-timer",
+                                style: "position:absolute;left:4px;right:0;bottom:0;height:2px;background:{stripe_color};opacity:0.55;",
+                                onanimationend: move |evt| {
+                                    evt.stop_propagation();
+                                    ctx.dismiss(toast_id);
+                                },
+                            }
+                        }
                         div {
-                            key: "{toast_id}",
-                            "data-exiting": "{is_exiting}",
-                            class: "{slot_cls}",
-                            onanimationend: move |_| {
-                                if is_exiting {
-                                    ctx.remove_immediately(toast_id);
-                                }
-                            },
+                            class: "cw-row cw-flex-1",
+                            style: "align-items:flex-start;",
+                            span {
+                                style: "color:{stripe_color};display:flex;margin-top:2px;flex-shrink:0;",
+                                Icon { name: icon_name, size: 16 }
+                            }
                             div {
-                                class: "cw-toast-slot-inner",
-                                div {
-                                    class: "cw-toast-pad",
+                                class: "cw-stack-xs cw-flex-1",
+                                div { class: "cw-text-sm cw-text-fg", style: "font-weight:700;", "{title}" }
+                                if let Some(d) = desc {
+                                    p { class: "cw-text-xs cw-text-muted", "{d}" }
+                                }
+                                if let Some(act_lbl) = act {
                                     div {
-                                        role: "status",
-                                        class: "{anim_cls}",
-                                        onanimationend: move |evt| evt.stop_propagation(),
-                                        span {
-                                            style: "position:absolute;left:0;top:0;bottom:0;width:4px;background:{stripe_color};",
-                                        }
-                                        if !is_exiting {
-                                            span {
-                                                aria_hidden: "true",
-                                                class: "cw-toast-timer",
-                                                style: "position:absolute;left:4px;right:0;bottom:0;height:2px;background:{stripe_color};opacity:0.55;",
-                                                onanimationend: move |evt| {
-                                                    evt.stop_propagation();
-                                                    ctx.dismiss(toast_id);
-                                                },
-                                            }
-                                        }
-                                        div {
-                                            class: "cw-row cw-flex-1",
-                                            style: "align-items:flex-start;",
-                                            span {
-                                                style: "color:{stripe_color};display:flex;margin-top:2px;flex-shrink:0;",
-                                                Icon { name: icon_name, size: 16 }
-                                            }
-                                            div {
-                                                class: "cw-stack-xs cw-flex-1",
-                                                div { class: "cw-text-sm cw-text-fg", style: "font-weight:700;", "{title}" }
-                                                if let Some(d) = desc {
-                                                    p { class: "cw-text-xs cw-text-muted", "{d}" }
-                                                }
-                                                if let Some(act_lbl) = act {
-                                                    div {
-                                                        style: "padding-top:2px;",
-                                                        button {
-                                                            r#type: "button",
-                                                            class: "cw-btn-subtle cw-text-xs cw-text-accent",
-                                                            style: "padding:3px 9px;border-radius:8px;font-weight:700;cursor:pointer;\
-                                                                    border:1px solid rgba(var(--cw-accent-border-rgb),0.4);",
-                                                            onclick: move |_| ctx.dismiss(toast_id),
-                                                            "{act_lbl}"
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
+                                        style: "padding-top:2px;",
                                         button {
                                             r#type: "button",
-                                            aria_label: "Dismiss notification",
-                                            class: "cw-text-subtle",
-                                            style: "cursor:pointer;display:flex;padding:4px;",
+                                            class: "cw-btn-subtle cw-text-xs cw-text-accent",
+                                            style: "padding:3px 9px;border-radius:8px;font-weight:700;cursor:pointer;\
+                                                    border:1px solid rgba(var(--cw-accent-border-rgb),0.4);",
                                             onclick: move |_| ctx.dismiss(toast_id),
-                                            Icon { name: IconName::X, size: 14 }
+                                            "{act_lbl}"
                                         }
                                     }
                                 }
                             }
                         }
+                        button {
+                            r#type: "button",
+                            aria_label: "Dismiss notification",
+                            class: "cw-text-subtle",
+                            style: "cursor:pointer;display:flex;padding:4px;",
+                            onclick: move |_| ctx.dismiss(toast_id),
+                            Icon { name: IconName::X, size: 14 }
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use dioxus::dioxus_core::{ElementId, Template, WriteMutations};
+
+    use super::*;
+
+    #[derive(Default)]
+    struct DomMutationSpy {
+        removed: usize,
+        inserted_or_moved: usize,
+        replaced: usize,
+        templates_loaded: usize,
+    }
+
+    impl WriteMutations for DomMutationSpy {
+        fn append_children(&mut self, _id: ElementId, _m: usize) {
+            self.inserted_or_moved += 1;
+        }
+        fn assign_node_id(&mut self, _path: &'static [u8], _id: ElementId) {}
+        fn create_placeholder(&mut self, _id: ElementId) {}
+        fn create_text_node(&mut self, _value: &str, _id: ElementId) {}
+        fn load_template(&mut self, _template: Template, _index: usize, _id: ElementId) {
+            self.templates_loaded += 1;
+        }
+        fn replace_node_with(&mut self, _id: ElementId, _m: usize) {
+            self.replaced += 1;
+        }
+        fn replace_placeholder_with_nodes(&mut self, _path: &'static [u8], _m: usize) {
+            self.replaced += 1;
+        }
+        fn insert_nodes_after(&mut self, _id: ElementId, _m: usize) {
+            self.inserted_or_moved += 1;
+        }
+        fn insert_nodes_before(&mut self, _id: ElementId, _m: usize) {
+            self.inserted_or_moved += 1;
+        }
+        fn set_attribute(
+            &mut self,
+            _name: &'static str,
+            _ns: Option<&'static str>,
+            _value: &dioxus::dioxus_core::AttributeValue,
+            _id: ElementId,
+        ) {
+        }
+        fn set_node_text(&mut self, _value: &str, _id: ElementId) {}
+        fn create_event_listener(&mut self, _name: &'static str, _id: ElementId) {}
+        fn remove_event_listener(&mut self, _name: &'static str, _id: ElementId) {}
+        fn remove_node(&mut self, _id: ElementId) {
+            self.removed += 1;
+        }
+        fn push_root(&mut self, _id: ElementId) {}
+    }
+
+    #[component]
+    fn ToastKeyedHarness(
+        mounts: Rc<RefCell<Vec<u64>>>,
+        handle_out: Rc<RefCell<Option<ToastContext>>>,
+    ) -> Element {
+        use_context_provider(|| MountLog(mounts));
+        rsx! {
+            ToastProvider {
+                ToastContextCapture { handle_out }
+            }
+        }
+    }
+
+    #[component]
+    fn ToastContextCapture(handle_out: Rc<RefCell<Option<ToastContext>>>) -> Element {
+        let ctx = use_toast();
+        *handle_out.borrow_mut() = Some(ctx);
+        rsx! { span {} }
+    }
+
+    #[test]
+    fn pushing_fourth_toast_and_removing_oldest_never_remounts_surviving_toasts() {
+        let mounts = Rc::new(RefCell::new(Vec::new()));
+        let ctx_slot: Rc<RefCell<Option<ToastContext>>> = Rc::new(RefCell::new(None));
+
+        let mut vdom = VirtualDom::new_with_props(
+            ToastKeyedHarness,
+            ToastKeyedHarnessProps {
+                mounts: mounts.clone(),
+                handle_out: ctx_slot.clone(),
+            },
+        );
+        vdom.rebuild_in_place();
+
+        let mut ctx = ctx_slot.borrow().expect("toast context mounted");
+        let id1 = ctx.push("First", None, StatusSeverity::Success);
+        let id2 = ctx.push("Second", None, StatusSeverity::Success);
+        let id3 = ctx.push("Third", None, StatusSeverity::Success);
+        vdom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+        assert_eq!(*mounts.borrow(), vec![id1, id2, id3]);
+
+        // Pushing 4th toast marks 1st exiting; surviving toasts 2 & 3 must NOT remount
+        let id4 = ctx.push("Fourth", None, StatusSeverity::Success);
+        vdom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+        assert_eq!(*mounts.borrow(), vec![id1, id2, id3, id4]);
+
+        // Removing exited 1st toast from front of Vec must ONLY remove node #1,
+        // without moving, replacing, or remounting surviving toasts 2, 3, or 4 in the DOM
+        ctx.remove_immediately(id1);
+        let mut spy = DomMutationSpy::default();
+        vdom.render_immediate(&mut spy);
+        assert_eq!(*mounts.borrow(), vec![id1, id2, id3, id4]);
+        assert_eq!(spy.removed, 1);
+        assert_eq!(spy.inserted_or_moved, 0);
+        assert_eq!(spy.replaced, 0);
+        assert_eq!(spy.templates_loaded, 0);
     }
 }
