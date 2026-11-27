@@ -3,6 +3,7 @@ mod bezier;
 mod context_bar;
 mod gizmo;
 mod hierarchy_dock;
+mod ik_chain;
 mod inspector;
 mod layer_stack;
 mod minimap;
@@ -26,6 +27,7 @@ pub use hierarchy_dock::{
     flatten_visible_hierarchy, reorder_hierarchy_node, DockOrientation, HierarchyNode,
     HierarchyTree, ToolDock, ToolDockItem,
 };
+pub use ik_chain::{solve_two_bone_ik, IkChainPreview, IkSolution};
 pub use inspector::{
     apply_alignment_action, compute_scrubbed_value, AlignAction, ScrubNumberInput,
     TransformInspector, TransformValues,

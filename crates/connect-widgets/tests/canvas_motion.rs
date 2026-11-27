@@ -5,12 +5,12 @@ use connect_widgets::{
     compute_scrubbed_value, embedded_stylesheet, filter_asset_tiles, flatten_visible_hierarchy,
     flood_fill_tile_grid, local_point_to_stage, paint_tile_cell, project_stage_delta_to_local,
     relocate_canvas_pivot, reorder_hierarchy_node, set_canvas_pivot_stationary,
-    snap_canvas_item_guides, AlignAction, AssetTile, AssetTileGrid, BlendMode, CanvasBackdrop,
-    CanvasGhost, CanvasHandle, CanvasItem, CanvasQuickAction, ConnectThemeProvider,
+    snap_canvas_item_guides, solve_two_bone_ik, AlignAction, AssetTile, AssetTileGrid, BlendMode,
+    CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem, CanvasQuickAction, ConnectThemeProvider,
     CubicBezierCurve, CubicBezierEditor, GridSlicePreview, HierarchyNode, HierarchyTree, IconName,
-    InteractiveCanvas, LayerStackEntry, LayerStackPanel, NineSliceEditor, NineSliceInsets,
-    SliceGridSpec, TileGridEditor, TileGridModel, ToolDock, ToolDockItem, TransformInspector,
-    TransformValues, BEZIER_PRESETS, MAX_SKEW_DEG,
+    IkChainPreview, InteractiveCanvas, LayerStackEntry, LayerStackPanel, NineSliceEditor,
+    NineSliceInsets, SliceGridSpec, TileGridEditor, TileGridModel, ToolDock, ToolDockItem,
+    TransformInspector, TransformValues, BEZIER_PRESETS, MAX_SKEW_DEG,
 };
 use dioxus::prelude::*;
 
@@ -248,6 +248,7 @@ fn CanvasProbe() -> Element {
             NineSliceEditor {
                 value: NineSliceInsets::default(),
             }
+            IkChainPreview {}
         }
     }
 }
@@ -393,6 +394,17 @@ fn renders_interactive_canvas_gizmo_handles_and_ghosts() {
         bottom_pct: 20.0,
     });
     assert!(ns.left_pct + ns.right_pct <= 92.1);
+    assert!(html.contains("2D Two-Bone IK Limb Solver"));
+
+    let ik = solve_two_bone_ik((0.0, 0.0), (120.0, 60.0), 90.0, 80.0, false);
+    assert!(ik.reachable);
+    let d1 = (ik.joint.0 - ik.root.0).hypot(ik.joint.1 - ik.root.1);
+    let d2 = (ik.effector.0 - ik.joint.0).hypot(ik.effector.1 - ik.joint.1);
+    assert!((d1 - 90.0).abs() < 1e-6);
+    assert!((d2 - 80.0).abs() < 1e-6);
+    let stretched = solve_two_bone_ik((0.0, 0.0), (500.0, 0.0), 90.0, 80.0, false);
+    assert!(!stretched.reachable);
+    assert!((stretched.effector.0 - 170.0).abs() < 1e-3);
 
     let mut action_items = vec![
         CanvasItem::new("a", "Base", 10.0, 20.0, 80.0, 60.0).with_rotation(15.0),

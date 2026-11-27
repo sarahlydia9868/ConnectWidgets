@@ -6,6 +6,7 @@ pub mod collections_studio_demo;
 pub mod color_and_shell_demo;
 pub mod harmony_levels_demo;
 pub mod home;
+pub mod ik_rig_demo;
 pub mod json_and_transfer_demo;
 pub mod layout_bento_demo;
 pub mod media_transport_demo;
