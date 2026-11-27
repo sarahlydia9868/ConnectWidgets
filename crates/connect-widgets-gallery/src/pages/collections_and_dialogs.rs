@@ -165,6 +165,8 @@ pub fn CollectionsPage() -> Element {
                     }
                 }
 
+                crate::pages::collections_studio_demo::CollectionsStudioDemoSection {}
+
                 crate::pages::charts_and_kanban_demo::KanbanAndVirtualLogDemoSection {}
             }
         }

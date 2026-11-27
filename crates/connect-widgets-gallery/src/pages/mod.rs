@@ -2,6 +2,7 @@ pub mod basic_input;
 pub mod canvas_motion_page;
 pub mod charts_and_kanban_demo;
 pub mod collections_and_dialogs;
+pub mod collections_studio_demo;
 pub mod color_and_shell_demo;
 pub mod home;
 pub mod nav_and_layout;

@@ -1,11 +1,12 @@
 use connect_widgets::{
-    build_sparkline_paths, cap_active_toasts, compute_gauge_arc_path, Avatar, AvatarGroup,
-    BadgeSeverity, BeforeAfterSlider, ColumnAlign, ConnectThemeProvider, DataTable, EmptyState,
-    FileDropzone, GaugeMeter, IconName, InfoBadge, InfoBar, ListItem, ListView,
-    NotificationCenterPopover, PresenceStatus, ProgressBar, ProgressRing, PropertyEntry,
-    PropertyList, Skeleton, Sparkline, StatCard, StatusSeverity, TableCell, TableColumn, TableRow,
-    TagChip, Timeline, TimelineItem, ToastMessage, ToastProvider, TreeNode, TreeView,
-    TrendDirection, MAX_VISIBLE_TOASTS,
+    build_sparkline_paths, cap_active_toasts, compute_gauge_arc_path, matches_filter_criteria,
+    Avatar, AvatarGroup, BadgeSeverity, BeforeAfterSlider, ColumnAlign, ConnectThemeProvider,
+    DataTable, EmptyState, FileDropzone, FilterCriterion, FilterFieldDef, FilterOperator,
+    FilterPillBar, GaugeMeter, IconName, InfoBadge, InfoBar, ListItem, ListView, MasterDetailView,
+    MasterItem, NotificationCenterPopover, PresenceStatus, ProgressBar, ProgressRing,
+    PropertyEntry, PropertyList, Skeleton, Sparkline, StatCard, StatusSeverity, TableCell,
+    TableColumn, TableRow, TagChip, Timeline, TimelineItem, ToastMessage, ToastProvider, TreeNode,
+    TreeView, TrendDirection, MAX_VISIBLE_TOASTS,
 };
 use dioxus::prelude::*;
 
@@ -110,6 +111,23 @@ fn CollectionsFeedbackProbe() -> Element {
                     value: 82.5,
                     unit: "%".to_string(),
                 }
+                FilterPillBar {
+                    fields: vec![FilterFieldDef::new("status", "Status")],
+                    criteria: vec![FilterCriterion::new(
+                        "c1",
+                        "status",
+                        "Status",
+                        FilterOperator::Equals,
+                        "Active",
+                    )],
+                    on_change: move |_| {},
+                }
+                MasterDetailView {
+                    items: vec![MasterItem::new("m-1", "WinRT Accent Watcher")],
+                    selected_id: Some("m-1".to_string()),
+                    on_select: move |_| {},
+                    div { "Detail Inspector Content" }
+                }
             }
         }
     }
@@ -181,4 +199,16 @@ fn renders_collections_and_feedback_controls() {
     assert!(html.contains("VRAM Pool"));
     assert!(html.contains("82.5%"));
     assert!(compute_gauge_arc_path(0.5, 80.0, 74.0, 60.0).starts_with("M "));
+    assert!(html.contains("Structured query filters"));
+    assert!(html.contains("Detail Inspector Content"));
+
+    let crits = vec![FilterCriterion::new(
+        "c1",
+        "plat",
+        "Platform",
+        FilterOperator::StartsWith,
+        "Win",
+    )];
+    assert!(matches_filter_criteria(&crits, |_| "Windows".to_string()));
+    assert!(!matches_filter_criteria(&crits, |_| "Android".to_string()));
 }
