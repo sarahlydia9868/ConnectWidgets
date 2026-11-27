@@ -7,8 +7,10 @@ mod inspector;
 mod layer_stack;
 mod minimap;
 mod model;
+mod nine_slice;
 mod node_graph;
 mod rulers_marquee;
+mod tile_painter;
 mod transform_math;
 mod view;
 
@@ -34,11 +36,15 @@ pub use model::{
     apply_canvas_resize, snap_canvas_item_guides, AlignmentGuide, CanvasBackdrop, CanvasGhost,
     CanvasHandle, CanvasItem, GuideAxis, MAX_SKEW_DEG,
 };
+pub use nine_slice::{clamp_nine_slice_insets, NineSliceEditor, NineSliceInsets};
 pub use node_graph::{build_node_wire_path, GraphEdge, GraphNode, GraphPort, NodeGraphEditor};
 pub use rulers_marquee::{
     build_motion_path_svg, compute_ruler_ticks, items_intersecting_marquee, normalize_marquee_rect,
     CanvasRuler, CustomCanvasGuide, MarqueeBox, MotionPathOverlay, MotionPathPoint, OnionSkinRange,
     OnionSkinRangeBar,
+};
+pub use tile_painter::{
+    flood_fill_tile_grid, paint_tile_cell, PaintTool, TileGridEditor, TileGridModel,
 };
 pub use transform_math::{
     apply_canvas_resize_2d, apply_canvas_skew, compute_delta_rotation_deg, compute_local_pivot,

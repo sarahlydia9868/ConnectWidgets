@@ -298,6 +298,8 @@ pub fn CanvasMotionPage() -> Element {
 
                 crate::pages::node_studio_demo::NodeStudioDemoSection {}
 
+                crate::pages::pixel_and_nineslice_demo::PixelAndNineSliceDemoSection {}
+
                 StudioPanelsDemoSection {}
             }
         }

@@ -324,3 +324,89 @@
   border: 1px solid var(--cw-border-strong);
   font-size: 12px;
 }
+
+/* TileGridEditor & NineSliceEditor */
+.cw-tile-editor,
+.cw-nineslice-card {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--cw-bg-subtle);
+  border: 1px solid var(--cw-border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cw-tile-board {
+  width: min(360px, 100%);
+  aspect-ratio: 12 / 10;
+  margin: 0 auto;
+  display: grid;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid var(--cw-border-strong);
+  background-color: var(--cw-bg-app);
+  background-image:
+    linear-gradient(45deg, rgba(128, 128, 128, 0.12) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(128, 128, 128, 0.12) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(128, 128, 128, 0.12) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(128, 128, 128, 0.12) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  user-select: none;
+  cursor: crosshair;
+}
+
+.cw-tile-cell {
+  border: 0.5px solid rgba(128, 128, 128, 0.14);
+}
+
+.cw-tile-cell:hover {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.65);
+}
+
+.cw-nineslice-stage {
+  position: relative;
+  width: 100%;
+  height: 170px;
+  border-radius: 14px;
+  background: var(--cw-bg-app);
+  border: 1px solid var(--cw-border-strong);
+  overflow: hidden;
+  user-select: none;
+}
+
+.cw-nineslice-sprite {
+  position: absolute;
+  inset: 14px;
+  border-radius: 18px;
+  border: 2px solid rgba(var(--cw-accent-rgb), 0.72);
+  background: radial-gradient(circle at 50% 30%, rgba(var(--cw-accent-rgb), 0.28), rgba(var(--cw-accent-rgb), 0.08));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.cw-ns-line-v {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  margin-left: -4px;
+  border-left: 1.5px dashed #22d3ee;
+  cursor: ew-resize;
+  z-index: 5;
+}
+
+.cw-ns-line-h {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 8px;
+  margin-top: -4px;
+  border-top: 1.5px dashed #22d3ee;
+  cursor: ns-resize;
+  z-index: 5;
+}

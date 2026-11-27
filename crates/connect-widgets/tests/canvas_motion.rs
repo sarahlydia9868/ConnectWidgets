@@ -1,14 +1,16 @@
 use connect_widgets::{
     apply_alignment_action, apply_canvas_quick_action, apply_canvas_resize, apply_canvas_resize_2d,
-    apply_canvas_skew, compute_context_bar_anchor, compute_delta_rotation_deg, compute_grid_slices,
-    compute_local_pivot, compute_rotation_deg, compute_scrubbed_value, embedded_stylesheet,
-    filter_asset_tiles, flatten_visible_hierarchy, local_point_to_stage,
-    project_stage_delta_to_local, relocate_canvas_pivot, reorder_hierarchy_node,
-    set_canvas_pivot_stationary, snap_canvas_item_guides, AlignAction, AssetTile, AssetTileGrid,
-    BlendMode, CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem, CanvasQuickAction,
-    ConnectThemeProvider, CubicBezierCurve, CubicBezierEditor, GridSlicePreview, HierarchyNode,
-    HierarchyTree, IconName, InteractiveCanvas, LayerStackEntry, LayerStackPanel, SliceGridSpec,
-    ToolDock, ToolDockItem, TransformInspector, TransformValues, BEZIER_PRESETS, MAX_SKEW_DEG,
+    apply_canvas_skew, clamp_nine_slice_insets, compute_context_bar_anchor,
+    compute_delta_rotation_deg, compute_grid_slices, compute_local_pivot, compute_rotation_deg,
+    compute_scrubbed_value, embedded_stylesheet, filter_asset_tiles, flatten_visible_hierarchy,
+    flood_fill_tile_grid, local_point_to_stage, paint_tile_cell, project_stage_delta_to_local,
+    relocate_canvas_pivot, reorder_hierarchy_node, set_canvas_pivot_stationary,
+    snap_canvas_item_guides, AlignAction, AssetTile, AssetTileGrid, BlendMode, CanvasBackdrop,
+    CanvasGhost, CanvasHandle, CanvasItem, CanvasQuickAction, ConnectThemeProvider,
+    CubicBezierCurve, CubicBezierEditor, GridSlicePreview, HierarchyNode, HierarchyTree, IconName,
+    InteractiveCanvas, LayerStackEntry, LayerStackPanel, NineSliceEditor, NineSliceInsets,
+    SliceGridSpec, TileGridEditor, TileGridModel, ToolDock, ToolDockItem, TransformInspector,
+    TransformValues, BEZIER_PRESETS, MAX_SKEW_DEG,
 };
 use dioxus::prelude::*;
 
@@ -240,6 +242,12 @@ fn CanvasProbe() -> Element {
                         .with_opacity(80.0),
                 ],
             }
+            TileGridEditor {
+                model: TileGridModel::new(6, 6),
+            }
+            NineSliceEditor {
+                value: NineSliceInsets::default(),
+            }
         }
     }
 }
@@ -369,6 +377,22 @@ fn renders_interactive_canvas_gizmo_handles_and_ghosts() {
     assert!(html.contains("Rim Glow"));
     assert!(html.contains("Screen · 80%"));
     assert_eq!(BlendMode::ColorDodge.css_mix_blend_mode(), "color-dodge");
+    assert!(html.contains("Pixel tilemap canvas"));
+    assert!(html.contains("9-slice border guide viewport"));
+
+    let mut tg = TileGridModel::new(4, 4);
+    paint_tile_cell(&mut tg, 0, 1, Some("#38bdf8"), true, false);
+    assert_eq!(tg.get(3, 1), Some("#38bdf8"));
+    flood_fill_tile_grid(&mut tg, 1, 1, Some("#10b981"));
+    assert_eq!(tg.get(2, 2), Some("#10b981"));
+    assert_eq!(tg.get(0, 1), Some("#38bdf8"));
+    let ns = clamp_nine_slice_insets(NineSliceInsets {
+        left_pct: 60.0,
+        right_pct: 60.0,
+        top_pct: 2.0,
+        bottom_pct: 20.0,
+    });
+    assert!(ns.left_pct + ns.right_pct <= 92.1);
 
     let mut action_items = vec![
         CanvasItem::new("a", "Base", 10.0, 20.0, 80.0, 60.0).with_rotation(15.0),
