@@ -1,6 +1,6 @@
 use connect_widgets::{
-    compute_split_ratio, wrap_carousel_index, Accordion, AccordionItem, BentoGrid, BentoTile,
-    BreadcrumbBar, BreadcrumbEntry, Carousel, CarouselSlide, CommandAction, CommandBar,
+    compute_split_ratio, wrap_carousel_index, Accordion, AccordionItem, AnnouncementBar,
+    BentoGrid, BentoTile, BreadcrumbBar, BreadcrumbEntry, Carousel, CarouselSlide, CommandAction, CommandBar,
     ConnectThemeProvider, Divider, Expander, GlassCard, GlassPanel, IconName, NavGroup, NavItem,
     NavigationView, Pagination, PivotTabs, ResizableSplitPane, SectionHeader, SegmentedControl,
     SplitDirection, SplitView, StepItem, Stepper, TabOption, TabView, TabViewItem,
@@ -93,6 +93,10 @@ fn NavLayoutProbe() -> Element {
                         div { "Bento Body" }
                     }
                 }
+                AnnouncementBar {
+                    badge: Some("NEW".to_string()),
+                    message: "Studio Ribbon Active".to_string(),
+                }
             }
         }
     }
@@ -121,6 +125,7 @@ fn renders_navigation_and_layout_components() {
     assert!(html.contains("Draggable Left"));
     assert!(html.contains("Slide Alpha"));
     assert!(html.contains("Bento Metric"));
+    assert!(html.contains("Studio Ribbon Active"));
     assert_eq!(wrap_carousel_index(0, -1, 3), 2);
     assert_eq!(wrap_carousel_index(2, 1, 3), 0);
 }

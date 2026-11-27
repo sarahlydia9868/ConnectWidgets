@@ -3,6 +3,7 @@ pub mod command_palette;
 pub mod dialogs_drawer;
 pub mod floating_window;
 pub mod flyouts;
+pub mod pip_player;
 pub mod radial_menu;
 pub mod resizable_window;
 pub mod shortcut_sheet;
@@ -17,6 +18,7 @@ pub use command_palette::{
 pub use dialogs_drawer::{ContentDialog, DrawerShell, DrawerTab, ModalDialog};
 pub use floating_window::{FloatingPosition, FloatingWindow};
 pub use flyouts::{FlyoutMenuItem, MenuFlyout, Popover, TeachingTip, Tooltip};
+pub use pip_player::{nearest_pip_corner, PipCorner, PipMiniPlayer};
 pub use radial_menu::{
     compute_pie_label_pos, compute_pie_wedge_path, hit_test_pie_sector, PieSliceItem,
     RadialPieMenu, RadialPieMenuArea,

@@ -1,12 +1,12 @@
 use connect_widgets::{
     clamp_context_menu_coords, compute_pie_wedge_path, compute_resized_rect, compute_snapped_rect,
     detect_window_snap_zone, filter_palette_items, filter_shortcut_groups, hit_test_pie_sector,
-    Button, CommandPalette, CommandPaletteItem, ConnectThemeProvider, ContentDialog,
-    ContextMenuArea, DrawerShell, DrawerTab, FloatingPosition, FloatingWindow, FlyoutMenuItem,
-    IconName, MenuFlyout, MinimizedWindowShelf, PieSliceItem, Popover, RadialPieMenu,
-    ResizableWindow, ResizeDirection, ShelfWindowItem, ShortcutBinding, ShortcutGroup,
-    ShortcutSheetModal, TeachingTip, Tooltip, TourSpotlightCard, TourStep, WindowRect,
-    WindowSnapZone,
+    nearest_pip_corner, Button, CommandPalette, CommandPaletteItem, ConnectThemeProvider,
+    ContentDialog, ContextMenuArea, DrawerShell, DrawerTab, FloatingPosition, FloatingWindow,
+    FlyoutMenuItem, IconName, MenuFlyout, MinimizedWindowShelf, PieSliceItem, PipCorner,
+    PipMiniPlayer, Popover, RadialPieMenu, ResizableWindow, ResizeDirection, ShelfWindowItem,
+    ShortcutBinding, ShortcutGroup, ShortcutSheetModal, TeachingTip, Tooltip, TourSpotlightCard,
+    TourStep, WindowRect, WindowSnapZone,
 };
 use dioxus::prelude::*;
 
@@ -237,6 +237,12 @@ fn ShelfDockProbe() -> Element {
             TourSpotlightCard {
                 steps: vec![TourStep::new("t1", "Welcome Tour", "Translucent studio guide")],
             }
+            PipMiniPlayer {
+                is_open: true,
+                title: "PiP Monitor".to_string(),
+                on_close: move |_| {},
+                div { "PiP Body" }
+            }
         }
     }
 }
@@ -261,6 +267,9 @@ fn renders_minimized_window_shelf_pills() {
     assert!(html.contains("Keyboard Shortcuts"));
     assert!(html.contains("Snap Rotation 15°"));
     assert!(html.contains("Welcome Tour"));
+    assert!(html.contains("PiP Monitor"));
+    assert_eq!(nearest_pip_corner(100.0, 80.0, 1280.0, 800.0), PipCorner::TopLeft);
+    assert_eq!(nearest_pip_corner(1100.0, 720.0, 1280.0, 800.0), PipCorner::BottomRight);
 
     let groups = vec![
         ShortcutGroup::new("Shell", vec![ShortcutBinding::new(vec!["Ctrl", "K"], "Command Palette")]),

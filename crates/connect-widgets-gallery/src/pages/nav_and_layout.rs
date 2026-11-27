@@ -1,8 +1,9 @@
 use connect_widgets::{
-    Accordion, AccordionItem, BreadcrumbBar, BreadcrumbEntry, Button, ButtonVariant,
-    CommandAction, CommandBar, ControlSize, Divider, Expander, GlassCard, GlassPanel, IconName,
-    Pagination, PivotTabs, ResizableSplitPane, SectionHeader, SegmentedControl, SplitDirection,
-    SplitView, StepItem, Stepper, TabOption, TabView, TabViewItem, ToggleSwitch,
+    Accordion, AccordionItem, AnnouncementBar, BreadcrumbBar, BreadcrumbEntry, Button,
+    ButtonVariant, CommandAction, CommandBar, ControlSize, Divider, Expander, GlassCard,
+    GlassPanel, IconName, Pagination, PivotTabs, ResizableSplitPane, SectionHeader,
+    SegmentedControl, SplitDirection, SplitView, StepItem, Stepper, TabOption, TabView,
+    TabViewItem, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -24,6 +25,7 @@ pub fn NavigationPage() -> Element {
     let mut page = use_signal(|| 3_u32);
     let mut step_idx = use_signal(|| 1_usize);
     let mut step_vertical = use_signal(|| false);
+    let mut announce_open = use_signal(|| true);
     let mut last_cmd = use_signal(|| "Idle".to_string());
 
     let current_buf = tabs
@@ -39,6 +41,15 @@ pub fn NavigationPage() -> Element {
             SectionHeader {
                 title: "Navigation".to_string(),
                 subtitle: Some("Segmented controls, underline pivots, closable tab strips, breadcrumbs, command bars, and pagination.".to_string()),
+            }
+
+            AnnouncementBar {
+                is_open: announce_open(),
+                badge: Some("NEW".to_string()),
+                message: "Liquid Glass Navigation supports desktop menu bars, announcement ribbons, and keyboard command bars.".to_string(),
+                action_label: Some("Inspect".to_string()),
+                on_action: Some(EventHandler::new(move |_| last_cmd.set("Announcement CTA".to_string()))),
+                on_dismiss: Some(EventHandler::new(move |_| announce_open.set(false))),
             }
 
             SampleGrid {

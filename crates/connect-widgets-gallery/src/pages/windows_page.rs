@@ -1,8 +1,8 @@
 use connect_widgets::{
     BadgeSeverity, Button, ButtonVariant, Checkbox, ComboBox, DrawerShell, DrawerTab,
-    FloatingPosition, FloatingWindow, IconName, InfoBadge, MinimizedWindowShelf, PivotTabs,
-    ResizableWindow, SectionHeader, SelectOption, ShelfWindowItem, Slider, TabOption, TextArea,
-    TextBox, WindowRect,
+    FloatingPosition, FloatingWindow, IconName, InfoBadge, MinimizedWindowShelf, PipCorner,
+    PipMiniPlayer, PivotTabs, ResizableWindow, SectionHeader, SelectOption, ShelfWindowItem,
+    Slider, Sparkline, TabOption, TextArea, TextBox, WindowRect,
 };
 use dioxus::prelude::*;
 
@@ -21,6 +21,7 @@ pub fn WindowsPage() -> Element {
     let mut logs_open = use_signal(|| false);
     let mut floating_open = use_signal(|| false);
     let mut drawer_open = use_signal(|| false);
+    let mut pip_open = use_signal(|| false);
     let mut inline_open = use_signal(|| true);
     let mut shelf_items: Signal<Vec<ShelfWindowItem>> = use_signal(Vec::new);
 
@@ -184,6 +185,12 @@ pub fn WindowsPage() -> Element {
                         onclick: move |_| drawer_open.set(true),
                         "Open Frosted Settings Drawer"
                     }
+                    Button {
+                        variant: ButtonVariant::Outline,
+                        left_icon: Some(IconName::Film),
+                        onclick: move |_| pip_open.set(true),
+                        "Open Corner-Snap PiP"
+                    }
                 }
             }
 
@@ -284,6 +291,18 @@ pub fn WindowsPage() -> Element {
                         top_win.set("logs");
                     }
                 },
+            }
+
+            PipMiniPlayer {
+                is_open: pip_open(),
+                title: "Live Render Monitor".to_string(),
+                default_corner: PipCorner::BottomRight,
+                on_close: move |_| pip_open.set(false),
+                div {
+                    class: "cw-stack-xs",
+                    span { class: "cw-text-xs cw-text-muted", "Drag & release to snap to nearest corner" }
+                    Sparkline { data: vec![58.0, 60.0, 59.8, 61.2, 60.5, 62.0] }
+                }
             }
 
             FloatingWindow {

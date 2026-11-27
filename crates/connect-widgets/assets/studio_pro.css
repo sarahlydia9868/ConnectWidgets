@@ -248,3 +248,48 @@
   background: rgba(15, 23, 42, 0.72);
   color: #f8fafc;
 }
+
+/* PipMiniPlayer & AnnouncementBar */
+.cw-pip-window {
+  position: fixed;
+  z-index: 84;
+  width: 268px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cw-pip-window[data-snapped="true"] {
+  transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    right 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    bottom 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cw-pip-header {
+  height: 36px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--cw-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: grab;
+  user-select: none;
+}
+
+.cw-pip-body {
+  padding: 12px;
+}
+
+.cw-announce-bar {
+  width: 100%;
+  padding: 8px 14px;
+  border-radius: 999px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
