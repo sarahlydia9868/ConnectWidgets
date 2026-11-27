@@ -1,7 +1,7 @@
 use connect_widgets::{
     use_connect_theme, AppMenuBar, AppMenuEntry, AppTopMenu, DockPanelTab, DockZone,
     DockableWorkspace, GradientBarEditor, GradientSpec, HsvColorPicker, HsvaColor, IconName,
-    StatusSegment, StudioStatusBar,
+    RotaryKnob, StatusSegment, StudioStatusBar, XyVectorPad,
 };
 use dioxus::prelude::*;
 
@@ -12,6 +12,10 @@ pub fn ColorStudioDemoSection() -> Element {
     let mut theme = use_connect_theme();
     let mut hsv = use_signal(|| HsvaColor::from_hex("#38bdf8", 0.92));
     let mut gradient = use_signal(GradientSpec::default);
+    let mut bloom_gain = use_signal(|| 64.0_f64);
+    let mut filter_cutoff = use_signal(|| 420.0_f64);
+    let mut reverb_mix = use_signal(|| 28.0_f64);
+    let mut light_vec = use_signal(|| (24.0_f64, -18.0_f64));
 
     rsx! {
         ControlSampleCard {
@@ -31,6 +35,55 @@ pub fn ColorStudioDemoSection() -> Element {
                 GradientBarEditor {
                     value: gradient(),
                     on_change: Some(EventHandler::new(move |next| gradient.set(next))),
+                }
+            }
+        }
+
+        ControlSampleCard {
+            full_span: true,
+            title: "RotaryKnob & XyVectorPad (Tactile Synth & Shader Parameter Controls)".to_string(),
+            description: "270° illuminated SVG rotary dials (drag vertically, Shift = fine, Double-click = reset) paired with a 2D vector crosshair pad for lighting, camera offset, or filter modulation.".to_string(),
+            code: "RotaryKnob { label: \"Bloom\".into(), value: gain(), min: 0.0, max: 100.0, unit: \"%\".into() }\nXyVectorPad { label: \"Light Offset\".into(), value: vec2(), x_range: (-100.0, 100.0), y_range: (-100.0, 100.0) }".to_string(),
+            div {
+                class: "cw-row-between cw-w-full",
+                style: "flex-wrap:wrap;gap:24px;padding:8px 12px;",
+                div {
+                    class: "cw-row-wrap",
+                    style: "gap:26px;",
+                    RotaryKnob {
+                        label: "Bloom Gain".to_string(),
+                        value: bloom_gain(),
+                        min: 0.0,
+                        max: 100.0,
+                        default_value: Some(50.0),
+                        unit: "%".to_string(),
+                        on_change: Some(EventHandler::new(move |v| bloom_gain.set(v))),
+                    }
+                    RotaryKnob {
+                        label: "LPF Cutoff".to_string(),
+                        value: filter_cutoff(),
+                        min: 80.0,
+                        max: 1200.0,
+                        default_value: Some(420.0),
+                        unit: "Hz".to_string(),
+                        on_change: Some(EventHandler::new(move |v| filter_cutoff.set(v))),
+                    }
+                    RotaryKnob {
+                        label: "Reverb Send".to_string(),
+                        value: reverb_mix(),
+                        min: 0.0,
+                        max: 100.0,
+                        default_value: Some(25.0),
+                        unit: "%".to_string(),
+                        on_change: Some(EventHandler::new(move |v| reverb_mix.set(v))),
+                    }
+                }
+                XyVectorPad {
+                    label: "2D Light Vector".to_string(),
+                    value: light_vec(),
+                    x_range: (-100.0, 100.0),
+                    y_range: (-100.0, 100.0),
+                    on_change: Some(EventHandler::new(move |pt| light_vec.set(pt))),
                 }
             }
         }

@@ -5,10 +5,10 @@ use connect_widgets::{
     filter_asset_tiles, flatten_visible_hierarchy, local_point_to_stage,
     project_stage_delta_to_local, relocate_canvas_pivot, reorder_hierarchy_node,
     set_canvas_pivot_stationary, snap_canvas_item_guides, AlignAction, AssetTile, AssetTileGrid,
-    CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem, CanvasQuickAction, ConnectThemeProvider,
-    CubicBezierCurve, CubicBezierEditor, GridSlicePreview, HierarchyNode, HierarchyTree, IconName,
-    InteractiveCanvas, SliceGridSpec, ToolDock, ToolDockItem, TransformInspector, TransformValues,
-    BEZIER_PRESETS, MAX_SKEW_DEG,
+    BlendMode, CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem, CanvasQuickAction,
+    ConnectThemeProvider, CubicBezierCurve, CubicBezierEditor, GridSlicePreview, HierarchyNode,
+    HierarchyTree, IconName, InteractiveCanvas, LayerStackEntry, LayerStackPanel, SliceGridSpec,
+    ToolDock, ToolDockItem, TransformInspector, TransformValues, BEZIER_PRESETS, MAX_SKEW_DEG,
 };
 use dioxus::prelude::*;
 
@@ -233,6 +233,13 @@ fn CanvasProbe() -> Element {
                 spec: SliceGridSpec::default(),
                 selected_indices: vec![0, 2],
             }
+            LayerStackPanel {
+                layers: vec![
+                    LayerStackEntry::new("rim", "Rim Glow", "#38bdf8")
+                        .with_blend(BlendMode::Screen)
+                        .with_opacity(80.0),
+                ],
+            }
         }
     }
 }
@@ -359,6 +366,9 @@ fn renders_interactive_canvas_gizmo_handles_and_ghosts() {
     assert!(html.contains("Slice frame #0"));
     assert!(html.contains("Selected layer quick actions"));
     assert!(html.contains("Duplicate layer"));
+    assert!(html.contains("Rim Glow"));
+    assert!(html.contains("Screen · 80%"));
+    assert_eq!(BlendMode::ColorDodge.css_mix_blend_mode(), "color-dodge");
 
     let mut action_items = vec![
         CanvasItem::new("a", "Base", 10.0, 20.0, 80.0, 60.0).with_rotation(15.0),

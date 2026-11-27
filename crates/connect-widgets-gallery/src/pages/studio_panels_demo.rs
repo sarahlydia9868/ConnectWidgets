@@ -1,6 +1,7 @@
 use connect_widgets::{
-    AssetTile, AssetTileGrid, BadgeSeverity, DockOrientation, GridSlicePreview, HierarchyNode,
-    HierarchyTree, IconName, InfoBadge, SliceGridSpec, ToolDock, ToolDockItem,
+    AssetTile, AssetTileGrid, BadgeSeverity, BlendMode, DockOrientation, GridSlicePreview,
+    HierarchyNode, HierarchyTree, IconName, InfoBadge, LayerStackEntry, LayerStackPanel,
+    SliceGridSpec, ToolDock, ToolDockItem,
 };
 use dioxus::prelude::*;
 
@@ -30,6 +31,20 @@ pub fn StudioPanelsDemoSection() -> Element {
     let mut last_inserted = use_signal(|| "None yet".to_string());
     let mut slice_spec = use_signal(SliceGridSpec::default);
     let mut selected_slices = use_signal(|| vec![0_usize, 1, 2, 3]);
+    let mut comp_layers = use_signal(|| {
+        vec![
+            LayerStackEntry::new("l-glow", "Specular Rim Highlight", "#38bdf8")
+                .with_blend(BlendMode::Screen)
+                .with_opacity(82.0),
+            LayerStackEntry::new("l-char", "Hero Character Pass", "#6366f1")
+                .with_blend(BlendMode::Normal)
+                .with_opacity(100.0),
+            LayerStackEntry::new("l-ao", "Contact Shadow Pass", "#a855f7")
+                .with_blend(BlendMode::Multiply)
+                .with_opacity(64.0),
+        ]
+    });
+    let mut sel_comp_layer = use_signal(|| Some("l-glow".to_string()));
 
     let mut nodes = use_signal(|| {
         vec![
@@ -107,6 +122,19 @@ pub fn StudioPanelsDemoSection() -> Element {
                     on_select: Some(EventHandler::new(move |id| selected_node.set(Some(id)))),
                     on_change: Some(EventHandler::new(move |next| nodes.set(next))),
                 }
+            }
+        }
+
+        ControlSampleCard {
+            full_span: true,
+            title: "LayerStackPanel & BlendMode (Compositor Blend Stack)".to_string(),
+            description: "Compositing layer stack with CSS mix-blend-mode selector (Normal, Multiply, Screen, Overlay, Color Dodge, Difference), per-layer opacity slider, Eye/Lock toggles, and z-order reordering.".to_string(),
+            code: "LayerStackPanel {\n    layers: comp_layers(),\n    selected_id: sel_comp_layer(),\n    on_change: Some(EventHandler::new(move |next| comp_layers.set(next))),\n}".to_string(),
+            LayerStackPanel {
+                layers: comp_layers(),
+                selected_id: sel_comp_layer(),
+                on_select: Some(EventHandler::new(move |id| sel_comp_layer.set(Some(id)))),
+                on_change: Some(EventHandler::new(move |next| comp_layers.set(next))),
             }
         }
 

@@ -1,7 +1,7 @@
 use connect_widgets::{
     AudioWaveformScrubber, BadgeSeverity, BarChart, BeforeAfterSlider, ChartPoint, DonutChart,
-    DonutSlice, InfoBadge, KanbanBoard, KanbanCard, KanbanColumn, LineAreaChart, LogConsoleViewer,
-    StatusSeverity, VirtualLogEntry,
+    DonutSlice, GaugeMeter, InfoBadge, KanbanBoard, KanbanCard, KanbanColumn, LineAreaChart,
+    LogConsoleViewer, StatusSeverity, VirtualLogEntry,
 };
 use dioxus::prelude::*;
 
@@ -64,6 +64,33 @@ pub fn ChartsWaveformDemoSection() -> Element {
                             DonutSlice::new("Audio", 19.0, "#10b981"),
                             DonutSlice::new("Fonts", 11.0, "#f59e0b"),
                         ],
+                    }
+                }
+                div {
+                    class: "cw-grid-3",
+                    GaugeMeter {
+                        label: "GPU Frame Budget".to_string(),
+                        value: 5.4,
+                        min: 0.0,
+                        max: 16.6,
+                        unit: " ms".to_string(),
+                        subtitle: Some("60 FPS target".to_string()),
+                    }
+                    GaugeMeter {
+                        label: "VRAM Pool Usage".to_string(),
+                        value: 81.0,
+                        min: 0.0,
+                        max: 100.0,
+                        unit: "%".to_string(),
+                        subtitle: Some("Warning threshold".to_string()),
+                    }
+                    GaugeMeter {
+                        label: "Audio DSP Headroom".to_string(),
+                        value: 34.0,
+                        min: 0.0,
+                        max: 100.0,
+                        unit: "%".to_string(),
+                        subtitle: Some("Zero underruns".to_string()),
                     }
                 }
             }

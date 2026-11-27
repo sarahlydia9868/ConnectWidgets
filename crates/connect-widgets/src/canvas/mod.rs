@@ -4,6 +4,7 @@ mod context_bar;
 mod gizmo;
 mod hierarchy_dock;
 mod inspector;
+mod layer_stack;
 mod minimap;
 mod model;
 mod node_graph;
@@ -27,6 +28,7 @@ pub use inspector::{
     apply_alignment_action, compute_scrubbed_value, AlignAction, ScrubNumberInput,
     TransformInspector, TransformValues,
 };
+pub use layer_stack::{BlendMode, LayerStackEntry, LayerStackPanel};
 pub use minimap::{compute_minimap_lens, CanvasMinimap};
 pub use model::{
     apply_canvas_resize, snap_canvas_item_guides, AlignmentGuide, CanvasBackdrop, CanvasGhost,

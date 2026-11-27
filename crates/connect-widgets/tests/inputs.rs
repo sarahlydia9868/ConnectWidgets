@@ -1,9 +1,9 @@
 use connect_widgets::{
-    normalize_range_bounds, sanitize_pin_value, try_append_tag, Button, ButtonVariant, Checkbox,
-    ColorSwatchPicker, ColorSwatchPopover, ComboBox, ConnectThemeProvider, ControlSize,
-    DropDownButton, IconName, MenuActionItem, MorphButtonState, MorphingButton, PinInput,
-    RadioGroup, RadioOption, RangeSlider, RatingControl, SelectOption, Slider, SplitButton,
-    TagInput, ToggleButton, ToggleSwitch,
+    compute_rotary_arc_path, normalize_range_bounds, sanitize_pin_value, try_append_tag, Button,
+    ButtonVariant, Checkbox, ColorSwatchPicker, ColorSwatchPopover, ComboBox, ConnectThemeProvider,
+    ControlSize, DropDownButton, IconName, MenuActionItem, MorphButtonState, MorphingButton,
+    PinInput, RadioGroup, RadioOption, RangeSlider, RatingControl, RotaryKnob, SelectOption,
+    Slider, SplitButton, TagInput, ToggleButton, ToggleSwitch, XyVectorPad,
 };
 use dioxus::prelude::*;
 
@@ -105,6 +105,15 @@ fn InputsShowcase() -> Element {
                 label: "Frosted Stop Swatch".to_string(),
                 on_change: move |_| {},
             }
+            RotaryKnob {
+                label: "Bloom Gain".to_string(),
+                value: 64.0,
+                unit: "%".to_string(),
+            }
+            XyVectorPad {
+                label: "Light Vector".to_string(),
+                value: (25.0, -15.0),
+            }
         }
     }
 }
@@ -141,4 +150,9 @@ fn renders_all_basic_input_controls() {
     assert!(html.contains("data-state=\"success\""));
     assert!(html.contains("Frosted Stop Swatch"));
     assert!(!html.contains("type=\"color\""));
+    assert!(html.contains("Bloom Gain"));
+    assert!(html.contains("64.0%"));
+    assert!(html.contains("Light Vector"));
+    assert!(compute_rotary_arc_path(0.0, 36.0, 36.0, 27.0).is_empty());
+    assert!(compute_rotary_arc_path(0.75, 36.0, 36.0, 27.0).starts_with("M "));
 }

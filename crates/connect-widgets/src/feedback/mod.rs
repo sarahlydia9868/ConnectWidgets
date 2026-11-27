@@ -1,5 +1,6 @@
 pub mod before_after;
 pub mod charts;
+pub mod gauge_meter;
 pub mod media;
 pub mod notification_center;
 pub mod status;
@@ -11,6 +12,7 @@ pub use charts::{
     build_area_chart_geometry, compute_donut_arcs, BarChart, ChartPoint, DonutChart, DonutSlice,
     LineAreaChart,
 };
+pub use gauge_meter::{compute_gauge_arc_path, GaugeMeter};
 pub use media::{Avatar, AvatarGroup, EmptyState, FileDropzone, PresenceStatus, Skeleton};
 pub use notification_center::NotificationCenterPopover;
 pub use status::{BadgeSeverity, InfoBadge, InfoBar, ProgressBar, ProgressRing, StatusSeverity};
