@@ -38,6 +38,8 @@ pub enum IconName {
     Eye,
     EyeOff,
     Lock,
+    Unlock,
+    Diamond,
     Mail,
     Code,
     Copy,
@@ -222,6 +224,13 @@ pub fn Icon(
                 IconName::Lock => rsx! {
                     rect { x: "3", y: "11", width: "18", height: "11", rx: "2" }
                     path { d: "M7 11V7a5 5 0 0 1 10 0v4" }
+                },
+                IconName::Unlock => rsx! {
+                    rect { x: "3", y: "11", width: "18", height: "11", rx: "2" }
+                    path { d: "M7 11V7a5 5 0 0 1 9.9-1" }
+                },
+                IconName::Diamond => rsx! {
+                    polygon { points: "12 3 21 12 12 21 3 12 12 3" }
                 },
                 IconName::Mail => rsx! {
                     rect { x: "2", y: "4", width: "20", height: "16", rx: "2" }

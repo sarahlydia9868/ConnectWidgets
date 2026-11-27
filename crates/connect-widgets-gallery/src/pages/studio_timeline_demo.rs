@@ -1,7 +1,7 @@
 use connect_widgets::{
     BadgeSeverity, Button, ButtonVariant, ControlSize, DropDownButton, IconName, InfoBadge,
-    MenuActionItem, SegmentedControl, StudioTimeline, TabOption, TimelineLeading, TimelineSegment,
-    TimelineTrack, ToggleSwitch,
+    KeyframeEasing, MenuActionItem, SegmentedControl, StudioTimeline, TabOption, TimelineKeyframe,
+    TimelineLeading, TimelineSegment, TimelineTrack, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -29,8 +29,11 @@ struct DemoTrack {
     icon: IconName,
     color_hex: String,
     category: TrackCategory,
+    visible: bool,
+    locked: bool,
     removable: bool,
     clips: Vec<DemoClip>,
+    keyframes: Vec<TimelineKeyframe>,
     empty_prompt: Option<String>,
     empty_action: Option<String>,
 }
@@ -58,6 +61,11 @@ pub fn StudioTimelineSampleCard() -> Element {
     let mut playing = use_signal(|| false);
     let mut active_tab = use_signal(|| "all".to_string());
     let mut leading_mode = use_signal(|| "none".to_string());
+    let mut fps_mode = use_signal(|| "off".to_string());
+    let mut zoom_mode = use_signal(|| "1x".to_string());
+    let mut use_work_area = use_signal(|| true);
+    let mut work_area = use_signal(|| (1.0_f64, 10.5_f64));
+    let mut show_track_toggles = use_signal(|| true);
     let mut allow_track_reorder = use_signal(|| true);
     let mut allow_segment_move = use_signal(|| true);
     let mut allow_segment_trim = use_signal(|| true);
@@ -73,6 +81,8 @@ pub fn StudioTimelineSampleCard() -> Element {
                 icon: IconName::Film,
                 color_hex: "#3b82f6".into(),
                 category: TrackCategory::VideoMotion,
+                visible: true,
+                locked: false,
                 removable: false,
                 clips: vec![
                     DemoClip {
@@ -90,6 +100,35 @@ pub fn StudioTimelineSampleCard() -> Element {
                         detail_suffix: None,
                     },
                 ],
+                keyframes: Vec::new(),
+                empty_prompt: None,
+                empty_action: None,
+            },
+            DemoTrack {
+                id: "transform".into(),
+                label: "Transform".into(),
+                icon: IconName::Diamond,
+                color_hex: "#f59e0b".into(),
+                category: TrackCategory::VideoMotion,
+                visible: true,
+                locked: false,
+                removable: true,
+                clips: Vec::new(),
+                keyframes: vec![
+                    TimelineKeyframe::new("kf-0", 0.8)
+                        .with_easing(KeyframeEasing::Linear)
+                        .with_label("Origin"),
+                    TimelineKeyframe::new("kf-1", 4.2)
+                        .with_easing(KeyframeEasing::Ease)
+                        .with_label("Scale Peak")
+                        .with_selected(true),
+                    TimelineKeyframe::new("kf-2", 7.6)
+                        .with_easing(KeyframeEasing::Hold)
+                        .with_label("Hold Pose"),
+                    TimelineKeyframe::new("kf-3", 10.4)
+                        .with_easing(KeyframeEasing::Ease)
+                        .with_label("Settle"),
+                ],
                 empty_prompt: None,
                 empty_action: None,
             },
@@ -99,6 +138,8 @@ pub fn StudioTimelineSampleCard() -> Element {
                 icon: IconName::Type,
                 color_hex: "#14b8a6".into(),
                 category: TrackCategory::OverlaysAudio,
+                visible: true,
+                locked: false,
                 removable: true,
                 clips: vec![
                     DemoClip {
@@ -116,6 +157,7 @@ pub fn StudioTimelineSampleCard() -> Element {
                         detail_suffix: None,
                     },
                 ],
+                keyframes: Vec::new(),
                 empty_prompt: None,
                 empty_action: None,
             },
@@ -125,6 +167,8 @@ pub fn StudioTimelineSampleCard() -> Element {
                 icon: IconName::Volume,
                 color_hex: "#10b981".into(),
                 category: TrackCategory::OverlaysAudio,
+                visible: true,
+                locked: false,
                 removable: true,
                 clips: vec![DemoClip {
                     id: "a-0".into(),
@@ -133,33 +177,31 @@ pub fn StudioTimelineSampleCard() -> Element {
                     label: "Studio Mic".into(),
                     detail_suffix: None,
                 }],
+                keyframes: Vec::new(),
                 empty_prompt: None,
                 empty_action: None,
-            },
-            DemoTrack {
-                id: "zoom".into(),
-                label: "Zoom".into(),
-                icon: IconName::Search,
-                color_hex: "#a855f7".into(),
-                category: TrackCategory::VideoMotion,
-                removable: true,
-                clips: vec![DemoClip {
-                    id: "z-0".into(),
-                    start: 2.0,
-                    end: 6.2,
-                    label: "Auto Zoom".into(),
-                    detail_suffix: Some("1.5x".into()),
-                }],
-                empty_prompt: Some("No zoom keyframes in lane.".into()),
-                empty_action: Some("Generate".into()),
             },
         ]
     });
 
     let tab_val = active_tab();
     let media_val = leading_mode();
+    let fps_val = fps_mode();
+    let zoom_val = zoom_mode();
     let current_sel = selected_clip();
     let all_tracks = tracks.read().clone();
+
+    let snap_fps = match fps_val.as_str() {
+        "24" => Some(24),
+        "30" => Some(30),
+        "60" => Some(60),
+        _ => None,
+    };
+    let zoom_level = match zoom_val.as_str() {
+        "1.5x" => 1.5,
+        "2x" => 2.0,
+        _ => 1.0,
+    };
 
     let visible_source: Vec<DemoTrack> = all_tracks
         .into_iter()
@@ -173,6 +215,8 @@ pub fn StudioTimelineSampleCard() -> Element {
     let select_ids: Vec<String> = visible_source.iter().map(|t| t.id.clone()).collect();
     let trim_ids = select_ids.clone();
     let move_ids = select_ids.clone();
+    let kf_ids = select_ids.clone();
+    let state_ids = select_ids.clone();
     let reorder_ids = select_ids.clone();
 
     let ui_tracks: Vec<TimelineTrack> = visible_source
@@ -208,6 +252,9 @@ pub fn StudioTimelineSampleCard() -> Element {
             let mut item = TimelineTrack::new(tr.id.clone(), tr.label.clone(), tr.color_hex.clone())
                 .with_leading(leading)
                 .with_segments(segs)
+                .with_keyframes(tr.keyframes.clone())
+                .visible(tr.visible)
+                .locked(tr.locked)
                 .removable(tr.removable);
 
             if let (Some(prompt), Some(act)) = (&tr.empty_prompt, &tr.empty_action) {
@@ -219,25 +266,25 @@ pub fn StudioTimelineSampleCard() -> Element {
 
     let status_badge = match &current_sel {
         Some((tid, sidx)) => format!("Selected: {tid}[{sidx}]"),
-        None => "Click or drag any clip".to_string(),
+        None => "Drag clips or keyframes".to_string(),
     };
 
     rsx! {
         ControlSampleCard {
             full_span: true,
-            title: "StudioTimeline (Configurable Multi-Track Widget)".to_string(),
-            description: "Clean track headers by default (optional icon or custom image thumbnail), configurable drag permissions, dashed swap-slot preview before crossing a neighbor, and smooth glide animations on swap.".to_string(),
-            code: "StudioTimeline {\n    duration: 12.0,\n    playhead: playhead(),\n    playing: playing(),\n    allow_track_reorder: true,\n    allow_segment_move: true,\n    allow_segment_trim: true,\n    on_scrub: move |t| playhead.set(t),\n    tracks: vec![\n        TimelineTrack::new(\"video\", \"Video\", \"#3b82f6\").with_segments(segs),\n        // Optional: .with_icon(IconName::Film) or .with_image(thumbnail_url)\n    ],\n}".to_string(),
+            title: "StudioTimeline (Multi-Track Clips, Keyframes & Loop Range)".to_string(),
+            description: "Reusable timeline widget with keyframe markers (drag to retime, double-click marker to cycle Linear/Ease/Hold, double-click keyframe lane to insert/remove), FPS snapping, loop work-area handles, zoom, and visibility/lock states.".to_string(),
+            code: "StudioTimeline {\n    duration: 12.0,\n    playhead: playhead(),\n    snap_fps: Some(24),\n    work_area: Some((1.0, 10.5)),\n    show_track_toggles: true,\n    on_scrub: move |t| playhead.set(t),\n    tracks: vec![\n        TimelineTrack::new(\"transform\", \"Transform\", \"#f59e0b\")\n            .with_keyframes(vec![TimelineKeyframe::new(\"k0\", 0.8), TimelineKeyframe::new(\"k1\", 4.2)]),\n    ],\n}".to_string(),
             div {
                 class: "cw-stack",
                 style: "gap:12px;",
                 div {
                     class: "cw-row-between",
-                    style: "flex-wrap:wrap;gap:12px;padding:8px 12px;border-radius:14px;background:var(--cw-bg-subtle);border:1px solid var(--cw-border);",
+                    style: "flex-wrap:wrap;gap:10px;padding:8px 12px;border-radius:14px;background:var(--cw-bg-subtle);border:1px solid var(--cw-border);",
                     div {
                         class: "cw-row-wrap",
-                        style: "gap:8px;",
-                        span { class: "cw-label-caps", "Track Leading" }
+                        style: "gap:10px;",
+                        span { class: "cw-label-caps", "Leading" }
                         SegmentedControl {
                             options: vec![
                                 TabOption::new("none", "None"),
@@ -247,33 +294,58 @@ pub fn StudioTimelineSampleCard() -> Element {
                             value: media_val,
                             on_change: move |next| leading_mode.set(next),
                         }
+                        span { class: "cw-label-caps", "Snap" }
+                        SegmentedControl {
+                            options: vec![
+                                TabOption::new("off", "Free"),
+                                TabOption::new("24", "24fps"),
+                                TabOption::new("30", "30fps"),
+                                TabOption::new("60", "60fps"),
+                            ],
+                            value: fps_val,
+                            on_change: move |next| fps_mode.set(next),
+                        }
+                        span { class: "cw-label-caps", "Zoom" }
+                        SegmentedControl {
+                            options: vec![
+                                TabOption::new("1x", "1x"),
+                                TabOption::new("1.5x", "1.5x"),
+                                TabOption::new("2x", "2x"),
+                            ],
+                            value: zoom_val,
+                            on_change: move |next| zoom_mode.set(next),
+                        }
                     }
                     div {
                         class: "cw-row-wrap",
-                        style: "gap:16px;",
+                        style: "gap:12px;",
+                        ToggleSwitch {
+                            small: true,
+                            checked: use_work_area(),
+                            on_toggle: move |v| use_work_area.set(v),
+                            on_label: Some("Loop Area".into()),
+                            off_label: Some("Loop Area".into()),
+                            aria_label: Some("Toggle loop work area".into()),
+                        }
+                        ToggleSwitch {
+                            small: true,
+                            checked: show_track_toggles(),
+                            on_toggle: move |v| show_track_toggles.set(v),
+                            on_label: Some("Eye & Lock".into()),
+                            off_label: Some("Eye & Lock".into()),
+                            aria_label: Some("Toggle track visibility and lock buttons".into()),
+                        }
                         ToggleSwitch {
                             small: true,
                             checked: allow_track_reorder(),
-                            on_toggle: move |v| allow_track_reorder.set(v),
-                            on_label: Some("Reorder Tracks".into()),
-                            off_label: Some("Reorder Tracks".into()),
-                            aria_label: Some("Allow track reorder".into()),
-                        }
-                        ToggleSwitch {
-                            small: true,
-                            checked: allow_segment_move(),
-                            on_toggle: move |v| allow_segment_move.set(v),
-                            on_label: Some("Move & Swap Clips".into()),
-                            off_label: Some("Move & Swap Clips".into()),
-                            aria_label: Some("Allow clip drag and swap".into()),
-                        }
-                        ToggleSwitch {
-                            small: true,
-                            checked: allow_segment_trim(),
-                            on_toggle: move |v| allow_segment_trim.set(v),
-                            on_label: Some("Trim Edges".into()),
-                            off_label: Some("Trim Edges".into()),
-                            aria_label: Some("Allow clip edge trimming".into()),
+                            on_toggle: move |v| {
+                                allow_track_reorder.set(v);
+                                allow_segment_move.set(v);
+                                allow_segment_trim.set(v);
+                            },
+                            on_label: Some("Interactive Edit".into()),
+                            off_label: Some("Read-Only".into()),
+                            aria_label: Some("Toggle timeline editing permissions".into()),
                         }
                     }
                 }
@@ -283,13 +355,18 @@ pub fn StudioTimelineSampleCard() -> Element {
                     playhead: playhead(),
                     on_scrub: move |t| playhead.set(t),
                     playing: playing(),
+                    snap_fps: snap_fps,
+                    work_area: if use_work_area() { Some(work_area()) } else { None },
+                    on_work_area_change: Some(EventHandler::new(move |wa| work_area.set(wa))),
+                    zoom_level: zoom_level,
+                    show_track_toggles: show_track_toggles(),
                     allow_track_reorder: allow_track_reorder(),
                     allow_segment_move: allow_segment_move(),
                     allow_segment_trim: allow_segment_trim(),
                     on_toggle_play: Some(EventHandler::new(move |next| playing.set(next))),
                     tabs: vec![
                         TabOption::new("all", "All Layers"),
-                        TabOption::new("video", "Video & Zoom"),
+                        TabOption::new("video", "Video & Motion"),
                         TabOption::new("overlays", "Captions & Audio"),
                     ],
                     active_tab: tab_val,
@@ -301,64 +378,55 @@ pub fn StudioTimelineSampleCard() -> Element {
                             label: "Add Track".to_string(),
                             icon: Some(IconName::Plus),
                             items: vec![
-                                MenuActionItem::new("Captions", "Captions Track").with_icon(IconName::Type),
-                                MenuActionItem::new("Audio", "Audio FX Track").with_icon(IconName::Volume),
-                                MenuActionItem::new("Highlight", "Zoom Keyframes").with_icon(IconName::Sparkles),
+                                MenuActionItem::new("Keyframes", "Keyframe Curve").with_icon(IconName::Diamond),
+                                MenuActionItem::new("Captions", "Clip Track").with_icon(IconName::Type),
                             ],
                             on_select_item: move |kind: String| {
                                 let n = next_extra_id();
                                 next_extra_id.set(n + 1);
                                 let id = format!("layer-{n}");
-                                let (icon, hex, cat, clips, prompt, act) = match kind.as_str() {
-                                    "Audio" => (
-                                        IconName::Volume,
-                                        "#22c55e",
-                                        TrackCategory::OverlaysAudio,
-                                        vec![DemoClip {
-                                            id: format!("c-{n}"),
-                                            start: 1.5,
-                                            end: 8.5,
-                                            label: "Ambient Bed".into(),
-                                            detail_suffix: None,
-                                        }],
-                                        None,
-                                        None,
-                                    ),
-                                    "Highlight" => (
-                                        IconName::Sparkles,
-                                        "#ec4899",
-                                        TrackCategory::VideoMotion,
-                                        Vec::new(),
-                                        Some("No keyframes yet — click Generate.".into()),
-                                        Some("Generate".into()),
-                                    ),
-                                    _ => (
-                                        IconName::Type,
-                                        "#0ea5e9",
-                                        TrackCategory::OverlaysAudio,
-                                        vec![DemoClip {
+                                active_tab.set("all".to_string());
+                                if kind == "Keyframes" {
+                                    tracks.write().push(DemoTrack {
+                                        id,
+                                        label: format!("Opacity #{n}"),
+                                        icon: IconName::Diamond,
+                                        color_hex: "#ec4899".into(),
+                                        category: TrackCategory::VideoMotion,
+                                        visible: true,
+                                        locked: false,
+                                        removable: true,
+                                        clips: Vec::new(),
+                                        keyframes: vec![
+                                            TimelineKeyframe::new(format!("k-{n}-a"), 1.2),
+                                            TimelineKeyframe::new(format!("k-{n}-b"), 6.0).with_easing(KeyframeEasing::Ease),
+                                            TimelineKeyframe::new(format!("k-{n}-c"), 9.8).with_easing(KeyframeEasing::Hold),
+                                        ],
+                                        empty_prompt: None,
+                                        empty_action: None,
+                                    });
+                                } else {
+                                    tracks.write().push(DemoTrack {
+                                        id,
+                                        label: format!("Overlay #{n}"),
+                                        icon: IconName::Type,
+                                        color_hex: "#0ea5e9".into(),
+                                        category: TrackCategory::OverlaysAudio,
+                                        visible: true,
+                                        locked: false,
+                                        removable: true,
+                                        clips: vec![DemoClip {
                                             id: format!("c-{n}"),
                                             start: 2.0,
-                                            end: 9.0,
-                                            label: format!("Overlay #{n}"),
+                                            end: 8.8,
+                                            label: format!("Clip #{n}"),
                                             detail_suffix: None,
                                         }],
-                                        None,
-                                        None,
-                                    ),
-                                };
-                                active_tab.set("all".to_string());
-                                tracks.write().push(DemoTrack {
-                                    id,
-                                    label: kind,
-                                    icon,
-                                    color_hex: hex.into(),
-                                    category: cat,
-                                    removable: true,
-                                    clips,
-                                    empty_prompt: prompt,
-                                    empty_action: act,
-                                });
+                                        keyframes: Vec::new(),
+                                        empty_prompt: None,
+                                        empty_action: None,
+                                    });
+                                }
                             },
                         }
                     }),
@@ -397,7 +465,7 @@ pub fn StudioTimelineSampleCard() -> Element {
                                     }
                                 }
                             },
-                            "Split at Playhead"
+                            "Split"
                         }
                         InfoBadge {
                             value: status_badge,
@@ -447,20 +515,31 @@ pub fn StudioTimelineSampleCard() -> Element {
                             }
                         },
                     )),
+                    on_change_keyframes: Some(EventHandler::new(
+                        move |(v_idx, updated_kfs): (usize, Vec<TimelineKeyframe>)| {
+                            if let Some(tid) = kf_ids.get(v_idx) {
+                                if let Some(tr) = tracks.write().iter_mut().find(|x| &x.id == tid) {
+                                    tr.keyframes = updated_kfs;
+                                }
+                            }
+                        },
+                    )),
+                    on_toggle_track_state: Some(EventHandler::new(
+                        move |(v_idx, vis, locked): (usize, bool, bool)| {
+                            if let Some(tid) = state_ids.get(v_idx) {
+                                if let Some(tr) = tracks.write().iter_mut().find(|x| &x.id == tid) {
+                                    tr.visible = vis;
+                                    tr.locked = locked;
+                                }
+                            }
+                        },
+                    )),
                     on_reorder_track: Some(EventHandler::new(move |(from_v, to_v): (usize, usize)| {
-                        let Some(from_id) = reorder_ids.get(from_v) else {
-                            return;
-                        };
-                        let Some(to_id) = reorder_ids.get(to_v) else {
-                            return;
-                        };
+                        let Some(from_id) = reorder_ids.get(from_v) else { return; };
+                        let Some(to_id) = reorder_ids.get(to_v) else { return; };
                         let mut list = tracks.write();
-                        let Some(src_pos) = list.iter().position(|t| &t.id == from_id) else {
-                            return;
-                        };
-                        let Some(dst_pos) = list.iter().position(|t| &t.id == to_id) else {
-                            return;
-                        };
+                        let Some(src_pos) = list.iter().position(|t| &t.id == from_id) else { return; };
+                        let Some(dst_pos) = list.iter().position(|t| &t.id == to_id) else { return; };
                         if src_pos != dst_pos {
                             let moved = list.remove(src_pos);
                             list.insert(dst_pos, moved);
@@ -470,26 +549,6 @@ pub fn StudioTimelineSampleCard() -> Element {
                         tracks.write().retain(|t| t.id != tid);
                         if selected_clip().as_ref().is_some_and(|(s, _)| s == &tid) {
                             selected_clip.set(None);
-                        }
-                    })),
-                    on_empty_track_action: Some(EventHandler::new(move |tid: String| {
-                        if let Some(tr) = tracks.write().iter_mut().find(|x| x.id == tid) {
-                            tr.clips = vec![
-                                DemoClip {
-                                    id: format!("{tid}-g1"),
-                                    start: 1.4,
-                                    end: 4.8,
-                                    label: "Auto Focus".into(),
-                                    detail_suffix: Some("1.4x".into()),
-                                },
-                                DemoClip {
-                                    id: format!("{tid}-g2"),
-                                    start: 6.6,
-                                    end: 10.4,
-                                    label: "Detail Zoom".into(),
-                                    detail_suffix: Some("1.6x".into()),
-                                },
-                            ];
                         }
                     })),
                 }

@@ -3,232 +3,130 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 use super::drag::{
-    begin_segment_move, begin_timeline_scrub, begin_track_reorder, select_segment_in_tracks,
-    ActiveSegmentPreview, TimelineDrag,
+    begin_timeline_scrub, begin_track_reorder, ActiveSegmentPreview, TimelineDrag,
+};
+use super::keyframes::{
+    toggle_keyframe_at_time, KeyframeEasing, TimelineKeyframe, WorkAreaEdge,
+};
+use super::lane_items::{
+    render_keyframe_marker, render_leading_media, render_segment_item, render_segment_swap_preview,
 };
 use super::model::{
-    track_color_rgb, SegmentSwapPreview, TimelineLeading, TimelineSegment, TimelineTrack, TrimEdge,
+    format_timecode, time_from_pointer_x, track_color_rgb, TimelineSegment, TimelineTrack,
 };
 use crate::icons::{Icon, IconName};
 use crate::input::{Button, ButtonVariant, ControlSize};
 
-fn render_leading_media(leading: &TimelineLeading, rgb_str: &str, box_px: u32) -> Element {
-    match leading {
-        TimelineLeading::None => rsx! {},
-        TimelineLeading::Icon(icon_name) => rsx! {
-            span {
-                class: "cw-tl-leading",
-                style: "width:{box_px}px;height:{box_px}px;background:rgba({rgb_str},0.2);\
-                        border:1px solid rgba({rgb_str},0.42);color:rgb({rgb_str});",
-                Icon { name: *icon_name, size: 12 }
-            }
-        },
-        TimelineLeading::Image(src) => rsx! {
-            span {
-                class: "cw-tl-leading",
-                style: "width:{box_px}px;height:{box_px}px;border:1px solid rgba({rgb_str},0.45);",
-                img {
-                    src: "{src}",
-                    alt: "",
-                    class: "cw-tl-leading-img",
-                }
-            }
-        },
-    }
-}
-
 #[allow(clippy::too_many_arguments)]
-fn render_segment_item(
-    track_idx: usize,
-    seg_idx: usize,
-    seg: &TimelineSegment,
-    rgb_str: &str,
-    min_bound: f64,
-    max_bound: f64,
-    duration: f64,
-    playhead: f64,
-    playing: bool,
+pub(super) fn render_timeline_ruler_row(
+    add_track_slot: Option<Element>,
+    safe_dur: f64,
+    snap_fps: Option<u32>,
+    ticks: usize,
+    live_work_area: Option<(f64, f64)>,
     mut drag: Signal<TimelineDrag>,
-    seg_preview: Signal<Option<ActiveSegmentPreview>>,
-    swap_glide_seg: Signal<Option<String>>,
-    live_tracks: Signal<Vec<TimelineTrack>>,
-    ruler_el: Signal<Option<Rc<MountedData>>>,
+    mut ruler_el: Signal<Option<Rc<MountedData>>>,
     mut lane_bounds: Signal<Option<(f64, f64)>>,
-    on_select_segment: Option<EventHandler<(usize, usize)>>,
-    allow_segment_trim: bool,
-    allow_segment_move: bool,
-    swap_target_id: Option<&str>,
+    on_scrub: EventHandler<f64>,
 ) -> Element {
-    let left_pct = ((seg.start / duration) * 100.0).clamp(0.0, 99.0);
-    let width_pct = (((seg.end - seg.start) / duration) * 100.0).clamp(2.5, 100.0 - left_pct);
-    let seg_id = seg.id.clone();
-    let seg_lbl = seg.label.clone();
-    let seg_det = seg.detail.clone();
-    let seg_leading = seg.leading.clone();
-    let selected = seg.selected;
-    let can_move = allow_segment_move && seg.movable;
-    let can_trim = allow_segment_trim && seg.trimmable;
-    let playing_through = playing && playhead >= seg.start && playhead <= seg.end;
-    let active_drag = drag();
-    let is_seg_dragging = matches!(
-        active_drag,
-        TimelineDrag::MoveSegment {
-            track_idx: ti,
-            seg_idx: si,
-            ..
-        } if ti == track_idx && si == seg_idx
-    );
-    let is_seg_trimming = matches!(
-        active_drag,
-        TimelineDrag::Trim {
-            track_idx: ti,
-            seg_idx: si,
-            ..
-        } if ti == track_idx && si == seg_idx
-    );
-    let is_swap_gliding = swap_glide_seg().as_deref() == Some(seg_id.as_str());
-    let is_swap_target = swap_target_id == Some(seg_id.as_str());
-    let orig_s = seg.start;
-    let orig_e = seg.end;
-    let seg_len = (orig_e - orig_s).max(0.1);
-
     rsx! {
         div {
-            key: "{seg_id}",
-            role: "button",
-            tabindex: "0",
-            "data-selected": "{selected}",
-            "data-movable": "{can_move}",
-            "data-dragging": "{is_seg_dragging}",
-            "data-trimming": "{is_seg_trimming}",
-            "data-swap-glide": "{is_swap_gliding}",
-            "data-swap-target": "{is_swap_target}",
-            "data-playing-through": "{playing_through}",
-            class: "cw-tl-segment",
-            style: "left:{left_pct:.3}%;width:{width_pct:.3}%;",
-            onmousedown: move |evt| {
-                evt.stop_propagation();
-                evt.prevent_default();
-                begin_segment_move(
-                    evt.data().client_coordinates().x,
-                    track_idx,
-                    seg_idx,
-                    orig_s,
-                    seg_len,
-                    duration,
-                    can_move,
-                    drag,
-                    seg_preview,
-                    live_tracks,
-                    ruler_el,
-                    lane_bounds,
-                    on_select_segment,
-                );
-            },
-            ontouchstart: move |evt| {
-                evt.stop_propagation();
-                if let Some(t) = evt.data().touches().first() {
-                    begin_segment_move(
-                        t.client_coordinates().x,
-                        track_idx,
-                        seg_idx,
-                        orig_s,
-                        seg_len,
-                        duration,
-                        can_move,
+            class: "cw-tl-ruler-row",
+            div {
+                class: "cw-tl-gutter-head",
+                if let Some(slot) = add_track_slot {
+                    {slot}
+                } else {
+                    span { class: "cw-label-caps", "Tracks" }
+                }
+            }
+            div {
+                class: "cw-tl-ruler",
+                onmounted: move |evt| {
+                    let rc = evt.data();
+                    ruler_el.set(Some(rc.clone()));
+                    spawn(async move {
+                        if let Ok(r) = rc.get_client_rect().await {
+                            lane_bounds.set(Some((r.origin.x, r.size.width)));
+                        }
+                    });
+                },
+                onmousedown: move |evt| {
+                    evt.prevent_default();
+                    begin_timeline_scrub(
+                        evt.data().client_coordinates().x,
+                        safe_dur,
+                        snap_fps,
                         drag,
-                        seg_preview,
-                        live_tracks,
                         ruler_el,
                         lane_bounds,
-                        on_select_segment,
+                        on_scrub,
                     );
-                }
-            },
-            onclick: move |evt| evt.stop_propagation(),
-            span { class: "cw-tl-seg-bar" }
-
-            if can_trim {
-                for edge in [TrimEdge::Start, TrimEdge::End] {
+                },
+                ontouchstart: move |evt| {
+                    if let Some(t) = evt.data().touches().first() {
+                        begin_timeline_scrub(
+                            t.client_coordinates().x,
+                            safe_dur,
+                            snap_fps,
+                            drag,
+                            ruler_el,
+                            lane_bounds,
+                            on_scrub,
+                        );
+                    }
+                },
+                if let Some((w_in, w_out)) = live_work_area {
                     {
-                        let edge_cls = match edge {
-                            TrimEdge::Start => "cw-tl-trim cw-tl-trim-start",
-                            TrimEdge::End => "cw-tl-trim cw-tl-trim-end",
-                        };
-                        let edge_lbl = match edge {
-                            TrimEdge::Start => "Trim segment start",
-                            TrimEdge::End => "Trim segment end",
-                        };
+                        let wa_left = ((w_in / safe_dur) * 100.0).clamp(0.0, 100.0);
+                        let wa_width = (((w_out - w_in) / safe_dur) * 100.0).clamp(1.0, 100.0 - wa_left);
                         rsx! {
                             div {
-                                key: "{edge_lbl}",
-                                aria_label: "{edge_lbl}",
-                                class: "{edge_cls}",
-                                onclick: move |evt| evt.stop_propagation(),
-                                onmousedown: move |evt| {
-                                    evt.stop_propagation();
-                                    evt.prevent_default();
-                                    select_segment_in_tracks(live_tracks, track_idx, seg_idx);
-                                    if let Some(cb) = &on_select_segment {
-                                        cb.call((track_idx, seg_idx));
-                                    }
-                                    drag.set(TimelineDrag::Trim {
-                                        track_idx,
-                                        seg_idx,
-                                        edge,
-                                        orig_start: orig_s,
-                                        orig_end: orig_e,
-                                        min_bound,
-                                        max_bound,
-                                    });
-                                    spawn(async move {
-                                        if let Some(el) = ruler_el() {
-                                            if let Ok(r) = el.get_client_rect().await {
-                                                lane_bounds.set(Some((r.origin.x, r.size.width)));
-                                            }
-                                        }
-                                    });
-                                },
+                                class: "cw-tl-work-area",
+                                style: "left:{wa_left:.3}%;width:{wa_width:.3}%;",
                                 span {
-                                    style: "width:3px;height:15px;border-radius:999px;background:rgba(255,255,255,0.85);",
+                                    aria_label: "Work area start",
+                                    title: "Drag loop start",
+                                    class: "cw-tl-wa-handle cw-tl-wa-in",
+                                    onmousedown: move |evt| {
+                                        evt.stop_propagation();
+                                        evt.prevent_default();
+                                        drag.set(TimelineDrag::WorkArea { edge: WorkAreaEdge::In });
+                                    },
+                                }
+                                span {
+                                    aria_label: "Work area end",
+                                    title: "Drag loop end",
+                                    class: "cw-tl-wa-handle cw-tl-wa-out",
+                                    onmousedown: move |evt| {
+                                        evt.stop_propagation();
+                                        evt.prevent_default();
+                                        drag.set(TimelineDrag::WorkArea { edge: WorkAreaEdge::Out });
+                                    },
                                 }
                             }
                         }
                     }
                 }
-            }
-
-            {render_leading_media(&seg_leading, rgb_str, 18)}
-
-            span {
-                class: "cw-text-xs cw-text-fg cw-truncate",
-                style: "font-weight:700;",
-                "{seg_lbl}"
-            }
-            if let Some(det) = seg_det {
-                span {
-                    class: "cw-mono cw-text-xs cw-text-muted cw-truncate",
-                    "{det}"
+                for i in 0..=ticks {
+                    {
+                        let t_val = safe_dur * (i as f64 / ticks as f64);
+                        rsx! {
+                            div {
+                                key: "tick-{i}",
+                                class: "cw-tl-tick",
+                                span {
+                                    class: "cw-mono cw-text-subtle",
+                                    style: "font-size:10.5px;font-weight:600;",
+                                    "{format_timecode(t_val)}"
+                                }
+                                span {
+                                    style: "width:1px;height:5px;background:var(--cw-border-strong);",
+                                }
+                            }
+                        }
+                    }
                 }
-            }
-        }
-    }
-}
-
-fn render_segment_swap_preview(preview: &SegmentSwapPreview, duration: f64) -> Element {
-    let p_left = ((preview.start / duration) * 100.0).clamp(0.0, 99.0);
-    let p_width = (((preview.end - preview.start) / duration) * 100.0).clamp(2.5, 100.0 - p_left);
-    let lbl = preview.label.clone();
-
-    rsx! {
-        div {
-            aria_hidden: "true",
-            class: "cw-tl-seg-preview",
-            style: "left:{p_left:.3}%;width:{p_width:.3}%;",
-            span {
-                class: "cw-text-xs cw-truncate",
-                style: "font-weight:700;",
-                "{lbl}"
             }
         }
     }
@@ -242,18 +140,24 @@ pub(super) fn render_timeline_track_row(
     is_row_dragging: bool,
     track: &TimelineTrack,
     safe_dur: f64,
+    snap_fps: Option<u32>,
     playhead: f64,
     playing: bool,
     drag: Signal<TimelineDrag>,
     seg_preview: Signal<Option<ActiveSegmentPreview>>,
     swap_glide_seg: Signal<Option<String>>,
-    live_tracks: Signal<Vec<TimelineTrack>>,
+    mut live_tracks: Signal<Vec<TimelineTrack>>,
+    mut kf_seq: Signal<u64>,
     ruler_el: Signal<Option<Rc<MountedData>>>,
     lane_bounds: Signal<Option<(f64, f64)>>,
     tracks_el: Signal<Option<Rc<MountedData>>>,
     tracks_bounds: Signal<Option<(f64, f64)>>,
     on_scrub: EventHandler<f64>,
     on_select_segment: Option<EventHandler<(usize, usize)>>,
+    on_change_keyframes: Option<EventHandler<(usize, Vec<TimelineKeyframe>)>>,
+    on_toggle_track_state: Option<EventHandler<(usize, bool, bool)>>,
+    show_track_toggles: bool,
+    allow_keyframe_edit: bool,
     allow_segment_trim: bool,
     allow_segment_move: bool,
     allow_track_reorder: bool,
@@ -265,10 +169,16 @@ pub(super) fn render_timeline_track_row(
     let rm_id = track.id.clone();
     let cta_id = track.id.clone();
     let track_lbl = track.label.clone();
+    let is_visible = track.visible;
+    let is_locked = track.locked;
     let can_reorder = allow_track_reorder && track.draggable && track_count > 1;
+    let effective_move = allow_segment_move && !is_locked;
+    let effective_trim = allow_segment_trim && !is_locked;
+    let can_edit_kf = allow_keyframe_edit && !is_locked;
     let removable = track.removable && on_remove_track.is_some();
     let empty_prompt = track.empty_prompt.clone();
     let empty_action = track.empty_action_label.clone();
+    let has_keyframes = !track.keyframes.is_empty();
 
     let row_preview = seg_preview().and_then(|ap| {
         if ap.track_idx == track_idx {
@@ -283,10 +193,34 @@ pub(super) fn render_timeline_track_row(
         track.segments.iter().enumerate().collect();
     ordered_segs.sort_by(|(ia, a), (ib, b)| a.id.cmp(&b.id).then_with(|| ia.cmp(ib)));
 
+    let kf_span = if track.keyframes.len() >= 2 {
+        let min_t = track
+            .keyframes
+            .iter()
+            .map(|k| k.time)
+            .fold(f64::INFINITY, f64::min);
+        let max_t = track
+            .keyframes
+            .iter()
+            .map(|k| k.time)
+            .fold(0.0_f64, f64::max);
+        let l_pct = ((min_t / safe_dur) * 100.0).clamp(0.0, 100.0);
+        let w_pct = (((max_t - min_t) / safe_dur) * 100.0).clamp(0.0, 100.0 - l_pct);
+        Some((l_pct, w_pct))
+    } else {
+        None
+    };
+
+    let mut ordered_kfs: Vec<(usize, &TimelineKeyframe)> =
+        track.keyframes.iter().enumerate().collect();
+    ordered_kfs.sort_by(|(ia, a), (ib, b)| a.id.cmp(&b.id).then_with(|| ia.cmp(ib)));
+
     rsx! {
         div {
             key: "{track_id}",
             "data-dragging": "{is_row_dragging}",
+            "data-locked": "{is_locked}",
+            "data-muted-track": "{!is_visible}",
             class: "cw-tl-row",
             style: "transform:translateY({row_y:.1}px);--cw-track-rgb:{rgb_str};",
             div {
@@ -332,32 +266,104 @@ pub(super) fn render_timeline_track_row(
                         "{track_lbl}"
                     }
                 }
-                if removable {
-                    button {
-                        r#type: "button",
-                        aria_label: "Remove {track_lbl} track",
-                        title: "Remove track",
-                        class: "cw-tl-remove",
-                        onmousedown: move |evt| evt.stop_propagation(),
-                        ontouchstart: move |evt| evt.stop_propagation(),
-                        onclick: move |evt| {
-                            evt.stop_propagation();
-                            if let Some(cb) = &on_remove_track {
-                                cb.call(rm_id.clone());
-                            }
-                        },
-                        Icon { name: IconName::Trash, size: 12 }
+                div {
+                    class: "cw-row",
+                    style: "gap:2px;flex-shrink:0;",
+                    if show_track_toggles {
+                        button {
+                            r#type: "button",
+                            aria_label: if is_visible { "Hide {track_lbl} track" } else { "Show {track_lbl} track" },
+                            title: if is_visible { "Hide track" } else { "Show track" },
+                            "data-active": "{!is_visible}",
+                            class: "cw-tl-state-btn",
+                            onmousedown: move |evt| evt.stop_propagation(),
+                            onclick: move |evt| {
+                                evt.stop_propagation();
+                                let next_vis = !is_visible;
+                                if let Some(tr) = live_tracks.write().get_mut(track_idx) {
+                                    tr.visible = next_vis;
+                                }
+                                if let Some(cb) = &on_toggle_track_state {
+                                    cb.call((track_idx, next_vis, is_locked));
+                                }
+                            },
+                            Icon { name: if is_visible { IconName::Eye } else { IconName::EyeOff }, size: 12 }
+                        }
+                        button {
+                            r#type: "button",
+                            aria_label: if is_locked { "Unlock {track_lbl} track" } else { "Lock {track_lbl} track" },
+                            title: if is_locked { "Unlock track" } else { "Lock track" },
+                            "data-active": "{is_locked}",
+                            class: "cw-tl-state-btn",
+                            onmousedown: move |evt| evt.stop_propagation(),
+                            onclick: move |evt| {
+                                evt.stop_propagation();
+                                let next_lock = !is_locked;
+                                if let Some(tr) = live_tracks.write().get_mut(track_idx) {
+                                    tr.locked = next_lock;
+                                }
+                                if let Some(cb) = &on_toggle_track_state {
+                                    cb.call((track_idx, is_visible, next_lock));
+                                }
+                            },
+                            Icon { name: if is_locked { IconName::Lock } else { IconName::Unlock }, size: 12 }
+                        }
+                    }
+                    if removable {
+                        button {
+                            r#type: "button",
+                            aria_label: "Remove {track_lbl} track",
+                            title: "Remove track",
+                            class: "cw-tl-remove",
+                            onmousedown: move |evt| evt.stop_propagation(),
+                            ontouchstart: move |evt| evt.stop_propagation(),
+                            onclick: move |evt| {
+                                evt.stop_propagation();
+                                if let Some(cb) = &on_remove_track {
+                                    cb.call(rm_id.clone());
+                                }
+                            },
+                            Icon { name: IconName::Trash, size: 12 }
+                        }
                     }
                 }
             }
 
             div {
                 class: "cw-tl-lane",
+                ondoubleclick: move |evt| {
+                    if !can_edit_kf || !has_keyframes {
+                        return;
+                    }
+                    if let Some((ox, w)) = lane_bounds() {
+                        let raw_t = time_from_pointer_x(evt.data().client_coordinates().x, ox, w, safe_dur);
+                        let seq = *kf_seq.peek() + 1;
+                        kf_seq.set(seq);
+                        let mut next_list: Option<Vec<TimelineKeyframe>> = None;
+                        if let Some(tr) = live_tracks.write().get_mut(track_idx) {
+                            let updated = toggle_keyframe_at_time(
+                                &tr.keyframes,
+                                raw_t,
+                                snap_fps,
+                                safe_dur,
+                                0.14,
+                                format!("kf-auto-{seq}"),
+                                KeyframeEasing::Ease,
+                            );
+                            tr.keyframes = updated.clone();
+                            next_list = Some(updated);
+                        }
+                        if let (Some(list), Some(cb)) = (next_list, &on_change_keyframes) {
+                            cb.call((track_idx, list));
+                        }
+                    }
+                },
                 onmousedown: move |evt| {
                     evt.prevent_default();
                     begin_timeline_scrub(
                         evt.data().client_coordinates().x,
                         safe_dur,
+                        snap_fps,
                         drag,
                         ruler_el,
                         lane_bounds,
@@ -369,6 +375,7 @@ pub(super) fn render_timeline_track_row(
                         begin_timeline_scrub(
                             t.client_coordinates().x,
                             safe_dur,
+                            snap_fps,
                             drag,
                             ruler_el,
                             lane_bounds,
@@ -376,7 +383,7 @@ pub(super) fn render_timeline_track_row(
                         );
                     }
                 },
-                if track.segments.is_empty() {
+                if track.segments.is_empty() && track.keyframes.is_empty() {
                     div {
                         class: "cw-row",
                         style: "height:100%;justify-content:center;padding:0 10px;gap:10px;",
@@ -432,11 +439,32 @@ pub(super) fn render_timeline_track_row(
                                 ruler_el,
                                 lane_bounds,
                                 on_select_segment,
-                                allow_segment_trim,
-                                allow_segment_move,
+                                effective_trim,
+                                effective_move,
                                 swap_target_id.as_deref(),
                             )
                         }
+                    }
+                    if let Some((span_left, span_w)) = kf_span {
+                        div {
+                            aria_hidden: "true",
+                            class: "cw-tl-kf-span",
+                            style: "left:{span_left:.3}%;width:{span_w:.3}%;",
+                        }
+                    }
+                    for (kf_idx, kf) in ordered_kfs {
+                        {render_keyframe_marker(
+                            track_idx,
+                            kf_idx,
+                            kf,
+                            safe_dur,
+                            can_edit_kf,
+                            drag,
+                            live_tracks,
+                            ruler_el,
+                            lane_bounds,
+                            on_change_keyframes,
+                        )}
                     }
                 }
             }

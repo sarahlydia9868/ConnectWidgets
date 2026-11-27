@@ -1,8 +1,14 @@
 mod drag;
+pub mod keyframes;
+mod lane_items;
 pub mod model;
 mod track_row;
 pub mod view;
 
+pub use keyframes::{
+    clamp_work_area, clamp_work_area_edge, move_keyframe_time, snap_timeline_time,
+    toggle_keyframe_at_time, KeyframeEasing, TimelineKeyframe, WorkAreaEdge,
+};
 pub use model::{
     clamp_trimmed_segment, clamp_trimmed_segment_bounded, format_timecode, format_timecode_tenths,
     move_and_swap_segment, move_and_swap_segment_with_preview, target_track_index_from_y,

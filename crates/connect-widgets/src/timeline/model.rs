@@ -1,3 +1,4 @@
+use super::keyframes::TimelineKeyframe;
 use crate::icons::IconName;
 use crate::theme::normalize_hex;
 
@@ -112,6 +113,9 @@ pub struct TimelineTrack {
     pub leading: TimelineLeading,
     pub color_hex: String,
     pub segments: Vec<TimelineSegment>,
+    pub keyframes: Vec<TimelineKeyframe>,
+    pub visible: bool,
+    pub locked: bool,
     pub draggable: bool,
     pub removable: bool,
     pub empty_prompt: Option<String>,
@@ -130,6 +134,9 @@ impl TimelineTrack {
             leading: TimelineLeading::None,
             color_hex: color_hex.into(),
             segments: Vec::new(),
+            keyframes: Vec::new(),
+            visible: true,
+            locked: false,
             draggable: true,
             removable: false,
             empty_prompt: None,
@@ -154,6 +161,21 @@ impl TimelineTrack {
 
     pub fn with_segments(mut self, segments: Vec<TimelineSegment>) -> Self {
         self.segments = segments;
+        self
+    }
+
+    pub fn with_keyframes(mut self, keyframes: Vec<TimelineKeyframe>) -> Self {
+        self.keyframes = keyframes;
+        self
+    }
+
+    pub fn visible(mut self, visible: bool) -> Self {
+        self.visible = visible;
+        self
+    }
+
+    pub fn locked(mut self, locked: bool) -> Self {
+        self.locked = locked;
         self
     }
 

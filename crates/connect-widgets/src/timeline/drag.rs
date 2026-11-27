@@ -2,6 +2,9 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
+use super::keyframes::{
+    clamp_work_area_edge, move_keyframe_time, snap_timeline_time, TimelineKeyframe, WorkAreaEdge,
+};
 use super::model::{
     clamp_trimmed_segment_bounded, move_and_swap_segment_with_preview, target_track_index_from_y,
     time_from_pointer_x, SegmentSwapPreview, TimelineSegment, TimelineTrack, TrimEdge,
@@ -25,6 +28,13 @@ pub(super) enum TimelineDrag {
         track_idx: usize,
         seg_idx: usize,
         grab_offset: f64,
+    },
+    MoveKeyframe {
+        track_idx: usize,
+        kf_idx: usize,
+    },
+    WorkArea {
+        edge: WorkAreaEdge,
     },
     ReorderTrack {
         track_idx: usize,
@@ -60,6 +70,19 @@ pub(super) fn select_segment_in_tracks(
     }
 }
 
+pub(super) fn select_keyframe_in_tracks(
+    mut live_tracks: Signal<Vec<TimelineTrack>>,
+    track_idx: usize,
+    kf_idx: usize,
+) {
+    let mut list = live_tracks.write();
+    for (ti, tr) in list.iter_mut().enumerate() {
+        for (ki, kf) in tr.keyframes.iter_mut().enumerate() {
+            kf.selected = ti == track_idx && ki == kf_idx;
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(super) fn apply_timeline_pointer(
     cx: f64,
@@ -71,11 +94,15 @@ pub(super) fn apply_timeline_pointer(
     lane_bounds: Option<(f64, f64)>,
     tracks_bounds: Option<(f64, f64)>,
     mut live_tracks: Signal<Vec<TimelineTrack>>,
+    mut live_work_area: Signal<Option<(f64, f64)>>,
     safe_dur: f64,
+    snap_fps: Option<u32>,
     mut hover_time: Signal<Option<f64>>,
     on_scrub: EventHandler<f64>,
     on_trim_segment: Option<EventHandler<(usize, usize, f64, f64)>>,
     on_move_segments: Option<EventHandler<(usize, Vec<TimelineSegment>, usize)>>,
+    on_change_keyframes: Option<EventHandler<(usize, Vec<TimelineKeyframe>)>>,
+    on_work_area_change: Option<EventHandler<(f64, f64)>>,
     on_reorder_track: Option<EventHandler<(usize, usize)>>,
 ) {
     let state = drag();
@@ -126,11 +153,22 @@ pub(super) fn apply_timeline_pointer(
     let Some((ox, w)) = lane_bounds else {
         return;
     };
-    let t = time_from_pointer_x(cx, ox, w, safe_dur);
-    hover_time.set(Some(t));
+    let raw_t = time_from_pointer_x(cx, ox, w, safe_dur);
+    let snapped_t = snap_timeline_time(raw_t, snap_fps, safe_dur);
+    hover_time.set(Some(snapped_t));
 
     match state {
-        TimelineDrag::Scrub => on_scrub.call(t),
+        TimelineDrag::Scrub => on_scrub.call(snapped_t),
+        TimelineDrag::WorkArea { edge } => {
+            if let Some((w_in, w_out)) = live_work_area() {
+                let next_wa =
+                    clamp_work_area_edge(w_in, w_out, edge, raw_t, snap_fps, safe_dur, 0.4);
+                live_work_area.set(Some(next_wa));
+                if let Some(cb) = &on_work_area_change {
+                    cb.call(next_wa);
+                }
+            }
+        }
         TimelineDrag::Trim {
             track_idx,
             seg_idx,
@@ -141,7 +179,7 @@ pub(super) fn apply_timeline_pointer(
             max_bound,
         } => {
             let (ns, ne) = clamp_trimmed_segment_bounded(
-                orig_start, orig_end, edge, t, min_bound, max_bound, 0.4,
+                orig_start, orig_end, edge, snapped_t, min_bound, max_bound, 0.3,
             );
             if let Some(tr) = live_tracks.write().get_mut(track_idx) {
                 if let Some(seg) = tr.segments.get_mut(seg_idx) {
@@ -158,13 +196,18 @@ pub(super) fn apply_timeline_pointer(
             seg_idx,
             grab_offset,
         } => {
+            let adj_t = if snap_fps.is_some() {
+                snap_timeline_time(raw_t - grab_offset, snap_fps, safe_dur) + grab_offset
+            } else {
+                raw_t
+            };
             let maybe_out = {
                 let tracks_ref = live_tracks.read();
                 tracks_ref.get(track_idx).map(|tr| {
                     move_and_swap_segment_with_preview(
                         &tr.segments,
                         seg_idx,
-                        t,
+                        adj_t,
                         grab_offset,
                         safe_dur,
                     )
@@ -210,6 +253,28 @@ pub(super) fn apply_timeline_pointer(
                 }
             }
         }
+        TimelineDrag::MoveKeyframe { track_idx, kf_idx } => {
+            let maybe_kf = {
+                let tracks_ref = live_tracks.read();
+                tracks_ref
+                    .get(track_idx)
+                    .map(|tr| move_keyframe_time(&tr.keyframes, kf_idx, raw_t, snap_fps, safe_dur))
+            };
+            if let Some((updated_kfs, next_idx)) = maybe_kf {
+                if let Some(tr) = live_tracks.write().get_mut(track_idx) {
+                    tr.keyframes = updated_kfs.clone();
+                }
+                if next_idx != kf_idx {
+                    drag.set(TimelineDrag::MoveKeyframe {
+                        track_idx,
+                        kf_idx: next_idx,
+                    });
+                }
+                if let Some(cb) = &on_change_keyframes {
+                    cb.call((track_idx, updated_kfs));
+                }
+            }
+        }
         TimelineDrag::Idle | TimelineDrag::ReorderTrack { .. } => {}
     }
 }
@@ -217,6 +282,7 @@ pub(super) fn apply_timeline_pointer(
 pub(super) fn begin_timeline_scrub(
     cx: f64,
     safe_dur: f64,
+    snap_fps: Option<u32>,
     mut drag: Signal<TimelineDrag>,
     ruler_el: Signal<Option<Rc<MountedData>>>,
     mut lane_bounds: Signal<Option<(f64, f64)>>,
@@ -224,13 +290,15 @@ pub(super) fn begin_timeline_scrub(
 ) {
     drag.set(TimelineDrag::Scrub);
     if let Some((ox, w)) = lane_bounds() {
-        on_scrub.call(time_from_pointer_x(cx, ox, w, safe_dur));
+        let raw_t = time_from_pointer_x(cx, ox, w, safe_dur);
+        on_scrub.call(snap_timeline_time(raw_t, snap_fps, safe_dur));
     }
     spawn(async move {
         if let Some(el) = ruler_el() {
             if let Ok(r) = el.get_client_rect().await {
                 lane_bounds.set(Some((r.origin.x, r.size.width)));
-                on_scrub.call(time_from_pointer_x(cx, r.origin.x, r.size.width, safe_dur));
+                let raw_t = time_from_pointer_x(cx, r.origin.x, r.size.width, safe_dur);
+                on_scrub.call(snap_timeline_time(raw_t, snap_fps, safe_dur));
             }
         }
     });
