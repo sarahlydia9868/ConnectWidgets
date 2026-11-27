@@ -1,7 +1,8 @@
 use connect_widgets::{
-    Button, ButtonVariant, Checkbox, ColorSwatchPicker, ComboBox, ConnectThemeProvider,
-    ControlSize, DropDownButton, IconName, MenuActionItem, RadioGroup, RadioOption, RatingControl,
-    SelectOption, Slider, SplitButton, ToggleButton, ToggleSwitch,
+    normalize_range_bounds, sanitize_pin_value, try_append_tag, Button, ButtonVariant, Checkbox,
+    ColorSwatchPicker, ComboBox, ConnectThemeProvider, ControlSize, DropDownButton, IconName,
+    MenuActionItem, PinInput, RadioGroup, RadioOption, RangeSlider, RatingControl, SelectOption,
+    Slider, SplitButton, TagInput, ToggleButton, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -76,8 +77,40 @@ fn InputsShowcase() -> Element {
                 value: "#c97b63".to_string(),
                 on_change: move |_| {},
             }
+            RangeSlider {
+                label: Some("Frequency Window".to_string()),
+                value_label: Some("20% - 80%".to_string()),
+                value: (20.0, 80.0),
+                on_change: move |_| {},
+            }
+            TagInput {
+                label: Some("Release Tags".to_string()),
+                tags: vec!["rust".to_string(), "dioxus".to_string()],
+                max_tags: Some(5),
+                on_change: move |_| {},
+            }
+            PinInput {
+                label: Some("Verification PIN".to_string()),
+                length: 6,
+                value: "482910".to_string(),
+                on_change: move |_| {},
+            }
         }
     }
+}
+
+#[test]
+fn validates_range_tags_and_pin_helpers() {
+    assert_eq!(normalize_range_bounds(90.0, 30.0, 0.0, 100.0), (90.0, 90.0));
+    assert_eq!(normalize_range_bounds(-5.0, 120.0, 0.0, 100.0), (0.0, 100.0));
+
+    let base = vec!["rust".to_string()];
+    assert!(try_append_tag(&base, "RUST", Some(4), false).is_none());
+    let added = try_append_tag(&base, " wasm, ", Some(4), false).expect("appended tag");
+    assert_eq!(added, vec!["rust".to_string(), "wasm".to_string()]);
+
+    assert_eq!(sanitize_pin_value("48a-29!1099", 6, true), "482910");
+    assert_eq!(sanitize_pin_value("ab-12z", 4, false), "AB12");
 }
 
 #[test]
@@ -91,4 +124,7 @@ fn renders_all_basic_input_controls() {
     assert!(html.contains("aria-checked=\"mixed\""));
     assert!(html.contains("Dioxus 0.6"));
     assert!(html.contains("Global Accent"));
+    assert!(html.contains("Frequency Window"));
+    assert!(html.contains("2 / 5"));
+    assert!(html.contains("Verification PIN"));
 }

@@ -1,8 +1,12 @@
+pub mod advanced_inputs;
 pub mod button;
 pub mod select_combo;
 pub mod selection;
 pub mod slider_color;
 
+pub use advanced_inputs::{
+    normalize_range_bounds, sanitize_pin_value, try_append_tag, PinInput, RangeSlider, TagInput,
+};
 pub use button::{
     Button, ButtonVariant, ControlSize, DropDownButton, HyperlinkButton, IconButton,
     MenuActionItem, SplitButton, ToggleButton,

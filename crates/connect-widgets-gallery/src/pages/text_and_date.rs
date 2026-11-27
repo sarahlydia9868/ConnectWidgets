@@ -1,6 +1,7 @@
 use connect_widgets::{
     AutoSuggestBox, CalendarView, DatePicker, FloatingDateTimePicker, IconName, Kbd, NumberBox,
-    PasswordBox, SectionHeader, SuggestionItem, TextArea, TextBox, TimePicker,
+    PasswordBox, PinInput, SectionHeader, SuggestionItem, TagInput, TextArea, TextBox, TimePicker,
+    ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -12,6 +13,15 @@ pub fn TextFieldsPage() -> Element {
     let mut secret = use_signal(|| "CorrectHorseBatteryStaple".to_string());
     let mut query = use_signal(String::new);
     let mut replicas = use_signal(|| 4.0_f64);
+    let mut release_tags = use_signal(|| {
+        vec![
+            "dioxus-0.6".to_string(),
+            "frosted-glass".to_string(),
+            "wasm".to_string(),
+        ]
+    });
+    let mut pin_code = use_signal(|| "4829".to_string());
+    let mut pin_masked = use_signal(|| false);
     let mut notes = use_signal(|| {
         "Reusable cross-platform glassmorphic input controls with clean focus glow rings.".to_string()
     });
@@ -74,6 +84,38 @@ pub fn TextFieldsPage() -> Element {
                             max: 32.0,
                             step: 1.0,
                             on_change: move |v| replicas.set(v),
+                        }
+                    }
+                }
+
+                ControlSampleCard {
+                    title: "TagInput & PinInput".to_string(),
+                    description: "Interactive multi-chip tag entry (Enter or comma to append, Backspace to pop) and segmented OTP/PIN verification cells.".to_string(),
+                    code: "TagInput { label: Some(\"Targets\".into()), tags: tags(), max_tags: Some(6), on_change: move |t| tags.set(t) }\nPinInput { label: Some(\"Verification Code\".into()), length: 6, value: pin(), on_change: move |v| pin.set(v) }".to_string(),
+                    div {
+                        class: "cw-grid-2",
+                        TagInput {
+                            label: Some("Release Tags".to_string()),
+                            tags: release_tags(),
+                            max_tags: Some(6),
+                            on_change: move |next| release_tags.set(next),
+                        }
+                        div {
+                            class: "cw-stack-sm",
+                            PinInput {
+                                label: Some("2FA Verification Code".to_string()),
+                                length: 6,
+                                masked: pin_masked(),
+                                value: pin_code(),
+                                on_change: move |next| pin_code.set(next),
+                            }
+                            ToggleSwitch {
+                                small: true,
+                                checked: pin_masked(),
+                                on_toggle: move |v| pin_masked.set(v),
+                                on_label: Some("Masked digits".to_string()),
+                                off_label: Some("Plain digits".to_string()),
+                            }
                         }
                     }
                 }

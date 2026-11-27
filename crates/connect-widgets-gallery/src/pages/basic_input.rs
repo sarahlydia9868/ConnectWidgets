@@ -1,7 +1,8 @@
 use connect_widgets::{
     use_connect_theme, Button, ButtonVariant, Checkbox, ColorSwatchPicker, ComboBox, ControlSize,
     DropDownButton, HyperlinkButton, IconButton, IconName, MenuActionItem, RadioGroup, RadioOption,
-    RatingControl, SectionHeader, SelectOption, Slider, SplitButton, ToggleButton, ToggleSwitch,
+    RangeSlider, RatingControl, SectionHeader, SelectOption, Slider, SplitButton, ToggleButton,
+    ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -21,6 +22,7 @@ pub fn BasicInputPage() -> Element {
     let mut density = use_signal(|| "comfortable".to_string());
     let mut stack = use_signal(|| "dioxus".to_string());
     let mut volume = use_signal(|| 68.0_f64);
+    let mut freq_band = use_signal(|| (24.0_f64, 78.0_f64));
     let mut rating = use_signal(|| 4_u8);
 
     let c = checks();
@@ -238,6 +240,18 @@ pub fn BasicInputPage() -> Element {
                                 max: 100.0,
                                 value: volume(),
                                 on_change: move |v| volume.set(v),
+                            }
+                            RangeSlider {
+                                label: Some("Frequency Window".to_string()),
+                                value_label: Some(format!(
+                                    "{}% – {}%",
+                                    freq_band().0 as i32,
+                                    freq_band().1 as i32
+                                )),
+                                min: 0.0,
+                                max: 100.0,
+                                value: freq_band(),
+                                on_change: move |pair| freq_band.set(pair),
                             }
                             RatingControl {
                                 label: Some("Component Polish".to_string()),

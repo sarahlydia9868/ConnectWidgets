@@ -71,20 +71,23 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 10] = [
     CategoryMeta {
         id: GalleryPageId::BasicInput,
         title: "Basic Input",
-        subtitle: "Buttons, split & dropdown menus, switches, checkboxes, radios, combo boxes, sliders, ratings, and swatches.",
+        subtitle: "Buttons, split & dropdown menus, switches, checkboxes, radios, combo boxes, dual-range sliders, ratings, and swatches.",
         icon: IconName::MousePointer,
         controls: &[
             "Button", "IconButton", "ToggleButton", "SplitButton", "DropDownButton",
             "HyperlinkButton", "ToggleSwitch", "Checkbox", "RadioGroup", "ComboBox",
-            "Select", "Slider", "RatingControl", "ColorSwatchPicker",
+            "Select", "Slider", "RangeSlider", "RatingControl", "ColorSwatchPicker",
         ],
     },
     CategoryMeta {
         id: GalleryPageId::TextFields,
         title: "Text & Fields",
-        subtitle: "Single-line inputs, revealable password fields, auto-suggest search, numeric steppers, text areas, and keycaps.",
+        subtitle: "Single-line inputs, revealable password fields, auto-suggest search, tag & PIN inputs, numeric steppers, text areas, and keycaps.",
         icon: IconName::Type,
-        controls: &["TextBox", "PasswordBox", "SearchBox", "AutoSuggestBox", "NumberBox", "TextArea", "Kbd", "CodeBlock"],
+        controls: &[
+            "TextBox", "PasswordBox", "SearchBox", "AutoSuggestBox",
+            "TagInput", "PinInput", "NumberBox", "TextArea", "Kbd", "CodeBlock",
+        ],
     },
     CategoryMeta {
         id: GalleryPageId::DateTime,
