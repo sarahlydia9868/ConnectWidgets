@@ -68,20 +68,24 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 11] = [
     CategoryMeta {
         id: GalleryPageId::Windows,
         title: "Windows & Shells",
-        subtitle: "8-way resizable desktop windows, draggable floating glass windows, and multi-tab slide-over drawers.",
+        subtitle: "8-way resizable translucent windows with Ghost Eye peek-through, Edge Aero-Snap, MinimizedWindowShelf, and slide-over drawers.",
         icon: IconName::AppWindow,
-        controls: &["ResizableWindow", "FloatingWindow", "DrawerShell", "WindowRect"],
+        controls: &[
+            "ResizableWindow", "FloatingWindow", "MinimizedWindowShelf",
+            "DrawerShell", "WindowSnapZone", "WindowRect",
+        ],
     },
     CategoryMeta {
         id: GalleryPageId::BasicInput,
         title: "Basic Input",
-        subtitle: "Buttons, split & dropdown menus, switches, radios, sliders, 2D HSV color picker, gradient stop editor, and swatches.",
+        subtitle: "Tactile buttons, spring MorphingButton, rotary knobs, 2D XY vector pads, frosted color popovers, 2D HSV studio, and gradient stop editors.",
         icon: IconName::MousePointer,
         controls: &[
-            "Button", "IconButton", "ToggleButton", "SplitButton", "DropDownButton",
-            "HyperlinkButton", "ToggleSwitch", "Checkbox", "RadioGroup", "ComboBox",
-            "Select", "Slider", "RangeSlider", "RatingControl", "ColorSwatchPicker",
-            "HsvColorPicker", "GradientBarEditor", "AngleDial",
+            "Button", "MorphingButton", "IconButton", "ToggleButton", "SplitButton",
+            "DropDownButton", "HyperlinkButton", "ToggleSwitch", "Checkbox", "RadioGroup",
+            "ComboBox", "Select", "Slider", "RangeSlider", "RotaryKnob", "XyVectorPad",
+            "RatingControl", "ColorSwatchPicker", "ColorSwatchPopover", "HsvColorPicker",
+            "GradientBarEditor", "AngleDial",
         ],
     },
     CategoryMeta {
@@ -114,7 +118,7 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 11] = [
     CategoryMeta {
         id: GalleryPageId::Layout,
         title: "Layout & Surfaces",
-        subtitle: "Tactile frosted panels, dockable split workspaces, interactive cards, expanders, accordions, split panes, and dividers.",
+        subtitle: "Refractive frosted panels, spotlight-interactive cards, dockable split workspaces, expanders, accordions, split panes, and dividers.",
         icon: IconName::Layers,
         controls: &[
             "GlassPanel", "GlassCard", "DockableWorkspace", "SectionHeader", "Divider",
@@ -134,43 +138,49 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 11] = [
     CategoryMeta {
         id: GalleryPageId::DialogsFlyouts,
         title: "Dialogs & Flyouts",
-        subtitle: "Modal content dialogs, spotlight command palettes, right-click context menus, popovers, tooltips, and teaching tips.",
+        subtitle: "Modal dialogs, spotlight command palettes, keyboard shortcut modals, radial pie menus, context menus, popovers, and teaching tips.",
         icon: IconName::MessageSquare,
         controls: &[
-            "ContentDialog", "ModalDialog", "CommandPalette", "ContextMenuArea",
-            "Popover", "MenuFlyout", "Tooltip", "TeachingTip",
+            "ContentDialog", "ModalDialog", "CommandPalette", "ShortcutSheetModal",
+            "RadialPieMenu", "RadialPieMenuArea", "ContextMenuArea", "Popover",
+            "MenuFlyout", "Tooltip", "TeachingTip",
         ],
     },
     CategoryMeta {
         id: GalleryPageId::StatusInfo,
         title: "Status, Info & Media",
-        subtitle: "Multi-track StudioTimeline, AudioWaveformScrubber, SVG Area/Bar/Donut charts, KPI stat cards, timelines, toasts, and dropzones.",
+        subtitle: "StudioTimeline, AudioWaveformScrubber, BeforeAfterSlider, GaugeMeter, SVG charts, 3D toast deck, NotificationCenterPopover, and KPI cards.",
         icon: IconName::Bell,
         controls: &[
-            "StudioTimeline", "AudioWaveformScrubber", "LineAreaChart", "BarChart",
-            "DonutChart", "StatCard", "Sparkline", "Timeline", "InfoBar", "InfoBadge",
-            "ProgressBar", "ProgressRing", "ToastProvider", "Avatar", "AvatarGroup",
-            "Skeleton", "EmptyState", "FileDropzone",
+            "StudioTimeline", "AudioWaveformScrubber", "BeforeAfterSlider", "GaugeMeter",
+            "LineAreaChart", "BarChart", "DonutChart", "NotificationCenterPopover",
+            "StatCard", "Sparkline", "Timeline", "InfoBar", "InfoBadge", "ProgressBar",
+            "ProgressRing", "ToastProvider", "Avatar", "AvatarGroup", "Skeleton",
+            "EmptyState", "FileDropzone",
         ],
     },
     CategoryMeta {
         id: GalleryPageId::CanvasMotion,
         title: "Canvas, Motion & Inspectors",
-        subtitle: "2D interactive stage with free-transform gizmo, rulers, marquee, minimap, motion paths, node graphs, and sprite slicers.",
+        subtitle: "2D stage with corner rotation, edge skew, stationary pivot, ContextualFloatingBar, KeyframeCurveEditor, LayerStackPanel, and NodeGraphEditor.",
         icon: IconName::Sparkles,
         controls: &[
-            "InteractiveCanvas", "NodeGraphEditor", "CanvasMinimap", "CanvasRuler",
-            "MotionPathOverlay", "OnionSkinRangeBar", "TransformInspector", "ScrubNumberInput",
-            "CubicBezierEditor", "HierarchyTree", "ToolDock", "AssetTileGrid", "GridSlicePreview",
+            "InteractiveCanvas", "ContextualFloatingBar", "KeyframeCurveEditor",
+            "LayerStackPanel", "NodeGraphEditor", "CanvasMinimap", "CanvasRuler",
+            "MotionPathOverlay", "OnionSkinRangeBar", "TransformInspector",
+            "ScrubNumberInput", "CubicBezierEditor", "HierarchyTree", "ToolDock",
+            "AssetTileGrid", "GridSlicePreview",
         ],
     },
     CategoryMeta {
         id: GalleryPageId::Theming,
         title: "Theming & Tokens",
-        subtitle: "Dynamic accent shade synthesis, Windows & Android system accent + auto dark/light sync, and scoped CSS custom properties.",
+        subtitle: "Live Liquid Glass customizer, Windows & Android system accent + auto dark/light sync, contrast guard, and scoped CSS custom properties.",
         icon: IconName::Palette,
         controls: &[
             "ConnectThemeProvider",
+            "GlassCustomizerPanel",
+            "GlassCustomizerPopover",
             "ThemePreference",
             "use_connect_theme",
             "detect_system_accent_hex",
@@ -210,7 +220,7 @@ pub fn HomeOverviewPage(on_navigate: EventHandler<GalleryPageId>) -> Element {
                         p {
                             class: "cw-text-sm cw-text-muted",
                             style: "max-width:680px;",
-                            "Explore 65+ general-purpose cross-platform Dioxus controls crafted with translucent frosted glass surfaces, self-contained zero-Node CSS, and 8-way resizable windowing."
+                            "Explore 90+ general-purpose and creative-studio cross-platform Dioxus controls crafted with translucent Liquid Glass surfaces, OS accent sync, self-contained zero-Node CSS, and 8-way resizable windowing."
                         }
                     }
 
