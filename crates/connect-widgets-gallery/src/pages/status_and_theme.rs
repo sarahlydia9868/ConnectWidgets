@@ -2,7 +2,8 @@ use connect_widgets::{
     use_connect_theme, use_toast, Avatar, AvatarGroup, BadgeSeverity, Button, ButtonVariant,
     CodeBlock, ColorSwatchPicker, ControlSize, EmptyState, FileDropzone, GlassCard, IconName,
     InfoBadge, InfoBar, PresenceStatus, ProgressBar, ProgressRing, SectionHeader, SegmentedControl,
-    Skeleton, Slider, StatusSeverity, TabOption, ThemeMode, ToggleSwitchRow,
+    Skeleton, Slider, StatCard, StatusSeverity, TabOption, ThemeMode, Timeline, TimelineItem,
+    ToggleSwitchRow, TrendDirection,
 };
 use dioxus::prelude::*;
 
@@ -35,9 +36,55 @@ pub fn StatusInfoPage() -> Element {
 
             SampleGrid {
                 ControlSampleCard {
+                    full_span: true,
+                    title: "StatCard, Sparkline & Timeline".to_string(),
+                    description: "Pure-RSX vector sparklines inside KPI telemetry cards paired with a chronological activity timeline.".to_string(),
+                    code: "StatCard {\n    title: \"Frame Latency\",\n    value: \"1.8 ms\",\n    delta: Some(\"-14%\".into()),\n    trend: TrendDirection::Up,\n    sparkline: Some(vec![3.1, 2.8, 2.5, 2.2, 1.9, 1.8]),\n}".to_string(),
+                    div {
+                        class: "cw-grid-2",
+                        div {
+                            class: "cw-stack-md",
+                            StatCard {
+                                title: "VirtualDom Patch Latency".to_string(),
+                                value: "1.8 ms".to_string(),
+                                delta: Some("+18% faster".to_string()),
+                                trend: TrendDirection::Up,
+                                subtitle: Some("vs previous build".to_string()),
+                                icon: Some(IconName::Rocket),
+                                sparkline: Some(vec![18.0, 24.0, 22.0, 31.0, 36.0, 44.0, 52.0]),
+                            }
+                            StatCard {
+                                title: "Embedded Stylesheet Footprint".to_string(),
+                                value: "21.4 kB".to_string(),
+                                delta: Some("Zero Node".to_string()),
+                                trend: TrendDirection::Neutral,
+                                subtitle: Some("self-contained CSS".to_string()),
+                                icon: Some(IconName::Layers),
+                                sparkline: Some(vec![20.0, 20.5, 21.0, 21.1, 21.4, 21.4]),
+                            }
+                        }
+                        Timeline {
+                            items: vec![
+                                TimelineItem::new("e1", "Release v0.3.0 Tagged", "Just now")
+                                    .with_description("Added CommandPalette, Stepper, ResizableSplitPane, and telemetry widgets.")
+                                    .with_severity(BadgeSeverity::Success)
+                                    .with_icon(IconName::Check),
+                                TimelineItem::new("e2", "Keyboard Navigation Verified", "12m ago")
+                                    .with_description("Focus-visible rings and Escape dismissal active across overlays.")
+                                    .with_severity(BadgeSeverity::Accent)
+                                    .with_icon(IconName::Sparkles),
+                                TimelineItem::new("e3", "Workspace Hygiene Check", "28m ago")
+                                    .with_description("All source modules within 560-line modular cap.")
+                                    .with_severity(BadgeSeverity::Neutral),
+                            ],
+                        }
+                    }
+                }
+
+                ControlSampleCard {
                     title: "InfoBar & Toast Notifications".to_string(),
-                    description: "Inline contextual status bars across four severities plus stacked floating toasts.".to_string(),
-                    code: "let mut toast = use_toast();\ntoast.push(\"Saved\", Some(\"Changes synced.\".into()), StatusSeverity::Success);".to_string(),
+                    description: "Inline contextual status bars across four severities plus stacked floating toasts with optional action buttons.".to_string(),
+                    code: "let mut toast = use_toast();\ntoast.push_with_action(\"Saved\", Some(\"Changes synced.\".into()), StatusSeverity::Success, Some(\"Acknowledge\".into()));".to_string(),
                     div {
                         class: "cw-stack-sm cw-w-full",
                         InfoBar {
@@ -45,17 +92,27 @@ pub fn StatusInfoPage() -> Element {
                             title: "System Update".to_string(),
                             message: "Design tokens ready for cross-platform builds.".to_string(),
                             action: Some(rsx! {
-                                Button {
-                                    size: ControlSize::Sm,
-                                    variant: ButtonVariant::Accent,
-                                    onclick: move |_| {
-                                        toast.push(
-                                            "Toast Dispatched",
-                                            Some("Stacked glass notification active.".into()),
-                                            StatusSeverity::Success,
-                                        );
-                                    },
-                                    "Trigger Toast"
+                                div {
+                                    class: "cw-row",
+                                    Button {
+                                        size: ControlSize::Sm,
+                                        variant: ButtonVariant::Accent,
+                                        onclick: move |_| {
+                                            toast.push_with_action(
+                                                "Toast Dispatched",
+                                                Some("Stacked glass notification with action.".into()),
+                                                StatusSeverity::Success,
+                                                Some("Acknowledge".into()),
+                                            );
+                                        },
+                                        "Trigger Toast"
+                                    }
+                                    Button {
+                                        size: ControlSize::Sm,
+                                        variant: ButtonVariant::Subtle,
+                                        onclick: move |_| toast.clear_all(),
+                                        "Clear"
+                                    }
                                 }
                             }),
                         }

@@ -119,9 +119,9 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 10] = [
     CategoryMeta {
         id: GalleryPageId::Collections,
         title: "Collections & Data",
-        subtitle: "Sortable & selectable data tables, hierarchical tree views, rich list views, and removable tag chips.",
+        subtitle: "Sortable & selectable data tables, key-value property lists, hierarchical tree views, rich list views, and tag chips.",
         icon: IconName::FolderTree,
-        controls: &["DataTable", "TreeView", "ListView", "TagChip"],
+        controls: &["DataTable", "PropertyList", "TreeView", "ListView", "TagChip"],
     },
     CategoryMeta {
         id: GalleryPageId::DialogsFlyouts,
@@ -136,9 +136,13 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 10] = [
     CategoryMeta {
         id: GalleryPageId::StatusInfo,
         title: "Status & Info",
-        subtitle: "Severity info bars, toast notifications, progress bars/rings, badges, avatars, skeletons, and dropzones.",
+        subtitle: "KPI stat cards with SVG sparklines, timelines, severity info bars, toast notifications, progress controls, and dropzones.",
         icon: IconName::Bell,
-        controls: &["InfoBar", "InfoBadge", "ProgressBar", "ProgressRing", "ToastProvider", "Avatar", "AvatarGroup", "Skeleton", "EmptyState", "FileDropzone"],
+        controls: &[
+            "StatCard", "Sparkline", "Timeline", "InfoBar", "InfoBadge",
+            "ProgressBar", "ProgressRing", "ToastProvider", "Avatar",
+            "AvatarGroup", "Skeleton", "EmptyState", "FileDropzone",
+        ],
     },
     CategoryMeta {
         id: GalleryPageId::Theming,
@@ -167,7 +171,7 @@ pub fn HomeOverviewPage(on_navigate: EventHandler<GalleryPageId>) -> Element {
                         class: "cw-stack-sm",
                         div {
                             class: "cw-row-wrap",
-                            TagChip { label: "ConnectWidgets v0.2".to_string(), selected: true }
+                            TagChip { label: "ConnectWidgets v0.3".to_string(), selected: true }
                             TagChip { label: "100% Rust + Dioxus".to_string() }
                             TagChip { label: "Desktop · Web · Android · iOS".to_string() }
                         }
@@ -179,7 +183,7 @@ pub fn HomeOverviewPage(on_navigate: EventHandler<GalleryPageId>) -> Element {
                         p {
                             class: "cw-text-sm cw-text-muted",
                             style: "max-width:680px;",
-                            "Explore 55+ general-purpose cross-platform Dioxus controls crafted with translucent frosted glass surfaces, self-contained zero-Node CSS, and 8-way resizable windowing."
+                            "Explore 65+ general-purpose cross-platform Dioxus controls crafted with translucent frosted glass surfaces, self-contained zero-Node CSS, and 8-way resizable windowing."
                         }
                     }
 

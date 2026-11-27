@@ -24,14 +24,14 @@ crates/
 │   ├── src/
 │   │   ├── icons.rs              # Pure RSX vector icon set
 │   │   ├── theme/                # Palette synthesis & ConnectThemeProvider
-│   │   ├── input/                # Buttons, selection controls, ComboBox, Slider, Rating, ColorPicker
+│   │   ├── input/                # Buttons, selection, ComboBox, Slider, RangeSlider, TagInput, PinInput
 │   │   ├── text/                 # TextBox, PasswordBox, AutoSuggestBox, NumberBox, CodeBlock
 │   │   ├── datetime/             # Pure-Rust calendar engine & date/time pickers
-│   │   ├── navigation/           # NavigationView, SegmentedControl, PivotTabs, TabView, CommandBar
-│   │   ├── layout/               # GlassPanel, GlassCard, Divider, Expander, Accordion, SplitView
-│   │   ├── collections/          # DataTable, TreeView, ListView, TagChip
-│   │   ├── overlays/             # ResizableWindow, FloatingWindow, DrawerShell, ModalDialog, Flyouts
-│   │   └── feedback/             # InfoBar, InfoBadge, Progress, ToastProvider, Avatar, Dropzone
+│   │   ├── navigation/           # NavigationView, SegmentedControl, PivotTabs, TabView, Stepper, CommandBar
+│   │   ├── layout/               # GlassPanel, GlassCard, Divider, Expander, SplitView, ResizableSplitPane
+│   │   ├── collections/          # DataTable, PropertyList, TreeView, ListView, TagChip
+│   │   ├── overlays/             # ResizableWindow, FloatingWindow, CommandPalette, ContextMenuArea, Flyouts
+│   │   └── feedback/             # StatCard, Sparkline, Timeline, InfoBar, Progress, ToastProvider, Avatar
 │   └── tests/                    # Unit, VirtualDom SSR, and file line-cap test suites
 └── connect-widgets-gallery/
     └── src/

@@ -1,8 +1,8 @@
 use connect_widgets::{
     BadgeSeverity, Button, ButtonVariant, ColumnAlign, CommandPalette, CommandPaletteItem,
     ContentDialog, ContextMenuArea, DataTable, FlyoutMenuItem, Icon, IconName, ListItem, ListView,
-    MenuFlyout, Popover, PresenceStatus, SectionHeader, TableCell, TableColumn, TableRow, TagChip,
-    TeachingTip, Tooltip, TreeNode, TreeView,
+    MenuFlyout, Popover, PresenceStatus, PropertyEntry, PropertyList, SectionHeader, TableCell,
+    TableColumn, TableRow, TagChip, TeachingTip, Tooltip, TreeNode, TreeView,
 };
 use dioxus::prelude::*;
 
@@ -145,6 +145,22 @@ pub fn CollectionsPage() -> Element {
                                 }
                             }
                         }
+                    }
+                }
+                ControlSampleCard {
+                    full_span: true,
+                    title: "PropertyList".to_string(),
+                    description: "Structured frosted-glass key-value inspector rows with monospace formatting, severity badges, and one-click copy.".to_string(),
+                    code: "PropertyList {\n    title: Some(\"Runtime Descriptor\".into()),\n    entries: vec![PropertyEntry::new(\"id\", \"Package\", \"connect-widgets\").mono().copyable()],\n}".to_string(),
+                    PropertyList {
+                        title: Some("Workspace Crate Metadata".to_string()),
+                        entries: vec![
+                            PropertyEntry::new("pkg", "Crate Name", "connect-widgets").mono().copyable(),
+                            PropertyEntry::new("framework", "UI Runtime", "Dioxus 0.6 VirtualDom"),
+                            PropertyEntry::new("targets", "Targets", "Desktop · Web · Android · iOS"),
+                            PropertyEntry::new("safety", "Unsafe Code Policy", "Forbid")
+                                .with_badge(BadgeSeverity::Success),
+                        ],
                     }
                 }
             }

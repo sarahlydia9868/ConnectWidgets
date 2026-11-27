@@ -1,7 +1,11 @@
 pub mod media;
 pub mod status;
+pub mod telemetry;
 pub mod toast;
 
 pub use media::{Avatar, AvatarGroup, EmptyState, FileDropzone, PresenceStatus, Skeleton};
 pub use status::{BadgeSeverity, InfoBadge, InfoBar, ProgressBar, ProgressRing, StatusSeverity};
+pub use telemetry::{
+    build_sparkline_paths, Sparkline, StatCard, Timeline, TimelineItem, TrendDirection,
+};
 pub use toast::{use_toast, ToastContext, ToastMessage, ToastProvider};

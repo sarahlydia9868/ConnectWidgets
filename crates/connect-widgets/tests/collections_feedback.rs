@@ -1,8 +1,9 @@
 use connect_widgets::{
-    Avatar, AvatarGroup, BadgeSeverity, ColumnAlign, ConnectThemeProvider, DataTable, EmptyState,
-    FileDropzone, IconName, InfoBadge, InfoBar, ListItem, ListView, PresenceStatus, ProgressBar,
-    ProgressRing, Skeleton, StatusSeverity, TableCell, TableColumn, TableRow, TagChip,
-    ToastProvider, TreeNode, TreeView,
+    build_sparkline_paths, Avatar, AvatarGroup, BadgeSeverity, ColumnAlign, ConnectThemeProvider,
+    DataTable, EmptyState, FileDropzone, IconName, InfoBadge, InfoBar, ListItem, ListView,
+    PresenceStatus, ProgressBar, ProgressRing, PropertyEntry, PropertyList, Skeleton, Sparkline,
+    StatCard, StatusSeverity, TableCell, TableColumn, TableRow, TagChip, Timeline, TimelineItem,
+    ToastProvider, TreeNode, TreeView, TrendDirection,
 };
 use dioxus::prelude::*;
 
@@ -73,9 +74,42 @@ fn CollectionsFeedbackProbe() -> Element {
                     description: "Drop an archive to begin.".to_string(),
                 }
                 FileDropzone { on_file_selected: move |_| {} }
+                PropertyList {
+                    title: Some("Inspector Metadata".to_string()),
+                    entries: vec![
+                        PropertyEntry::new("pkg", "Package", "connect-widgets").mono().copyable(),
+                        PropertyEntry::new("tier", "Stability", "Verified").with_badge(BadgeSeverity::Success),
+                    ],
+                }
+                StatCard {
+                    title: "Patch Latency".to_string(),
+                    value: "1.8 ms".to_string(),
+                    delta: Some("+18%".to_string()),
+                    trend: TrendDirection::Up,
+                    sparkline: Some(vec![10.0, 20.0, 18.0, 32.0]),
+                }
+                Sparkline { data: vec![4.0, 8.0, 6.0, 12.0] }
+                Timeline {
+                    items: vec![
+                        TimelineItem::new("t1", "Release Tagged", "Just now")
+                            .with_description("Cross-platform targets verified."),
+                    ],
+                }
             }
         }
     }
+}
+
+#[test]
+fn synthesizes_svg_sparkline_geometry() {
+    let (line, area) = build_sparkline_paths(&[10.0, 20.0, 30.0], 100.0, 40.0, 4.0);
+    assert!(line.starts_with("M 4.0 "));
+    assert!(line.contains(" L 50.0 "));
+    assert!(area.ends_with(" Z"));
+
+    let (empty_l, empty_a) = build_sparkline_paths(&[], 100.0, 40.0, 4.0);
+    assert!(empty_l.is_empty());
+    assert!(empty_a.is_empty());
 }
 
 #[test]
@@ -89,4 +123,7 @@ fn renders_collections_and_feedback_controls() {
     assert!(html.contains("Verification Passed"));
     assert!(html.contains("64%"));
     assert!(html.contains("+1"));
+    assert!(html.contains("Inspector Metadata"));
+    assert!(html.contains("Patch Latency"));
+    assert!(html.contains("Release Tagged"));
 }

@@ -7,7 +7,7 @@ Targets **Windows, macOS, Linux, Android, iOS, and Web (WASM)** from a single pl
 ## Workspace Crates
 
 - `crates/connect-widgets`: Reusable third-party Dioxus UI component library crate (zero external build tools required).
-- `crates/connect-widgets-gallery`: Interactive WinUI-style Component Explorer covering 55+ controls across 10 categories, responsive from mobile portrait screens to ultrawide monitors.
+- `crates/connect-widgets-gallery`: Interactive WinUI-style Component Explorer covering 65+ controls across 10 categories, responsive from mobile portrait screens to ultrawide monitors.
 
 ## Quick Start
 
@@ -51,14 +51,14 @@ pub fn App() -> Element {
 ## Component Catalog
 
 - **Windows & Shells**: `ResizableWindow` (8-direction resize, maximize/restore, shade, live size badge), `FloatingWindow` (draggable + collapsible), `DrawerShell`.
-- **Basic Input**: `Button`, `IconButton`, `ToggleButton`, `SplitButton`, `DropDownButton`, `HyperlinkButton`, `ToggleSwitch`, `ToggleSwitchRow`, `Checkbox` (tri-state), `RadioGroup`, `ComboBox`, `Select`, `Slider`, `RatingControl`, `ColorSwatchPicker`.
-- **Text & Fields**: `TextBox`, `PasswordBox`, `SearchBox`, `AutoSuggestBox`, `NumberBox`, `TextArea`, `Kbd`, `CodeBlock`.
+- **Basic Input**: `Button`, `IconButton`, `ToggleButton`, `SplitButton`, `DropDownButton`, `HyperlinkButton`, `ToggleSwitch`, `ToggleSwitchRow`, `Checkbox` (tri-state), `RadioGroup`, `ComboBox`, `Select`, `Slider`, `RangeSlider`, `RatingControl`, `ColorSwatchPicker`.
+- **Text & Fields**: `TextBox`, `PasswordBox`, `SearchBox`, `AutoSuggestBox`, `TagInput`, `PinInput`, `NumberBox`, `TextArea`, `Kbd`, `CodeBlock`.
 - **Date & Time**: `CalendarView`, `DatePicker`, `TimePicker`, `FloatingDateTimePicker`, pure-Rust calendar utilities.
-- **Navigation**: `NavigationView` (collapsible desktop rail + mobile portrait drawer), `SegmentedControl`, `PivotTabs`, `TabView`, `BreadcrumbBar`, `CommandBar`, `Pagination`.
-- **Layout & Surfaces**: `GlassPanel`, `GlassCard`, `SectionHeader`, `Divider`, `Expander`, `Accordion`, `SplitView`.
-- **Collections & Data**: `DataTable` (sortable columns + row selection), `TreeView`, `ListView`, `TagChip`.
-- **Dialogs & Flyouts**: `ContentDialog`, `ModalDialog`, `Popover`, `MenuFlyout`, `Tooltip`, `TeachingTip`.
-- **Status, Info & Media**: `InfoBar`, `InfoBadge`, `ProgressBar`, `ProgressRing`, `ToastProvider`, `use_toast`, `Avatar`, `AvatarGroup`, `Skeleton`, `EmptyState`, `FileDropzone`.
+- **Navigation**: `NavigationView` (collapsible desktop rail + mobile portrait drawer), `SegmentedControl`, `PivotTabs`, `TabView`, `Stepper`, `BreadcrumbBar`, `CommandBar`, `Pagination`.
+- **Layout & Surfaces**: `GlassPanel`, `GlassCard`, `SectionHeader`, `Divider`, `Expander`, `Accordion`, `SplitView`, `ResizableSplitPane`.
+- **Collections & Data**: `DataTable` (sortable columns + row selection), `PropertyList`, `TreeView`, `ListView`, `TagChip`.
+- **Dialogs & Flyouts**: `ContentDialog`, `ModalDialog`, `CommandPalette`, `ContextMenuArea`, `Popover`, `MenuFlyout`, `Tooltip`, `TeachingTip`.
+- **Status, Info & Media**: `StatCard`, `Sparkline`, `Timeline`, `InfoBar`, `InfoBadge`, `ProgressBar`, `ProgressRing`, `ToastProvider`, `use_toast`, `Avatar`, `AvatarGroup`, `Skeleton`, `EmptyState`, `FileDropzone`.
 - **Theming & Icons**: `ConnectThemeProvider`, `use_connect_theme`, `compute_accent_palette`, `ACCENT_PRESETS`, `Icon`, `IconName`.
 
 ## Running & Cross-Platform Targets
