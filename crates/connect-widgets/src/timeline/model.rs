@@ -1,12 +1,42 @@
 use crate::icons::IconName;
 use crate::theme::normalize_hex;
 
-pub const TIMELINE_GUTTER_WIDTH: f64 = 148.0;
+pub const TIMELINE_GUTTER_WIDTH: f64 = 144.0;
+pub const TIMELINE_ROW_HEIGHT: f64 = 44.0;
+pub const TIMELINE_ROW_GAP: f64 = 6.0;
+pub const TIMELINE_ROW_PITCH: f64 = TIMELINE_ROW_HEIGHT + TIMELINE_ROW_GAP;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum TrimEdge {
     Start,
     End,
+}
+
+/// Optional leading visual for a timeline track header or segment.
+/// Defaults to `None` so widget consumers have clean labels unless they opt in
+/// to an `Icon` or custom `Image` URL / data URI.
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub enum TimelineLeading {
+    #[default]
+    None,
+    Icon(IconName),
+    Image(String),
+}
+
+#[derive(Clone, PartialEq, Debug)]
+pub struct SegmentSwapPreview {
+    pub start: f64,
+    pub end: f64,
+    pub label: String,
+    pub target_seg_id: String,
+}
+
+#[derive(Clone, PartialEq, Debug)]
+pub struct SegmentMoveOutcome {
+    pub segments: Vec<TimelineSegment>,
+    pub active_index: usize,
+    pub swapped: bool,
+    pub preview: Option<SegmentSwapPreview>,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -16,7 +46,10 @@ pub struct TimelineSegment {
     pub end: f64,
     pub label: String,
     pub detail: Option<String>,
+    pub leading: TimelineLeading,
     pub selected: bool,
+    pub movable: bool,
+    pub trimmable: bool,
 }
 
 impl TimelineSegment {
@@ -29,7 +62,10 @@ impl TimelineSegment {
             end: e,
             label: label.into(),
             detail: None,
+            leading: TimelineLeading::None,
             selected: false,
+            movable: true,
+            trimmable: true,
         }
     }
 
@@ -42,15 +78,41 @@ impl TimelineSegment {
         self.selected = selected;
         self
     }
+
+    pub fn with_icon(mut self, icon: IconName) -> Self {
+        self.leading = TimelineLeading::Icon(icon);
+        self
+    }
+
+    pub fn with_image(mut self, src: impl Into<String>) -> Self {
+        self.leading = TimelineLeading::Image(src.into());
+        self
+    }
+
+    pub fn with_leading(mut self, leading: TimelineLeading) -> Self {
+        self.leading = leading;
+        self
+    }
+
+    pub fn movable(mut self, movable: bool) -> Self {
+        self.movable = movable;
+        self
+    }
+
+    pub fn trimmable(mut self, trimmable: bool) -> Self {
+        self.trimmable = trimmable;
+        self
+    }
 }
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct TimelineTrack {
     pub id: String,
     pub label: String,
-    pub icon: IconName,
+    pub leading: TimelineLeading,
     pub color_hex: String,
     pub segments: Vec<TimelineSegment>,
+    pub draggable: bool,
     pub removable: bool,
     pub empty_prompt: Option<String>,
     pub empty_action_label: Option<String>,
@@ -60,23 +122,43 @@ impl TimelineTrack {
     pub fn new(
         id: impl Into<String>,
         label: impl Into<String>,
-        icon: IconName,
         color_hex: impl Into<String>,
     ) -> Self {
         Self {
             id: id.into(),
             label: label.into(),
-            icon,
+            leading: TimelineLeading::None,
             color_hex: color_hex.into(),
             segments: Vec::new(),
+            draggable: true,
             removable: false,
             empty_prompt: None,
             empty_action_label: None,
         }
     }
 
+    pub fn with_icon(mut self, icon: IconName) -> Self {
+        self.leading = TimelineLeading::Icon(icon);
+        self
+    }
+
+    pub fn with_image(mut self, src: impl Into<String>) -> Self {
+        self.leading = TimelineLeading::Image(src.into());
+        self
+    }
+
+    pub fn with_leading(mut self, leading: TimelineLeading) -> Self {
+        self.leading = leading;
+        self
+    }
+
     pub fn with_segments(mut self, segments: Vec<TimelineSegment>) -> Self {
         self.segments = segments;
+        self
+    }
+
+    pub fn draggable(mut self, draggable: bool) -> Self {
+        self.draggable = draggable;
         self
     }
 
@@ -149,16 +231,22 @@ pub fn clamp_trimmed_segment_bounded(
 }
 
 /// Slides segment `active_idx` horizontally without overlapping neighbors,
-/// swapping order when the pointer drags all the way across an adjacent segment.
-pub fn move_and_swap_segment(
+/// returning a dashed swap-slot `preview` when pushing into an adjacent segment
+/// before crossing the full swap threshold, and swapping cleanly once crossed.
+pub fn move_and_swap_segment_with_preview(
     segments: &[TimelineSegment],
     active_idx: usize,
     pointer_time: f64,
     grab_offset: f64,
     duration: f64,
-) -> (Vec<TimelineSegment>, usize) {
-    if segments.is_empty() || active_idx >= segments.len() {
-        return (segments.to_vec(), active_idx);
+) -> SegmentMoveOutcome {
+    if segments.is_empty() || active_idx >= segments.len() || !segments[active_idx].movable {
+        return SegmentMoveOutcome {
+            segments: segments.to_vec(),
+            active_index: active_idx,
+            swapped: false,
+            preview: None,
+        };
     }
 
     let safe_dur = duration.max(0.5);
@@ -166,6 +254,8 @@ pub fn move_and_swap_segment(
     let mut idx = active_idx;
     let seg_len = (list[idx].end - list[idx].start).max(0.1);
     let raw_desired = pointer_time - grab_offset;
+    let mut swapped = false;
+    let mut preview: Option<SegmentSwapPreview> = None;
 
     // Move / swap rightward
     while idx + 1 < list.len() {
@@ -182,58 +272,88 @@ pub fn move_and_swap_segment(
         list[idx].start = max_before_next;
         list[idx].end = max_before_next + seg_len;
 
-        let swap_threshold = next_end - (next_len * 0.25).clamp(0.12, 0.45);
-        if pointer_time >= swap_threshold {
-            let swapped_next_start = max_before_next;
-            let swapped_next_end = swapped_next_start + next_len;
-            let swapped_curr_start = swapped_next_end;
-            let swapped_curr_end = (swapped_curr_start + seg_len).min(safe_dur);
+        if !list[idx + 1].movable {
+            break;
+        }
 
+        let swapped_next_start = max_before_next;
+        let swapped_next_end = swapped_next_start + next_len;
+        let swapped_curr_start = swapped_next_end;
+        let swapped_curr_end = (swapped_curr_start + seg_len).min(safe_dur);
+
+        let swap_threshold = next_end - (next_len * 0.25).clamp(0.12, 1.2);
+        if pointer_time >= swap_threshold {
             list[idx + 1].start = swapped_next_start;
             list[idx + 1].end = swapped_next_end;
             list[idx].start = swapped_curr_start;
             list[idx].end = swapped_curr_end;
             list.swap(idx, idx + 1);
             idx += 1;
+            swapped = true;
+            preview = None;
         } else {
+            if raw_desired > max_before_next + 0.05 {
+                preview = Some(SegmentSwapPreview {
+                    start: swapped_curr_start,
+                    end: swapped_curr_end,
+                    label: list[idx].label.clone(),
+                    target_seg_id: list[idx + 1].id.clone(),
+                });
+            }
             break;
         }
     }
 
     // Move / swap leftward
-    while idx > 0 {
-        let right_bound = if idx + 1 < list.len() {
-            list[idx + 1].start
-        } else {
-            safe_dur
-        };
-        let prev_start = list[idx - 1].start;
-        let prev_end = list[idx - 1].end;
-        let prev_len = (prev_end - prev_start).max(0.1);
-        let min_after_prev = prev_end.min((right_bound - seg_len).max(0.0));
+    if !swapped && preview.is_none() {
+        while idx > 0 {
+            let right_bound = if idx + 1 < list.len() {
+                list[idx + 1].start
+            } else {
+                safe_dur
+            };
+            let prev_start = list[idx - 1].start;
+            let prev_end = list[idx - 1].end;
+            let prev_len = (prev_end - prev_start).max(0.1);
+            let min_after_prev = prev_end.min((right_bound - seg_len).max(0.0));
 
-        if raw_desired >= min_after_prev {
-            break;
-        }
+            if raw_desired >= min_after_prev {
+                break;
+            }
 
-        list[idx].start = min_after_prev;
-        list[idx].end = min_after_prev + seg_len;
+            list[idx].start = min_after_prev;
+            list[idx].end = min_after_prev + seg_len;
 
-        let swap_threshold = prev_start + (prev_len * 0.25).clamp(0.12, 0.45);
-        if pointer_time <= swap_threshold {
+            if !list[idx - 1].movable {
+                break;
+            }
+
             let swapped_curr_start = prev_start;
             let swapped_curr_end = swapped_curr_start + seg_len;
             let swapped_prev_start = swapped_curr_end;
             let swapped_prev_end = swapped_prev_start + prev_len;
 
-            list[idx].start = swapped_curr_start;
-            list[idx].end = swapped_curr_end;
-            list[idx - 1].start = swapped_prev_start;
-            list[idx - 1].end = swapped_prev_end;
-            list.swap(idx, idx - 1);
-            idx -= 1;
-        } else {
-            break;
+            let swap_threshold = prev_start + (prev_len * 0.25).clamp(0.12, 1.2);
+            if pointer_time <= swap_threshold {
+                list[idx].start = swapped_curr_start;
+                list[idx].end = swapped_curr_end;
+                list[idx - 1].start = swapped_prev_start;
+                list[idx - 1].end = swapped_prev_end;
+                list.swap(idx, idx - 1);
+                idx -= 1;
+                swapped = true;
+                preview = None;
+            } else {
+                if raw_desired < min_after_prev - 0.05 {
+                    preview = Some(SegmentSwapPreview {
+                        start: swapped_curr_start,
+                        end: swapped_curr_end,
+                        label: list[idx].label.clone(),
+                        target_seg_id: list[idx - 1].id.clone(),
+                    });
+                }
+                break;
+            }
         }
     }
 
@@ -252,7 +372,29 @@ pub fn move_and_swap_segment(
         item.selected = i == idx;
     }
 
-    (list, idx)
+    SegmentMoveOutcome {
+        segments: list,
+        active_index: idx,
+        swapped,
+        preview,
+    }
+}
+
+pub fn move_and_swap_segment(
+    segments: &[TimelineSegment],
+    active_idx: usize,
+    pointer_time: f64,
+    grab_offset: f64,
+    duration: f64,
+) -> (Vec<TimelineSegment>, usize) {
+    let out = move_and_swap_segment_with_preview(
+        segments,
+        active_idx,
+        pointer_time,
+        grab_offset,
+        duration,
+    );
+    (out.segments, out.active_index)
 }
 
 pub fn target_track_index_from_y(

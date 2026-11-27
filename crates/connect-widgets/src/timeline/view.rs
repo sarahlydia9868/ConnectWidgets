@@ -2,12 +2,15 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
+use super::drag::{
+    apply_timeline_pointer, begin_timeline_scrub, end_timeline_drag, ActiveSegmentPreview,
+    TimelineDrag,
+};
 use super::model::{
     format_timecode, format_timecode_tenths, time_from_pointer_x, TimelineSegment, TimelineTrack,
+    TIMELINE_ROW_GAP, TIMELINE_ROW_HEIGHT, TIMELINE_ROW_PITCH,
 };
-use super::track_row::{
-    apply_timeline_pointer, begin_timeline_scrub, render_timeline_track_row, TimelineDrag,
-};
+use super::track_row::render_timeline_track_row;
 use crate::icons::IconName;
 use crate::input::{ButtonVariant, ControlSize, IconButton};
 use crate::navigation::{SegmentedControl, TabOption};
@@ -23,6 +26,9 @@ pub fn StudioTimeline(
     #[props(default)] on_tab_change: Option<EventHandler<String>>,
     #[props(default = false)] playing: bool,
     #[props(default = true)] loop_playback: bool,
+    #[props(default = true)] allow_track_reorder: bool,
+    #[props(default = true)] allow_segment_move: bool,
+    #[props(default = true)] allow_segment_trim: bool,
     #[props(default)] on_toggle_play: Option<EventHandler<bool>>,
     #[props(default)] on_select_segment: Option<EventHandler<(usize, usize)>>,
     #[props(default)] on_trim_segment: Option<EventHandler<(usize, usize, f64, f64)>>,
@@ -43,14 +49,19 @@ pub fn StudioTimeline(
     let mut tracks_el: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let mut tracks_bounds: Signal<Option<(f64, f64)>> = use_signal(|| None);
     let mut hover_time: Signal<Option<f64>> = use_signal(|| None);
-    let mut drag = use_signal(|| TimelineDrag::Idle);
+    let drag = use_signal(|| TimelineDrag::Idle);
+    let seg_preview: Signal<Option<ActiveSegmentPreview>> = use_signal(|| None);
+    let swap_glide_seg: Signal<Option<String>> = use_signal(|| None);
+    let swap_glide_seq = use_signal(|| 0_u64);
+    let mut prev_tracks_prop = use_signal(|| tracks.clone());
     let mut live_tracks = use_signal(|| tracks.clone());
     let mut live_playhead = use_signal(|| clamped_playhead);
     let mut live_playing = use_signal(|| playing);
     let mut playback_run = use_signal(|| 0_u64);
 
-    if *live_tracks.peek() != tracks {
-        live_tracks.set(tracks.clone());
+    if *prev_tracks_prop.peek() != tracks {
+        prev_tracks_prop.set(tracks.clone());
+        live_tracks.set(tracks);
     }
     if (*live_playhead.peek() - clamped_playhead).abs() > 1e-4 {
         live_playhead.set(clamped_playhead);
@@ -131,9 +142,26 @@ pub fn StudioTimeline(
         let pct = ((ht / safe_dur) * 100.0).clamp(0.0, 100.0);
         (ht, pct)
     });
-    let track_count = tracks.len();
-    let has_move_segments = on_move_segments.is_some();
-    let has_reorder_track = on_reorder_track.is_some();
+
+    let rendered_tracks = live_tracks.read().clone();
+    let track_count = rendered_tracks.len();
+    let list_height = if track_count == 0 {
+        0.0
+    } else {
+        (track_count as f64) * TIMELINE_ROW_HEIGHT
+            + ((track_count - 1) as f64) * TIMELINE_ROW_GAP
+    };
+
+    let reorder_preview_y = match active_drag {
+        TimelineDrag::ReorderTrack { track_idx, .. } => {
+            Some((track_idx as f64) * TIMELINE_ROW_PITCH)
+        }
+        _ => None,
+    };
+
+    let mut ordered_tracks: Vec<(usize, &TimelineTrack)> =
+        rendered_tracks.iter().enumerate().collect();
+    ordered_tracks.sort_by(|(ia, a), (ib, b)| a.id.cmp(&b.id).then_with(|| ia.cmp(ib)));
 
     rsx! {
         if is_dragging {
@@ -141,7 +169,7 @@ pub fn StudioTimeline(
                 style: "position:fixed;inset:0;z-index:9999;cursor:{shield_cursor};user-select:none;touch-action:none;",
                 onmousemove: move |evt| {
                     if evt.data().held_buttons().is_empty() {
-                        drag.set(TimelineDrag::Idle);
+                        end_timeline_drag(drag, seg_preview);
                         return;
                     }
                     let coords = evt.data().client_coordinates();
@@ -149,6 +177,9 @@ pub fn StudioTimeline(
                         coords.x,
                         coords.y,
                         drag,
+                        seg_preview,
+                        swap_glide_seg,
+                        swap_glide_seq,
                         lane_bounds(),
                         tracks_bounds(),
                         live_tracks,
@@ -160,7 +191,7 @@ pub fn StudioTimeline(
                         on_reorder_track,
                     );
                 },
-                onmouseup: move |_| drag.set(TimelineDrag::Idle),
+                onmouseup: move |_| end_timeline_drag(drag, seg_preview),
                 ontouchmove: move |evt| {
                     if let Some(t) = evt.data().touches().first() {
                         let coords = t.client_coordinates();
@@ -168,6 +199,9 @@ pub fn StudioTimeline(
                             coords.x,
                             coords.y,
                             drag,
+                            seg_preview,
+                            swap_glide_seg,
+                            swap_glide_seq,
                             lane_bounds(),
                             tracks_bounds(),
                             live_tracks,
@@ -180,8 +214,8 @@ pub fn StudioTimeline(
                         );
                     }
                 },
-                ontouchend: move |_| drag.set(TimelineDrag::Idle),
-                ontouchcancel: move |_| drag.set(TimelineDrag::Idle),
+                ontouchend: move |_| end_timeline_drag(drag, seg_preview),
+                ontouchcancel: move |_| end_timeline_drag(drag, seg_preview),
             }
         }
 
@@ -255,6 +289,11 @@ pub fn StudioTimeline(
                         if let Some(el) = ruler_el() {
                             if let Ok(r) = el.get_client_rect().await {
                                 lane_bounds.set(Some((r.origin.x, r.size.width)));
+                            }
+                        }
+                        if let Some(el) = tracks_el() {
+                            if let Ok(r) = el.get_client_rect().await {
+                                tracks_bounds.set(Some((r.origin.y, r.size.height)));
                             }
                         }
                     });
@@ -343,6 +382,7 @@ pub fn StudioTimeline(
 
                 div {
                     class: "cw-tl-tracks-list",
+                    style: "height:{list_height:.1}px;",
                     onmounted: move |evt| {
                         let rc = evt.data();
                         tracks_el.set(Some(rc.clone()));
@@ -352,27 +392,49 @@ pub fn StudioTimeline(
                             }
                         });
                     },
-                    for (track_idx, track) in tracks.iter().enumerate() {
-                        {render_timeline_track_row(
-                            track_idx,
-                            track_count,
-                            track,
-                            safe_dur,
-                            clamped_playhead,
-                            playing,
-                            drag,
-                            ruler_el,
-                            lane_bounds,
-                            tracks_el,
-                            tracks_bounds,
-                            on_scrub,
-                            on_select_segment,
-                            on_trim_segment,
-                            has_move_segments,
-                            has_reorder_track,
-                            on_remove_track,
-                            on_empty_track_action,
-                        )}
+                    if let Some(py) = reorder_preview_y {
+                        div {
+                            aria_hidden: "true",
+                            class: "cw-tl-row-preview",
+                            style: "transform:translateY({py:.1}px);",
+                        }
+                    }
+                    for (track_idx, track) in ordered_tracks {
+                        {
+                            let (row_y, is_row_dragging) = match active_drag {
+                                TimelineDrag::ReorderTrack {
+                                    track_idx: ti,
+                                    drag_y,
+                                    ..
+                                } if ti == track_idx => (drag_y, true),
+                                _ => ((track_idx as f64) * TIMELINE_ROW_PITCH, false),
+                            };
+                            render_timeline_track_row(
+                                track_idx,
+                                track_count,
+                                row_y,
+                                is_row_dragging,
+                                track,
+                                safe_dur,
+                                clamped_playhead,
+                                playing,
+                                drag,
+                                seg_preview,
+                                swap_glide_seg,
+                                live_tracks,
+                                ruler_el,
+                                lane_bounds,
+                                tracks_el,
+                                tracks_bounds,
+                                on_scrub,
+                                on_select_segment,
+                                allow_segment_trim,
+                                allow_segment_move,
+                                allow_track_reorder,
+                                on_remove_track,
+                                on_empty_track_action,
+                            )
+                        }
                     }
                 }
 
