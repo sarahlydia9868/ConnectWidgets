@@ -3,7 +3,7 @@
 ## Core Design Principles
 
 1. **100% Safe, Multi-Target Rust (`crates/connect-widgets`)**: Workspace lints enforce `unsafe_code = "forbid"` and `warnings = "deny"`. Components rely on portable `dioxus` (`0.6`) signals, hooks, RSX, `MountedData::get_client_rect`, and `MountedData::get_scroll_offset` across Desktop (`desktop`), Mobile (`mobile` for Android & iOS), and Web (`web` WASM).
-2. **Zero-Node Embedded Stylesheet**: `ConnectThemeProvider` embeds 12 modular stylesheets via compile-time `include_str!`. Host applications require zero Node.js, PostCSS, Tailwind, or external bundlers.
+2. **Zero-Node Embedded Stylesheet**: `ConnectThemeProvider` embeds 13 modular stylesheets via compile-time `include_str!`. Host applications require zero Node.js, PostCSS, Tailwind, or external bundlers.
 3. **Translucent Liquid Glass & OS Harmony**:
    - Dual-mode (`Dark` | `Light` | `Auto`) `--cw-*` custom properties, live blur/alpha/density tuning (`GlassMaterialSettings`), and breathing ambient aurora backdrops.
    - Automatic system accent detection via safe WinRT `UISettings::GetColorValue(UIColorType::Accent)` on Windows and Android Material You overlay / CSS `AccentColor` parsing, paired with `--cw-on-accent` luminance contrast protection.
@@ -30,7 +30,8 @@ crates/
 │   │   ├── color_studio.css      # HsvColorPicker, GradientBarEditor, AngleDial & MorphingButton
 │   │   ├── node_graph.css        # Rulers, Marquee, NodeGraphEditor, KeyframeCurveEditor & Shortcuts
 │   │   ├── studio_shell.css      # DockableWorkspace, AppMenuBar, Ghost Windows, Snap & RadialPieMenu
-│   │   └── data_media.css        # SVG Charts, AudioWaveform, VirtualLog, Kanban & BeforeAfterSlider
+│   │   ├── data_media.css        # SVG Charts, AudioWaveform, VirtualLog, Kanban & BeforeAfterSlider
+│   │   └── studio_extra.css      # DiffViewer, Markdown, FilterBar, MasterDetail, EQ, TileGrid & Heatmap
 │   ├── src/
 │   │   ├── icons.rs              # Pure-RSX vector icon library
 │   │   ├── theme/                # Palette synthesis, WinRT/Android accent sync & GlassCustomizer

@@ -7,7 +7,7 @@ Targets **Windows, macOS, Linux, Android, iOS, and Web (WASM)** from a single `#
 ## Workspace Crates
 
 - `crates/connect-widgets`: Reusable third-party Dioxus UI component library crate (zero external JS/CSS build tools required).
-- `crates/connect-widgets-gallery`: Interactive Component Explorer covering **90+ controls** across **11 categories**, responsive from mobile portrait screens to ultrawide monitors.
+- `crates/connect-widgets-gallery`: Interactive Component Explorer covering **105+ controls** across **11 categories**, responsive from mobile portrait screens to ultrawide monitors.
 
 ## Quick Start
 
@@ -50,18 +50,18 @@ pub fn App() -> Element {
 }
 ```
 
-## Component Catalog (11 Categories · 90+ Controls)
+## Component Catalog (11 Categories · 105+ Controls)
 
 - **Windows & Shells**: `ResizableWindow` (8-direction resize, Ghost Eye see-through toggle, Edge Aero-Snap zones, maximize/restore, size badge), `FloatingWindow` (draggable + Ghost glass + collapsible), `MinimizedWindowShelf`, `DrawerShell`.
-- **Basic Input**: `Button`, `MorphingButton` (`Idle` / `Loading` / `Success` / `Error`), `IconButton`, `ToggleButton`, `SplitButton`, `DropDownButton`, `HyperlinkButton`, `ToggleSwitch`, `ToggleSwitchRow`, `Checkbox` (tri-state), `RadioGroup`, `ComboBox`, `Select`, `Slider`, `RangeSlider`, `RotaryKnob`, `XyVectorPad`, `RatingControl`, `ColorSwatchPicker`, `ColorSwatchPopover`, `HsvColorPicker`, `GradientBarEditor`, `AngleDial`.
-- **Text & Fields**: `TextBox`, `PasswordBox`, `SearchBox`, `AutoSuggestBox`, `TagInput`, `PinInput`, `NumberBox`, `TextArea`, `Kbd`, `CodeBlock`.
-- **Date & Time**: `CalendarView`, `DatePicker`, `TimePicker`, `FloatingDateTimePicker`, pure-Rust calendar utilities.
+- **Basic Input**: `Button`, `MorphingButton` (`Idle` / `Loading` / `Success` / `Error`), `IconButton`, `ToggleButton`, `SplitButton`, `DropDownButton`, `HyperlinkButton`, `HotkeyRecorder`, `ToggleSwitch`, `ToggleSwitchRow`, `Checkbox` (tri-state), `RadioGroup`, `ComboBox`, `Select`, `Slider`, `RangeSlider`, `RotaryKnob`, `XyVectorPad`, `RatingControl`, `ColorSwatchPicker`, `ColorSwatchPopover`, `HsvColorPicker`, `GradientBarEditor`, `AngleDial`.
+- **Text & Fields**: `TextBox`, `PasswordBox`, `SearchBox`, `AutoSuggestBox`, `DiffViewer` (LCS Unified & Split), `MarkdownPreview`, `TagInput`, `PinInput`, `NumberBox`, `TextArea`, `Kbd`, `CodeBlock`.
+- **Date & Time**: `CalendarView`, `DateRangePicker`, `ActivityHeatmap`, `DatePicker`, `TimePicker`, `FloatingDateTimePicker`, pure-Rust calendar utilities.
 - **Navigation**: `NavigationView` (collapsible desktop rail + mobile drawer + page transition stage), `AppMenuBar` (nested submenus + checkmarks), `StudioStatusBar`, `SegmentedControl`, `PivotTabs`, `TabView`, `Stepper`, `BreadcrumbBar`, `CommandBar`, `Pagination`.
 - **Layout & Surfaces**: `GlassPanel`, `GlassCard` (pointer-tracked radial spotlight), `DockableWorkspace` (5-zone split compass + floating detach), `SectionHeader`, `Divider`, `Expander`, `Accordion`, `SplitView`, `ResizableSplitPane`.
-- **Collections & Data**: `DataTable` (sortable + selectable), `KanbanBoard` (cross-column drag & drop), `LogConsoleViewer` & `VirtualScrollList` (10,000+ rows at 60 FPS), `PropertyList`, `TreeView`, `ListView`, `TagChip`.
-- **Dialogs & Flyouts**: `ContentDialog`, `ModalDialog`, `CommandPalette`, `ShortcutSheetModal`, `RadialPieMenu` & `RadialPieMenuArea`, `ContextMenuArea`, `Popover`, `MenuFlyout`, `Tooltip`, `TeachingTip`.
-- **Status, Info & Media**: `StudioTimeline` (multi-track editor, FPS snap, work area, keyframes), `AudioWaveformScrubber`, `BeforeAfterSlider`, `GaugeMeter`, `LineAreaChart`, `BarChart`, `DonutChart`, `ToastProvider` (keyed 3D stacked translucent deck), `NotificationCenterPopover`, `StatCard`, `Sparkline`, `Timeline`, `InfoBar`, `InfoBadge`, `ProgressBar`, `ProgressRing`, `Avatar`, `AvatarGroup`, `Skeleton`, `EmptyState`, `FileDropzone`.
-- **Canvas, Motion & Inspectors**: `InteractiveCanvas` (8-way resize, 4-corner rotation, 4-edge X/Y skew, stationary pivot relocation, smart guides), `ContextualFloatingBar`, `KeyframeCurveEditor` (2D time-vs-value graph), `LayerStackPanel` (`BlendMode`), `NodeGraphEditor`, `CanvasMinimap`, `CanvasRuler`, `MotionPathOverlay`, `OnionSkinRangeBar`, `TransformInspector`, `ScrubNumberInput`, `CubicBezierEditor`, `HierarchyTree`, `ToolDock`, `AssetTileGrid`, `GridSlicePreview`.
+- **Collections & Data**: `DataTable` (sortable + selectable), `FilterPillBar`, `MasterDetailView`, `KanbanBoard` (cross-column drag & drop), `LogConsoleViewer` & `VirtualScrollList` (10,000+ rows at 60 FPS), `PropertyList`, `TreeView`, `ListView`, `TagChip`.
+- **Dialogs & Flyouts**: `ContentDialog`, `ModalDialog`, `CommandPalette`, `ShortcutSheetModal`, `TourSpotlightCard`, `RadialPieMenu` & `RadialPieMenuArea`, `ContextMenuArea`, `Popover`, `MenuFlyout`, `Tooltip`, `TeachingTip`.
+- **Status, Info & Media**: `StudioTimeline` (multi-track editor, FPS snap, work area, keyframes), `TransportControlBar` (SMPTE `HH:MM:SS:FF`), `ParametricEqGraph`, `SpectrumBars`, `AudioWaveformScrubber`, `BeforeAfterSlider`, `GaugeMeter`, `LineAreaChart`, `BarChart`, `DonutChart`, `ToastProvider` (keyed 3D stacked translucent deck), `NotificationCenterPopover`, `StatCard`, `Sparkline`, `Timeline`, `InfoBar`, `InfoBadge`, `ProgressBar`, `ProgressRing`, `Avatar`, `AvatarGroup`, `Skeleton`, `EmptyState`, `FileDropzone`.
+- **Canvas, Motion & Inspectors**: `InteractiveCanvas` (8-way resize, 4-corner rotation, 4-edge X/Y skew, stationary pivot relocation, smart guides), `ContextualFloatingBar`, `KeyframeCurveEditor` (2D time-vs-value graph), `TileGridEditor` (symmetry pixel painter + BFS flood fill), `NineSliceEditor`, `LayerStackPanel` (`BlendMode`), `NodeGraphEditor`, `CanvasMinimap`, `CanvasRuler`, `MotionPathOverlay`, `OnionSkinRangeBar`, `TransformInspector`, `ScrubNumberInput`, `CubicBezierEditor`, `HierarchyTree`, `ToolDock`, `AssetTileGrid`, `GridSlicePreview`.
 - **Theming & Tokens**: `ConnectThemeProvider`, `GlassCustomizerPanel`, `GlassCustomizerPopover`, `ThemePreference` (`Dark` / `Light` / `Auto`), `detect_system_accent_hex` (Windows WinRT `UISettings` & Android Material You), `compute_accent_palette` (WCAG `--cw-on-accent` contrast guard).
 
 ## Running & Cross-Platform Targets

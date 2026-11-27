@@ -1,8 +1,10 @@
 use connect_widgets::{
-    build_month_grid, compute_line_diff, diff_summary_counts, is_leap_year, parse_iso_parts,
-    parse_markdown_blocks, AutoSuggestBox, CalendarView, CodeBlock, ConnectThemeProvider,
-    DatePicker, DiffViewMode, DiffViewer, FloatingDateTimePicker, IconName, Kbd, MarkdownPreview,
-    NumberBox, PasswordBox, SuggestionItem, TextArea, TextBox, TimePicker,
+    build_month_grid, compute_heatmap_level, compute_line_diff, diff_summary_counts,
+    is_date_within_range, is_leap_year, normalize_iso_date_range, parse_iso_parts,
+    parse_markdown_blocks, ActivityHeatmap, AutoSuggestBox, CalendarView, CodeBlock,
+    ConnectThemeProvider, DatePicker, DateRangePicker, DateRangeValue, DiffViewMode, DiffViewer,
+    FloatingDateTimePicker, HeatmapDay, IconName, Kbd, MarkdownPreview, NumberBox, PasswordBox,
+    SuggestionItem, TextArea, TextBox, TimePicker,
 };
 use dioxus::prelude::*;
 
@@ -90,6 +92,13 @@ fn TextAndDateProbe() -> Element {
             MarkdownPreview {
                 markdown: "# Heading\n> [!NOTE] Frosted callout\n- **Bold** item".to_string(),
             }
+            DateRangePicker {
+                value: DateRangeValue::new("2026-12-05", "2026-12-12"),
+                on_change: move |_| {},
+            }
+            ActivityHeatmap {
+                days: vec![HeatmapDay::new("2026-12-01", 10)],
+            }
         }
     }
 }
@@ -111,4 +120,11 @@ fn renders_text_and_datetime_controls() {
     assert_eq!(diff_summary_counts(&diff), (2, 1));
     let md = parse_markdown_blocks("# Title\n- item 1\n- item 2");
     assert_eq!(md.len(), 2);
+    assert!(html.contains("2026-12-05 → 2026-12-12"));
+    assert!(html.contains("Activity Heatmap"));
+    let rng = normalize_iso_date_range("2026-12-20", "2026-12-04");
+    assert_eq!(rng.start_iso, "2026-12-04");
+    assert!(is_date_within_range("2026-12-10", &rng));
+    assert_eq!(compute_heatmap_level(0, 20), 0);
+    assert_eq!(compute_heatmap_level(20, 20), 4);
 }

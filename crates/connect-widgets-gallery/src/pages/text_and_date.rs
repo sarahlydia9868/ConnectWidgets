@@ -1,7 +1,7 @@
 use connect_widgets::{
-    AutoSuggestBox, CalendarView, DatePicker, FloatingDateTimePicker, IconName, Kbd, NumberBox,
-    PasswordBox, PinInput, SectionHeader, SuggestionItem, TagInput, TextArea, TextBox, TimePicker,
-    ToggleSwitch,
+    ActivityHeatmap, AutoSuggestBox, CalendarView, DatePicker, DateRangePicker, DateRangeValue,
+    FloatingDateTimePicker, HeatmapDay, IconName, Kbd, NumberBox, PasswordBox, PinInput,
+    SectionHeader, SuggestionItem, TagInput, TextArea, TextBox, TimePicker, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -155,6 +155,20 @@ pub fn TextFieldsPage() -> Element {
 #[component]
 pub fn DateTimePage() -> Element {
     let mut iso = use_signal(|| "2026-12-20T14:30:00Z".to_string());
+    let mut date_range = use_signal(|| DateRangeValue::new("2026-12-08", "2026-12-19"));
+
+    let heatmap_days: Vec<HeatmapDay> = (0..140)
+        .map(|i| {
+            let count = match (i * 7 + 3) % 11 {
+                0 | 3 => 0,
+                1 | 4 => 3,
+                2 | 6 => 8,
+                5 | 8 => 14,
+                _ => 21,
+            };
+            HeatmapDay::new(format!("Day {}", i + 1), count)
+        })
+        .collect();
 
     rsx! {
         div {
@@ -200,6 +214,25 @@ pub fn DateTimePage() -> Element {
                         value_iso: iso(),
                         on_change_iso: move |v| iso.set(v),
                         done_label: "Reset".to_string(),
+                    }
+                }
+
+                ControlSampleCard {
+                    full_span: true,
+                    title: "DateRangePicker & ActivityHeatmap".to_string(),
+                    description: "Click start and end dates (or quick sprint presets) on DateRangePicker, and inspect 20-week accent-tinted contribution intensity on ActivityHeatmap.".to_string(),
+                    code: "DateRangePicker { value: date_range(), on_change: move |r| date_range.set(r) }\nActivityHeatmap { title: \"Studio Commits\".into(), unit_label: \"commits\".into(), days }".to_string(),
+                    div {
+                        class: "cw-grid-2 cw-w-full",
+                        DateRangePicker {
+                            value: date_range(),
+                            on_change: move |r| date_range.set(r),
+                        }
+                        ActivityHeatmap {
+                            title: "Render & Commit Activity (20 Weeks)".to_string(),
+                            unit_label: "commits".to_string(),
+                            days: heatmap_days,
+                        }
                     }
                 }
             }
