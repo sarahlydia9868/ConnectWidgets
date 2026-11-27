@@ -167,6 +167,8 @@ pub fn CollectionsPage() -> Element {
 
                 crate::pages::collections_studio_demo::CollectionsStudioDemoSection {}
 
+                crate::pages::json_and_transfer_demo::JsonAndTransferDemoSection {}
+
                 crate::pages::charts_and_kanban_demo::KanbanAndVirtualLogDemoSection {}
             }
         }

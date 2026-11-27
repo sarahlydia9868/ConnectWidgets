@@ -1,12 +1,13 @@
 use connect_widgets::{
     build_sparkline_paths, cap_active_toasts, compute_gauge_arc_path, matches_filter_criteria,
-    Avatar, AvatarGroup, BadgeSeverity, BeforeAfterSlider, ColumnAlign, ConnectThemeProvider,
-    DataTable, EmptyState, FileDropzone, FilterCriterion, FilterFieldDef, FilterOperator,
-    FilterPillBar, GaugeMeter, IconName, InfoBadge, InfoBar, ListItem, ListView, MasterDetailView,
-    MasterItem, NotificationCenterPopover, PresenceStatus, ProgressBar, ProgressRing,
-    PropertyEntry, PropertyList, Skeleton, Sparkline, StatCard, StatusSeverity, TableCell,
-    TableColumn, TableRow, TagChip, Timeline, TimelineItem, ToastMessage, ToastProvider, TreeNode,
-    TreeView, TrendDirection, MAX_VISIBLE_TOASTS,
+    parse_json_str, transfer_selected_ids, Avatar, AvatarGroup, BadgeSeverity, BeforeAfterSlider,
+    ColumnAlign, ConnectThemeProvider, DataTable, EmptyState, FileDropzone, FilterCriterion,
+    FilterFieldDef, FilterOperator, FilterPillBar, GaugeMeter, IconName, InfoBadge, InfoBar,
+    JsonTreeInspector, ListItem, ListView, MasterDetailView, MasterItem, NotificationCenterPopover,
+    PresenceStatus, ProgressBar, ProgressRing, PropertyEntry, PropertyList, Skeleton, Sparkline,
+    StatCard, StatusSeverity, TableCell, TableColumn, TableRow, TagChip, Timeline, TimelineItem,
+    ToastMessage, ToastProvider, TransferItem, TransferList, TreeNode, TreeView, TrendDirection,
+    MAX_VISIBLE_TOASTS,
 };
 use dioxus::prelude::*;
 
@@ -128,6 +129,14 @@ fn CollectionsFeedbackProbe() -> Element {
                     on_select: move |_| {},
                     div { "Detail Inspector Content" }
                 }
+                JsonTreeInspector {
+                    json_source: "{\"ok\":true,\"items\":[1,2]}".to_string(),
+                }
+                TransferList {
+                    available: vec![TransferItem::new("a", "Target A")],
+                    assigned: vec![TransferItem::new("b", "Target B")],
+                    on_change: move |_| {},
+                }
             }
         }
     }
@@ -211,4 +220,11 @@ fn renders_collections_and_feedback_controls() {
     )];
     assert!(matches_filter_criteria(&crits, |_| "Windows".to_string()));
     assert!(!matches_filter_criteria(&crits, |_| "Android".to_string()));
+    assert!(parse_json_str("{\"x\":[1,\"hi\",false,null]}").is_ok());
+    let mut av = vec![TransferItem::new("1", "One")];
+    let mut asg = Vec::new();
+    transfer_selected_ids(&mut av, &mut asg, &["1".to_string()], true);
+    assert!(av.is_empty() && asg.len() == 1);
+    assert!(html.contains("JSON State Tree"));
+    assert!(html.contains("Target A"));
 }

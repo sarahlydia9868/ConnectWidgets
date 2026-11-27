@@ -93,3 +93,78 @@
     grid-row: span 1;
   }
 }
+
+/* JsonTreeInspector & TransferList */
+.cw-json-card {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--cw-bg-subtle);
+  border: 1px solid var(--cw-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cw-json-body {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--cw-bg-app);
+  border: 1px solid var(--cw-border);
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-x: auto;
+}
+
+.cw-json-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  color: var(--cw-text-primary);
+}
+
+.cw-json-key { color: var(--cw-accent-light); font-weight: 600; }
+.cw-json-str { color: var(--cw-status-success); }
+.cw-json-num { color: var(--cw-status-info); }
+.cw-json-bool { color: var(--cw-status-warning); font-weight: 700; }
+
+.cw-transfer-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .cw-transfer-grid { grid-template-columns: 1fr; }
+}
+
+.cw-transfer-col {
+  border-radius: 16px;
+  background: var(--cw-bg-subtle);
+  border: 1px solid var(--cw-border);
+  overflow: hidden;
+  min-height: 175px;
+}
+
+.cw-transfer-list {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cw-transfer-row {
+  padding: 4px 6px;
+  border-radius: 8px;
+}
+
+.cw-transfer-row:hover { background: var(--cw-bg-card-hover); }
+
+.cw-transfer-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
