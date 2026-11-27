@@ -1,7 +1,8 @@
 use connect_widgets::{
     ActivityHeatmap, AutoSuggestBox, CalendarView, DatePicker, DateRangePicker, DateRangeValue,
     FloatingDateTimePicker, HeatmapDay, IconName, Kbd, NumberBox, PasswordBox, PinInput,
-    SectionHeader, SuggestionItem, TagInput, TextArea, TextBox, TimePicker, ToggleSwitch,
+    PomodoroTimerCard, SectionHeader, SuggestionItem, TagInput, TextArea, TextBox, TimePicker,
+    ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -234,6 +235,13 @@ pub fn DateTimePage() -> Element {
                             days: heatmap_days,
                         }
                     }
+                }
+
+                ControlSampleCard {
+                    title: "PomodoroTimerCard (Circular SVG Focus & Sprint Timer)".to_string(),
+                    description: "Radial SVG countdown ring with Focus 25m / Break 5m / Rest 15m presets, minute stepper, and session counter.".to_string(),
+                    code: "PomodoroTimerCard { completed_sessions: 3 }".to_string(),
+                    PomodoroTimerCard { completed_sessions: 3 }
                 }
             }
         }

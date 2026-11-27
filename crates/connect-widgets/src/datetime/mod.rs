@@ -1,6 +1,7 @@
 pub mod date_utils;
 pub mod heatmap;
 pub mod pickers;
+pub mod pomodoro;
 pub mod range_picker;
 
 pub use date_utils::{
@@ -11,6 +12,7 @@ pub use heatmap::{compute_heatmap_level, ActivityHeatmap, HeatmapDay};
 pub use pickers::{
     CalendarView, DatePicker, FloatingDateTimePicker, TimePicker, TimeScrollColumns,
 };
+pub use pomodoro::{format_countdown_mm_ss, FocusPhase, PomodoroTimerCard};
 pub use range_picker::{
     is_date_within_range, normalize_iso_date_range, DateRangePicker, DateRangeValue,
 };

@@ -68,24 +68,24 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 11] = [
     CategoryMeta {
         id: GalleryPageId::Windows,
         title: "Windows & Shells",
-        subtitle: "8-way resizable translucent windows with Ghost Eye peek-through, Edge Aero-Snap, MinimizedWindowShelf, and slide-over drawers.",
+        subtitle: "8-way resizable translucent windows with Ghost Eye peek-through, Edge Aero-Snap, MinimizedWindowShelf, corner-snapping PipMiniPlayer, and drawers.",
         icon: IconName::AppWindow,
         controls: &[
-            "ResizableWindow", "FloatingWindow", "MinimizedWindowShelf",
-            "DrawerShell", "WindowSnapZone", "WindowRect",
+            "ResizableWindow", "FloatingWindow", "PipMiniPlayer",
+            "MinimizedWindowShelf", "DrawerShell", "WindowSnapZone", "WindowRect",
         ],
     },
     CategoryMeta {
         id: GalleryPageId::BasicInput,
         title: "Basic Input",
-        subtitle: "Buttons, MorphingButton, HotkeyRecorder, rotary knobs, 2D XY pads, frosted color popovers, HSV studio, and gradient editors.",
+        subtitle: "Buttons, MorphingButton, HotkeyRecorder, rotary knobs, 2D XY pads, LevelsHistogram, ColorHarmonyStrip, HSV studio, and gradients.",
         icon: IconName::MousePointer,
         controls: &[
             "Button", "MorphingButton", "IconButton", "ToggleButton", "SplitButton",
             "DropDownButton", "HyperlinkButton", "HotkeyRecorder", "ToggleSwitch", "Checkbox",
             "RadioGroup", "ComboBox", "Select", "Slider", "RangeSlider", "RotaryKnob",
-            "XyVectorPad", "RatingControl", "ColorSwatchPicker", "ColorSwatchPopover",
-            "HsvColorPicker", "GradientBarEditor", "AngleDial",
+            "XyVectorPad", "LevelsHistogram", "ColorHarmonyStrip", "RatingControl",
+            "ColorSwatchPicker", "ColorSwatchPopover", "HsvColorPicker", "GradientBarEditor", "AngleDial",
         ],
     },
     CategoryMeta {
@@ -102,42 +102,44 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 11] = [
     CategoryMeta {
         id: GalleryPageId::DateTime,
         title: "Date & Time",
-        subtitle: "Inline month/year calendars, DateRangePicker, 20-week ActivityHeatmap, anchored date/time flyouts, and datetime pickers.",
+        subtitle: "Inline calendars, DateRangePicker, ActivityHeatmap, PomodoroTimerCard, anchored date/time flyouts, and datetime pickers.",
         icon: IconName::Calendar,
         controls: &[
-            "CalendarView", "DateRangePicker", "ActivityHeatmap",
+            "CalendarView", "DateRangePicker", "ActivityHeatmap", "PomodoroTimerCard",
             "DatePicker", "TimePicker", "FloatingDateTimePicker",
         ],
     },
     CategoryMeta {
         id: GalleryPageId::Navigation,
         title: "Navigation",
-        subtitle: "Collapsible navigation rails, desktop menu bars, studio status bars, sliding pills, tabs, steppers, command bars, and pagination.",
+        subtitle: "Collapsible navigation rails, AppMenuBar, AnnouncementBar, StudioStatusBar, sliding pills, tabs, steppers, and pagination.",
         icon: IconName::Compass,
         controls: &[
-            "NavigationView", "AppMenuBar", "StudioStatusBar", "SegmentedControl",
-            "PivotTabs", "TabView", "Stepper", "BreadcrumbBar", "CommandBar", "Pagination",
+            "NavigationView", "AppMenuBar", "AnnouncementBar", "StudioStatusBar",
+            "SegmentedControl", "PivotTabs", "TabView", "Stepper", "BreadcrumbBar",
+            "CommandBar", "Pagination",
         ],
     },
     CategoryMeta {
         id: GalleryPageId::Layout,
         title: "Layout & Surfaces",
-        subtitle: "Refractive frosted panels, spotlight-interactive cards, dockable split workspaces, expanders, accordions, split panes, and dividers.",
+        subtitle: "Refractive panels, spotlight GlassCard, Carousel, BentoGrid, BentoTile, DockableWorkspace, expanders, accordions, and split panes.",
         icon: IconName::Layers,
         controls: &[
-            "GlassPanel", "GlassCard", "DockableWorkspace", "SectionHeader", "Divider",
-            "Expander", "Accordion", "SplitView", "ResizableSplitPane",
+            "GlassPanel", "GlassCard", "Carousel", "BentoGrid", "BentoTile",
+            "DockableWorkspace", "SectionHeader", "Divider", "Expander",
+            "Accordion", "SplitView", "ResizableSplitPane",
         ],
     },
     CategoryMeta {
         id: GalleryPageId::Collections,
         title: "Collections & Data",
-        subtitle: "Sortable DataTables, FilterPillBar, MasterDetailView, Kanban boards, 10k-row virtual log consoles, trees, and lists.",
+        subtitle: "DataTables, FilterPillBar, MasterDetailView, JsonTreeInspector, TransferList, KanbanBoard, 10k-row VirtualLog, trees, and lists.",
         icon: IconName::FolderTree,
         controls: &[
-            "DataTable", "FilterPillBar", "MasterDetailView", "KanbanBoard",
-            "LogConsoleViewer", "VirtualScrollList", "PropertyList", "TreeView",
-            "ListView", "TagChip",
+            "DataTable", "FilterPillBar", "MasterDetailView", "JsonTreeInspector",
+            "TransferList", "KanbanBoard", "LogConsoleViewer", "VirtualScrollList",
+            "PropertyList", "TreeView", "ListView", "TagChip",
         ],
     },
     CategoryMeta {
@@ -167,14 +169,14 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 11] = [
     CategoryMeta {
         id: GalleryPageId::CanvasMotion,
         title: "Canvas, Motion & Inspectors",
-        subtitle: "2D stage, ContextualFloatingBar, KeyframeCurveEditor, TileGridEditor, NineSliceEditor, LayerStackPanel, and NodeGraphEditor.",
+        subtitle: "2D stage, ContextualFloatingBar, KeyframeCurveEditor, IkChainPreview, TileGridEditor, NineSliceEditor, LayerStackPanel, and NodeGraphEditor.",
         icon: IconName::Sparkles,
         controls: &[
             "InteractiveCanvas", "ContextualFloatingBar", "KeyframeCurveEditor",
-            "TileGridEditor", "NineSliceEditor", "LayerStackPanel", "NodeGraphEditor",
-            "CanvasMinimap", "CanvasRuler", "MotionPathOverlay", "OnionSkinRangeBar",
-            "TransformInspector", "ScrubNumberInput", "CubicBezierEditor", "HierarchyTree",
-            "ToolDock", "AssetTileGrid", "GridSlicePreview",
+            "IkChainPreview", "TileGridEditor", "NineSliceEditor", "LayerStackPanel",
+            "NodeGraphEditor", "CanvasMinimap", "CanvasRuler", "MotionPathOverlay",
+            "OnionSkinRangeBar", "TransformInspector", "ScrubNumberInput",
+            "CubicBezierEditor", "HierarchyTree", "ToolDock", "AssetTileGrid", "GridSlicePreview",
         ],
     },
     CategoryMeta {
@@ -225,7 +227,7 @@ pub fn HomeOverviewPage(on_navigate: EventHandler<GalleryPageId>) -> Element {
                         p {
                             class: "cw-text-sm cw-text-muted",
                             style: "max-width:680px;",
-                            "Explore 105+ general-purpose and creative-studio cross-platform Dioxus controls crafted with translucent Liquid Glass surfaces, OS accent sync, self-contained zero-Node CSS, and 8-way resizable windowing."
+                            "Explore 120+ general-purpose and creative-studio cross-platform Dioxus controls crafted with translucent Liquid Glass surfaces, OS accent sync, self-contained zero-Node CSS, and 8-way resizable windowing."
                         }
                     }
 

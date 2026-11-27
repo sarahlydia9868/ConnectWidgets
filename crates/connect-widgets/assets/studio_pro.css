@@ -330,3 +330,32 @@
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
+
+/* PomodoroTimerCard */
+.cw-pomo-card {
+  width: 100%;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--cw-bg-subtle);
+  border: 1px solid var(--cw-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.cw-pomo-ring-wrap {
+  position: relative;
+  width: 132px;
+  height: 132px;
+}
+
+.cw-pomo-center {
+  position: absolute;
+  inset: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}

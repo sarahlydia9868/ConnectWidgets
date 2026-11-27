@@ -1,10 +1,10 @@
 use connect_widgets::{
     build_month_grid, compute_heatmap_level, compute_line_diff, diff_summary_counts,
-    is_date_within_range, is_leap_year, normalize_iso_date_range, parse_iso_parts,
-    parse_markdown_blocks, ActivityHeatmap, AutoSuggestBox, CalendarView, CodeBlock,
-    ConnectThemeProvider, DatePicker, DateRangePicker, DateRangeValue, DiffViewMode, DiffViewer,
-    FloatingDateTimePicker, HeatmapDay, IconName, Kbd, MarkdownPreview, NumberBox, PasswordBox,
-    SuggestionItem, TextArea, TextBox, TimePicker,
+    format_countdown_mm_ss, is_date_within_range, is_leap_year, normalize_iso_date_range,
+    parse_iso_parts, parse_markdown_blocks, ActivityHeatmap, AutoSuggestBox, CalendarView,
+    CodeBlock, ConnectThemeProvider, DatePicker, DateRangePicker, DateRangeValue, DiffViewMode,
+    DiffViewer, FloatingDateTimePicker, HeatmapDay, IconName, Kbd, MarkdownPreview, NumberBox,
+    PasswordBox, PomodoroTimerCard, SuggestionItem, TextArea, TextBox, TimePicker,
 };
 use dioxus::prelude::*;
 
@@ -99,6 +99,7 @@ fn TextAndDateProbe() -> Element {
             ActivityHeatmap {
                 days: vec![HeatmapDay::new("2026-12-01", 10)],
             }
+            PomodoroTimerCard { completed_sessions: 4 }
         }
     }
 }
@@ -127,4 +128,6 @@ fn renders_text_and_datetime_controls() {
     assert!(is_date_within_range("2026-12-10", &rng));
     assert_eq!(compute_heatmap_level(0, 20), 0);
     assert_eq!(compute_heatmap_level(20, 20), 4);
+    assert_eq!(format_countdown_mm_ss(1500), "25:00");
+    assert!(html.contains("4 sessions"));
 }
