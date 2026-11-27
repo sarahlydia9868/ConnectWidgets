@@ -39,6 +39,7 @@ pub(crate) fn TransformGizmoOverlay(
     skew_x_deg: f64,
     skew_y_deg: f64,
     on_begin_handle: EventHandler<(CanvasHandle, f64, f64)>,
+    on_reset_pivot: EventHandler<()>,
 ) -> Element {
     let unskew_tf = format!(
         "skewY({:.2}deg) skewX({:.2}deg) translate(-50%, -50%)",
@@ -102,7 +103,7 @@ pub(crate) fn TransformGizmoOverlay(
             if allow_pivot {
                 span {
                     aria_label: "Pivot anchor point",
-                    title: "Drag to relocate transform pivot",
+                    title: "Drag to move transform point (Shift to snap, double-click to center)",
                     class: "cw-gizmo-pivot",
                     style: "left:{pivot_x_pct:.1}%;top:{pivot_y_pct:.1}%;transform:{unskew_tf};",
                     onmousedown: move |evt| {
@@ -110,6 +111,11 @@ pub(crate) fn TransformGizmoOverlay(
                         evt.prevent_default();
                         let c = evt.data().client_coordinates();
                         on_begin_handle.call((CanvasHandle::Pivot, c.x, c.y));
+                    },
+                    ondoubleclick: move |evt| {
+                        evt.stop_propagation();
+                        evt.prevent_default();
+                        on_reset_pivot.call(());
                     },
                 }
             }

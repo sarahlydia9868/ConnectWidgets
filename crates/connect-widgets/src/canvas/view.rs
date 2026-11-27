@@ -4,9 +4,11 @@ use dioxus::prelude::*;
 
 use super::gizmo::{CanvasZoomHud, TransformGizmoOverlay};
 use super::model::{
-    apply_canvas_resize, apply_canvas_skew, compute_delta_rotation_deg, compute_local_pivot,
-    project_stage_delta_to_local, snap_canvas_item_guides, AlignmentGuide, CanvasBackdrop,
-    CanvasHandle, CanvasItem, GuideAxis,
+    snap_canvas_item_guides, AlignmentGuide, CanvasBackdrop, CanvasHandle, CanvasItem, GuideAxis,
+};
+use super::transform_math::{
+    apply_canvas_resize_2d, apply_canvas_skew, compute_delta_rotation_deg,
+    project_stage_delta_to_local, relocate_canvas_pivot, set_canvas_pivot_stationary,
 };
 use crate::timeline::track_color_rgb;
 
@@ -107,7 +109,9 @@ pub fn InteractiveCanvas(
                         return;
                     }
                     let coords = evt.data().client_coordinates();
-                    let shift = evt.modifiers().shift();
+                    let mods = evt.modifiers();
+                    let shift = mods.shift();
+                    let alt = mods.alt();
                     let cur_z = live_zoom().max(0.2);
 
                     match drag() {
@@ -194,22 +198,30 @@ pub fn InteractiveCanvas(
                                 snapshot[item_idx].skew_x_deg = nsx;
                                 snapshot[item_idx].skew_y_deg = nsy;
                             } else if handle == CanvasHandle::Pivot {
-                                if let Some((ox, oy)) = stage_origin() {
-                                    let px = (coords.x - ox) / cur_z;
-                                    let py = (coords.y - oy) / cur_z;
-                                    let (npx, npy) = compute_local_pivot(&cur_item, px, py);
-                                    snapshot[item_idx].pivot_x = npx;
-                                    snapshot[item_idx].pivot_y = npy;
-                                }
-                            } else {
-                                let (local_dx, local_dy) =
-                                    project_stage_delta_to_local(dx, dy, orig_rotation_deg);
-                                let (nx, ny, nw, nh) = apply_canvas_resize(
+                                let (nx, ny, npx, npy) = relocate_canvas_pivot(
                                     orig_rect,
+                                    orig_rotation_deg,
+                                    orig_skew,
+                                    orig_pivot,
+                                    dx,
+                                    dy,
+                                    shift,
+                                );
+                                snapshot[item_idx].x = nx;
+                                snapshot[item_idx].y = ny;
+                                snapshot[item_idx].pivot_x = npx;
+                                snapshot[item_idx].pivot_y = npy;
+                            } else {
+                                let (nx, ny, nw, nh) = apply_canvas_resize_2d(
+                                    orig_rect,
+                                    orig_rotation_deg,
+                                    orig_skew,
+                                    orig_pivot,
                                     handle,
-                                    local_dx,
-                                    local_dy,
+                                    dx,
+                                    dy,
                                     lock_aspect_ratio || shift,
+                                    alt,
                                     20.0,
                                 );
                                 snapshot[item_idx].x = nx;
@@ -236,6 +248,15 @@ pub fn InteractiveCanvas(
             "data-panning": "{is_panning}",
             class: "cw-canvas-shell",
             style: "{style}",
+            onmouseenter: move |_| {
+                spawn(async move {
+                    if let Some(el) = stage_el() {
+                        if let Ok(r) = el.get_client_rect().await {
+                            stage_origin.set(Some((r.origin.x, r.origin.y)));
+                        }
+                    }
+                });
+            },
             onmousedown: move |evt| {
                 evt.prevent_default();
                 live_sel.set(None);
@@ -405,6 +426,27 @@ pub fn InteractiveCanvas(
                                                         }
                                                     }
                                                 });
+                                            }),
+                                            on_reset_pivot: EventHandler::new(move |_| {
+                                                let mut snapshot = live_items.read().clone();
+                                                if let Some(cur) = snapshot.get_mut(idx) {
+                                                    let (nx, ny, npx, npy) = set_canvas_pivot_stationary(
+                                                        (cur.x, cur.y),
+                                                        (cur.width, cur.height),
+                                                        cur.rotation_deg,
+                                                        (cur.skew_x_deg, cur.skew_y_deg),
+                                                        (cur.pivot_x, cur.pivot_y),
+                                                        (0.5, 0.5),
+                                                    );
+                                                    cur.x = nx;
+                                                    cur.y = ny;
+                                                    cur.pivot_x = npx;
+                                                    cur.pivot_y = npy;
+                                                    live_items.set(snapshot.clone());
+                                                    if let Some(cb) = &on_change_items {
+                                                        cb.call(snapshot);
+                                                    }
+                                                }
                                             }),
                                         }
                                     }

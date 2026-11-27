@@ -1,8 +1,9 @@
 use connect_widgets::{
-    apply_alignment_action, apply_canvas_resize, apply_canvas_skew, compute_delta_rotation_deg,
-    compute_grid_slices, compute_local_pivot, compute_rotation_deg, compute_scrubbed_value,
-    embedded_stylesheet, filter_asset_tiles, flatten_visible_hierarchy,
-    project_stage_delta_to_local, reorder_hierarchy_node, snap_canvas_item_guides, AlignAction,
+    apply_alignment_action, apply_canvas_resize, apply_canvas_resize_2d, apply_canvas_skew,
+    compute_delta_rotation_deg, compute_grid_slices, compute_local_pivot, compute_rotation_deg,
+    compute_scrubbed_value, embedded_stylesheet, filter_asset_tiles, flatten_visible_hierarchy,
+    local_point_to_stage, project_stage_delta_to_local, relocate_canvas_pivot,
+    reorder_hierarchy_node, set_canvas_pivot_stationary, snap_canvas_item_guides, AlignAction,
     AssetTile, AssetTileGrid, CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem,
     ConnectThemeProvider, CubicBezierCurve, CubicBezierEditor, GridSlicePreview, HierarchyNode,
     HierarchyTree, IconName, InteractiveCanvas, SliceGridSpec, ToolDock, ToolDockItem,
@@ -100,6 +101,91 @@ fn computes_canvas_resize_rotation_pivot_and_smart_guides() {
     assert!((sx - 200.0).abs() < 1e-6);
     assert!((sy - 150.0).abs() < 1e-6);
     assert_eq!(guides.len(), 2);
+
+    // Relocating transform point on rotated + skewed sprite keeps every sprite vertex stationary
+    let banner = CanvasItem::new("b", "Title Banner", 140.0, 90.0, 150.0, 56.0)
+        .with_rotation(-73.5)
+        .with_skew(24.0, -15.0);
+    let sample_pts = [
+        (0.0, 0.0),
+        (150.0, 0.0),
+        (150.0, 56.0),
+        (0.0, 56.0),
+        (75.0, 28.0),
+    ];
+    let before_stage: Vec<(f64, f64)> = sample_pts
+        .iter()
+        .map(|&(u, v)| local_point_to_stage(&banner, u, v))
+        .collect();
+    let orig_piv_stage = banner.pivot_stage_coords();
+
+    let (nx, ny, npx, npy) = relocate_canvas_pivot(
+        (banner.x, banner.y, banner.width, banner.height),
+        banner.rotation_deg,
+        (banner.skew_x_deg, banner.skew_y_deg),
+        (banner.pivot_x, banner.pivot_y),
+        18.0,
+        -22.0,
+        false,
+    );
+    let mut moved_piv = banner.clone();
+    moved_piv.x = nx;
+    moved_piv.y = ny;
+    moved_piv.pivot_x = npx;
+    moved_piv.pivot_y = npy;
+
+    let new_piv_stage = moved_piv.pivot_stage_coords();
+    assert!((new_piv_stage.0 - (orig_piv_stage.0 + 18.0)).abs() < 1e-9);
+    assert!((new_piv_stage.1 - (orig_piv_stage.1 - 22.0)).abs() < 1e-9);
+
+    for ((u, v), (bx, by)) in sample_pts.iter().copied().zip(before_stage.iter().copied()) {
+        let (ax, ay) = local_point_to_stage(&moved_piv, u, v);
+        assert!((ax - bx).abs() < 1e-9);
+        assert!((ay - by).abs() < 1e-9);
+    }
+
+    // Double-click reset back to (0.5, 0.5) also keeps sprite completely stationary
+    let (rx, ry, rpx, rpy) = set_canvas_pivot_stationary(
+        (moved_piv.x, moved_piv.y),
+        (moved_piv.width, moved_piv.height),
+        moved_piv.rotation_deg,
+        (moved_piv.skew_x_deg, moved_piv.skew_y_deg),
+        (moved_piv.pivot_x, moved_piv.pivot_y),
+        (0.5, 0.5),
+    );
+    let mut reset_item = moved_piv.clone();
+    reset_item.x = rx;
+    reset_item.y = ry;
+    reset_item.pivot_x = rpx;
+    reset_item.pivot_y = rpy;
+    for ((u, v), (bx, by)) in sample_pts.iter().copied().zip(before_stage.iter().copied()) {
+        let (ax, ay) = local_point_to_stage(&reset_item, u, v);
+        assert!((ax - bx).abs() < 1e-9);
+        assert!((ay - by).abs() < 1e-9);
+    }
+
+    // Resizing SouthEast handle on rotated + skewed + custom-pivoted item pins NorthWest (0, 0)
+    let nw_before = local_point_to_stage(&moved_piv, 0.0, 0.0);
+    let (rsx, rsy, rsw, rsh) = apply_canvas_resize_2d(
+        (moved_piv.x, moved_piv.y, moved_piv.width, moved_piv.height),
+        moved_piv.rotation_deg,
+        (moved_piv.skew_x_deg, moved_piv.skew_y_deg),
+        (moved_piv.pivot_x, moved_piv.pivot_y),
+        CanvasHandle::SouthEast,
+        25.0,
+        15.0,
+        false,
+        false,
+        20.0,
+    );
+    let mut resized = moved_piv.clone();
+    resized.x = rsx;
+    resized.y = rsy;
+    resized.width = rsw;
+    resized.height = rsh;
+    let nw_after = local_point_to_stage(&resized, 0.0, 0.0);
+    assert!((nw_after.0 - nw_before.0).abs() < 1e-9);
+    assert!((nw_after.1 - nw_before.1).abs() < 1e-9);
 }
 
 #[component]
