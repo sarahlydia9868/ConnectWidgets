@@ -1,7 +1,8 @@
 use connect_widgets::{
-    apply_canvas_resize, compute_local_pivot, compute_rotation_deg, embedded_stylesheet,
-    snap_canvas_item_guides, CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem,
-    ConnectThemeProvider, CubicBezierCurve, CubicBezierEditor, InteractiveCanvas, BEZIER_PRESETS,
+    apply_alignment_action, apply_canvas_resize, compute_local_pivot, compute_rotation_deg,
+    compute_scrubbed_value, embedded_stylesheet, snap_canvas_item_guides, AlignAction,
+    CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem, ConnectThemeProvider, CubicBezierCurve,
+    CubicBezierEditor, InteractiveCanvas, TransformInspector, TransformValues, BEZIER_PRESETS,
 };
 use dioxus::prelude::*;
 
@@ -68,8 +69,40 @@ fn CanvasProbe() -> Element {
             CubicBezierEditor {
                 value: CubicBezierCurve::default(),
             }
+            TransformInspector {
+                value: TransformValues::default(),
+                keyframed_props: vec!["x".to_string()],
+                on_keyframe_property: Some(EventHandler::new(move |_| {})),
+            }
         }
     }
+}
+
+#[test]
+fn scrubs_numeric_values_and_aligns_transforms() {
+    let normal = compute_scrubbed_value(100.0, 20.0, 1.0, 0.0, 500.0, false, false, 1);
+    assert!((normal - 110.0).abs() < 1e-6);
+
+    let fast = compute_scrubbed_value(100.0, 20.0, 1.0, 0.0, 500.0, true, false, 1);
+    assert!((fast - 150.0).abs() < 1e-6);
+
+    let fine = compute_scrubbed_value(100.0, 20.0, 1.0, 0.0, 500.0, false, true, 2);
+    assert!((fine - 101.0).abs() < 1e-6);
+
+    let centered = apply_alignment_action(
+        TransformValues {
+            x: 10.0,
+            y: 10.0,
+            width: 100.0,
+            height: 60.0,
+            rotation_deg: 0.0,
+            opacity_pct: 100.0,
+        },
+        AlignAction::CenterH,
+        500.0,
+        300.0,
+    );
+    assert!((centered.x - 200.0).abs() < 1e-6);
 }
 
 #[test]
@@ -97,6 +130,9 @@ fn renders_interactive_canvas_gizmo_handles_and_ghosts() {
     assert!(html.contains("Pivot anchor point"));
     assert!(html.contains("cw-bezier-card"));
     assert!(html.contains("Control point P1"));
+    assert!(html.contains("cw-inspector-card"));
+    assert!(html.contains("cw-scrub-field"));
+    assert!(html.contains("Lock aspect ratio"));
 
     let css = embedded_stylesheet();
     assert!(css.contains(".cw-canvas-shell"));

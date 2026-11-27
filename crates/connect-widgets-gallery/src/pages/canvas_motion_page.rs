@@ -1,6 +1,7 @@
 use connect_widgets::{
     BadgeSeverity, CanvasBackdrop, CanvasGhost, CanvasItem, CubicBezierCurve, CubicBezierEditor,
     InfoBadge, InteractiveCanvas, SectionHeader, SegmentedControl, TabOption, ToggleSwitch,
+    TransformInspector, TransformValues,
 };
 use dioxus::prelude::*;
 
@@ -26,6 +27,7 @@ pub fn CanvasMotionPage() -> Element {
     let mut lock_aspect = use_signal(|| false);
     let mut show_ghosts = use_signal(|| true);
     let mut easing_curve = use_signal(CubicBezierCurve::default);
+    let mut keyframed_props = use_signal(|| vec!["x".to_string(), "rotation".to_string()]);
     let mut selected_id: Signal<Option<String>> = use_signal(|| Some("hero-sprite".to_string()));
     let mut items = use_signal(|| {
         vec![
@@ -64,6 +66,18 @@ pub fn CanvasMotionPage() -> Element {
             )
         })
         .unwrap_or_else(|| "No selection (drag stage to pan)".to_string());
+
+    let inspector_vals = selected_id()
+        .and_then(|id| items.read().iter().find(|i| i.id == id).cloned())
+        .map(|it| TransformValues {
+            x: it.x,
+            y: it.y,
+            width: it.width,
+            height: it.height,
+            rotation_deg: it.rotation_deg,
+            opacity_pct: (it.opacity * 100.0).round(),
+        })
+        .unwrap_or_default();
 
     rsx! {
         div {
@@ -144,6 +158,40 @@ pub fn CanvasMotionPage() -> Element {
                             on_select: Some(EventHandler::new(move |id| selected_id.set(id))),
                             on_change_items: Some(EventHandler::new(move |next| items.set(next))),
                         }
+                    }
+                }
+
+                ControlSampleCard {
+                    full_span: true,
+                    title: "TransformInspector & ScrubNumberInput (Live Bound to Selected Canvas Item)".to_string(),
+                    description: "Drag horizontally on any field label (X, Y, W, H, Rot, Alpha) to scrub values continuously (Shift = 5×, Alt = 0.1×), lock W/H aspect ratio, align to stage bounds, or toggle property keyframe pins.".to_string(),
+                    code: "TransformInspector {\n    value: inspector_vals,\n    lock_aspect: lock_aspect(),\n    keyframed_props: keyframed_props(),\n    on_change: Some(EventHandler::new(update_selected_item)),\n}".to_string(),
+                    TransformInspector {
+                        value: inspector_vals,
+                        stage_width: 560.0,
+                        stage_height: 315.0,
+                        lock_aspect: lock_aspect(),
+                        keyframed_props: keyframed_props(),
+                        on_toggle_lock_aspect: Some(EventHandler::new(move |l| lock_aspect.set(l))),
+                        on_keyframe_property: Some(EventHandler::new(move |prop: String| {
+                            let mut list = keyframed_props.write();
+                            if let Some(pos) = list.iter().position(|x| x == &prop) {
+                                list.remove(pos);
+                            } else {
+                                list.push(prop);
+                            }
+                        })),
+                        on_change: Some(EventHandler::new(move |vals: TransformValues| {
+                            let target_id = selected_id().unwrap_or_else(|| "hero-sprite".to_string());
+                            if let Some(it) = items.write().iter_mut().find(|x| x.id == target_id) {
+                                it.x = vals.x;
+                                it.y = vals.y;
+                                it.width = vals.width;
+                                it.height = vals.height;
+                                it.rotation_deg = vals.rotation_deg;
+                                it.opacity = (vals.opacity_pct / 100.0).clamp(0.05, 1.0);
+                            }
+                        })),
                     }
                 }
 
