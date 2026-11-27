@@ -1,10 +1,11 @@
 use connect_widgets::{
-    apply_alignment_action, apply_canvas_resize, compute_local_pivot, compute_rotation_deg,
-    compute_scrubbed_value, embedded_stylesheet, flatten_visible_hierarchy, reorder_hierarchy_node,
-    snap_canvas_item_guides, AlignAction, CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem,
-    ConnectThemeProvider, CubicBezierCurve, CubicBezierEditor, HierarchyNode, HierarchyTree,
-    IconName, InteractiveCanvas, ToolDock, ToolDockItem, TransformInspector, TransformValues,
-    BEZIER_PRESETS,
+    apply_alignment_action, apply_canvas_resize, compute_grid_slices, compute_local_pivot,
+    compute_rotation_deg, compute_scrubbed_value, embedded_stylesheet, filter_asset_tiles,
+    flatten_visible_hierarchy, reorder_hierarchy_node, snap_canvas_item_guides, AlignAction,
+    AssetTile, AssetTileGrid, CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem,
+    ConnectThemeProvider, CubicBezierCurve, CubicBezierEditor, GridSlicePreview, HierarchyNode,
+    HierarchyTree, IconName, InteractiveCanvas, SliceGridSpec, ToolDock, ToolDockItem,
+    TransformInspector, TransformValues, BEZIER_PRESETS,
 };
 use dioxus::prelude::*;
 
@@ -87,8 +88,48 @@ fn CanvasProbe() -> Element {
                     HierarchyNode::new("child", "Child Sprite").with_parent("root"),
                 ],
             }
+            AssetTileGrid {
+                tiles: vec![
+                    AssetTile::new("spr-1", "Hero Idle", "#38bdf8")
+                        .with_category("Sprites")
+                        .with_dimensions(128, 128),
+                ],
+            }
+            GridSlicePreview {
+                spec: SliceGridSpec::default(),
+                selected_indices: vec![0, 2],
+            }
         }
     }
+}
+
+#[test]
+fn filters_asset_tiles_and_computes_grid_slices() {
+    let tiles = vec![
+        AssetTile::new("a", "Hero Idle", "#38bdf8").with_category("Characters"),
+        AssetTile::new("b", "Spark Burst", "#f59e0b").with_category("VFX"),
+    ];
+    let by_cat = filter_asset_tiles(&tiles, "", Some("VFX"));
+    assert_eq!(by_cat.len(), 1);
+    assert_eq!(by_cat[0].id, "b");
+
+    let by_query = filter_asset_tiles(&tiles, "hero", None);
+    assert_eq!(by_query.len(), 1);
+    assert_eq!(by_query[0].id, "a");
+
+    let slices = compute_grid_slices(SliceGridSpec {
+        sheet_width: 200,
+        sheet_height: 100,
+        columns: 4,
+        rows: 2,
+        padding_px: 0,
+        spacing_px: 0,
+    });
+    assert_eq!(slices.len(), 8);
+    assert!((slices[0].width - 50.0).abs() < 1e-6);
+    assert!((slices[0].height - 50.0).abs() < 1e-6);
+    assert!((slices[5].x - 50.0).abs() < 1e-6);
+    assert!((slices[5].y - 50.0).abs() < 1e-6);
 }
 
 #[test]
@@ -169,6 +210,10 @@ fn renders_interactive_canvas_gizmo_handles_and_ghosts() {
     assert!(html.contains("cw-tooldock"));
     assert!(html.contains("cw-hierarchy"));
     assert!(html.contains("Child Sprite"));
+    assert!(html.contains("cw-asset-panel"));
+    assert!(html.contains("128×128"));
+    assert!(html.contains("cw-slicer-card"));
+    assert!(html.contains("Slice frame #0"));
 
     let css = embedded_stylesheet();
     assert!(css.contains(".cw-canvas-shell"));

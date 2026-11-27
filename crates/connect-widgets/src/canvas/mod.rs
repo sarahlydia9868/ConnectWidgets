@@ -1,9 +1,14 @@
+mod assets_slicer;
 mod bezier;
 mod hierarchy_dock;
 mod inspector;
 mod model;
 mod view;
 
+pub use assets_slicer::{
+    compute_grid_slices, filter_asset_tiles, AssetTile, AssetTileGrid, GridSlicePreview,
+    SliceGridSpec, SliceRect,
+};
 pub use bezier::{BezierPreset, CubicBezierCurve, CubicBezierEditor, BEZIER_PRESETS};
 pub use hierarchy_dock::{
     flatten_visible_hierarchy, reorder_hierarchy_node, DockOrientation, HierarchyNode,
