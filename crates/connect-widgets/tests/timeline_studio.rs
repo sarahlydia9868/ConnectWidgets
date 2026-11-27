@@ -1,9 +1,10 @@
 use connect_widgets::{
-    clamp_trimmed_segment, clamp_trimmed_segment_bounded, clamp_work_area_edge,
-    embedded_stylesheet, format_timecode, format_timecode_tenths, move_and_swap_segment,
-    move_and_swap_segment_with_preview, move_keyframe_time, snap_timeline_time,
-    target_track_index_from_y, time_from_pointer_x, toggle_keyframe_at_time, track_color_rgb,
-    ConnectThemeProvider, IconName, KeyframeEasing, StudioTimeline, TabOption, TimelineKeyframe,
+    build_keyframe_curve_svg_path, clamp_trimmed_segment, clamp_trimmed_segment_bounded,
+    clamp_work_area_edge, embedded_stylesheet, evaluate_keyframe_curve, format_timecode,
+    format_timecode_tenths, move_and_swap_segment, move_and_swap_segment_with_preview,
+    move_keyframe_time, snap_timeline_time, target_track_index_from_y, time_from_pointer_x,
+    toggle_keyframe_at_time, track_color_rgb, ConnectThemeProvider, CurveKeyframe, IconName,
+    KeyframeCurveEditor, KeyframeEasing, StudioTimeline, TabOption, TimelineKeyframe,
     TimelineLeading, TimelineSegment, TimelineTrack, TrimEdge, WorkAreaEdge,
 };
 use dioxus::prelude::*;
@@ -169,6 +170,17 @@ fn LockedTimelineProbe() -> Element {
                     TimelineTrack::new("t2", "Track Two", "#14b8a6"),
                 ],
             }
+            KeyframeCurveEditor {
+                label: "Opacity Curve".to_string(),
+                unit: "%".to_string(),
+                duration_secs: 8.0,
+                playhead_time: 2.0,
+                keyframes: vec![
+                    CurveKeyframe::new("k0", 0.0, 0.0).with_easing(KeyframeEasing::Linear),
+                    CurveKeyframe::new("k1", 4.0, 100.0).with_easing(KeyframeEasing::Hold),
+                    CurveKeyframe::new("k2", 8.0, 40.0).with_easing(KeyframeEasing::Ease),
+                ],
+            }
         }
     }
 }
@@ -198,6 +210,19 @@ fn renders_studio_timeline_keyframes_work_area_and_track_states() {
     assert!(locked_html.contains("data-draggable=\"false\""));
     assert!(locked_html.contains("data-movable=\"false\""));
     assert!(!locked_html.contains("Trim segment start"));
+    assert!(locked_html.contains("Opacity Curve"));
+    assert!(locked_html.contains("t=2.00s · 50.0%"));
+
+    let curve_kfs = vec![
+        CurveKeyframe::new("c0", 0.0, 10.0).with_easing(KeyframeEasing::Linear),
+        CurveKeyframe::new("c1", 4.0, 90.0).with_easing(KeyframeEasing::Hold),
+        CurveKeyframe::new("c2", 8.0, 20.0),
+    ];
+    assert!((evaluate_keyframe_curve(&curve_kfs, 2.0) - 50.0).abs() < 1e-6);
+    assert!((evaluate_keyframe_curve(&curve_kfs, 6.0) - 90.0).abs() < 1e-6);
+    let (stroke_d, area_d) = build_keyframe_curve_svg_path(&curve_kfs, 8.0, (0.0, 100.0), (560.0, 168.0));
+    assert!(stroke_d.starts_with("M "));
+    assert!(area_d.ends_with(" Z"));
 
     let css = embedded_stylesheet();
     assert!(css.contains(".cw-tl-seg-preview"));

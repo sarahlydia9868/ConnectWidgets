@@ -2,8 +2,8 @@ use connect_widgets::{
     use_connect_theme, AutoSuggestBox, BadgeSeverity, BreadcrumbBar, BreadcrumbEntry, Button,
     ButtonVariant, CommandPalette, CommandPaletteItem, ConnectThemeProvider, ControlSize,
     GlassCustomizerPopover, IconButton, IconName, InfoBadge, Kbd, NavGroup, NavItem,
-    NavigationView, NotificationCenterPopover, SuggestionItem, ThemeMode, ToastProvider,
-    ACCENT_PRESETS, CONNECT_WIDGETS_VERSION,
+    NavigationView, NotificationCenterPopover, ShortcutBinding, ShortcutGroup, ShortcutSheetModal,
+    SuggestionItem, ThemeMode, ToastProvider, ACCENT_PRESETS, CONNECT_WIDGETS_VERSION,
 };
 use dioxus::prelude::*;
 
@@ -37,8 +37,53 @@ fn GalleryShell() -> Element {
     let mut active_page = use_signal(|| GalleryPageId::Home);
     let mut search_query = use_signal(String::new);
     let mut palette_open = use_signal(|| false);
+    let mut shortcuts_open = use_signal(|| false);
+
+    let shortcut_groups = vec![
+        ShortcutGroup::new(
+            "Global Shell",
+            vec![
+                ShortcutBinding::new(vec!["Ctrl", "K"], "Open Command Palette"),
+                ShortcutBinding::new(vec!["Ctrl", "/"], "Open Keyboard Shortcuts"),
+                ShortcutBinding::new(vec!["Esc"], "Dismiss Modal / Flyout / Radial Menu"),
+            ],
+        )
+        .with_icon(IconName::Compass),
+        ShortcutGroup::new(
+            "2D Canvas & Gizmo",
+            vec![
+                ShortcutBinding::new(vec!["Shift", "Drag"], "Snap Rotation 15° / Skew 5° / Marquee"),
+                ShortcutBinding::new(vec!["Alt", "Drag"], "Resize Symmetrically Around Pivot"),
+                ShortcutBinding::new(vec!["Double-Click"], "Reset Pivot Stationary to (50%, 50%)"),
+            ],
+        )
+        .with_icon(IconName::Sparkles),
+        ShortcutGroup::new(
+            "Timeline & Curve Editor",
+            vec![
+                ShortcutBinding::new(vec!["Double-Click"], "Insert / Toggle Keyframe on Curve"),
+                ShortcutBinding::new(vec!["Shift", "Scrub"], "5× Coarse Numeric Scrubbing"),
+                ShortcutBinding::new(vec!["Alt", "Scrub"], "0.1× Precision Numeric Scrubbing"),
+            ],
+        )
+        .with_icon(IconName::Film),
+        ShortcutGroup::new(
+            "Windows & Overlays",
+            vec![
+                ShortcutBinding::new(vec!["Drag Edge"], "Aero-Snap Window Left / Right / Maximize"),
+                ShortcutBinding::new(vec!["Right-Click"], "Open ContextMenuArea / RadialPieMenu"),
+                ShortcutBinding::new(vec!["←", "→"], "Step BeforeAfterSlider Split Handle"),
+            ],
+        )
+        .with_icon(IconName::AppWindow),
+    ];
 
     let mut palette_items = vec![
+        CommandPaletteItem::new("cmd:shortcuts", "Show Keyboard Shortcuts Cheat-Sheet")
+            .with_group("Workspace")
+            .with_icon(IconName::Terminal)
+            .with_shortcut("Ctrl+/")
+            .with_keywords(vec!["keys".into(), "help".into(), "hotkeys".into()]),
         CommandPaletteItem::new("cmd:toggle-mode", "Toggle Dark / Light Surface Mode")
             .with_group("Appearance")
             .with_icon(IconName::Palette)
@@ -121,6 +166,11 @@ fn GalleryShell() -> Element {
                 {
                     evt.prevent_default();
                     palette_open.set(!palette_open());
+                } else if (m.ctrl() || m.meta())
+                    && matches!(evt.key(), Key::Character(ref ch) if ch == "/" || ch == "?")
+                {
+                    evt.prevent_default();
+                    shortcuts_open.set(!shortcuts_open());
                 }
             },
             NavigationView {
@@ -221,6 +271,13 @@ fn GalleryShell() -> Element {
 
                             GlassCustomizerPopover {}
 
+                            Button {
+                                size: ControlSize::Sm,
+                                variant: ButtonVariant::Subtle,
+                                onclick: move |_| shortcuts_open.set(true),
+                                Kbd { "?" }
+                            }
+
                             IconButton {
                                 size: ControlSize::Sm,
                                 label: mode_lbl.to_string(),
@@ -264,7 +321,9 @@ fn GalleryShell() -> Element {
                 on_close: move |_| palette_open.set(false),
                 items: palette_items,
                 on_select: move |cmd: String| {
-                    if cmd == "cmd:toggle-mode" {
+                    if cmd == "cmd:shortcuts" {
+                        shortcuts_open.set(true);
+                    } else if cmd == "cmd:toggle-mode" {
                         let next = (*theme.mode.read()).toggle();
                         theme.mode.set(next);
                     } else if cmd == "cmd:toggle-auto-accent" {
@@ -277,6 +336,12 @@ fn GalleryShell() -> Element {
                         active_page.set(GalleryPageId::from_id(page_id));
                     }
                 },
+            }
+
+            ShortcutSheetModal {
+                is_open: shortcuts_open(),
+                on_close: move |_| shortcuts_open.set(false),
+                groups: shortcut_groups,
             }
         }
     }

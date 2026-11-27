@@ -1,5 +1,6 @@
 use connect_widgets::{
-    GraphEdge, GraphNode, GraphPort, NodeGraphEditor, OnionSkinRange, OnionSkinRangeBar,
+    CurveKeyframe, GraphEdge, GraphNode, GraphPort, KeyframeCurveEditor, KeyframeEasing,
+    NodeGraphEditor, OnionSkinRange, OnionSkinRangeBar,
 };
 use dioxus::prelude::*;
 
@@ -8,6 +9,15 @@ use crate::sample_card::ControlSampleCard;
 #[component]
 pub fn NodeStudioDemoSection() -> Element {
     let mut onion = use_signal(OnionSkinRange::default);
+    let mut curve_ph = use_signal(|| 2.8_f64);
+    let mut curve_kfs = use_signal(|| {
+        vec![
+            CurveKeyframe::new("kf-0", 0.0, 12.0).with_easing(KeyframeEasing::Ease),
+            CurveKeyframe::new("kf-1", 2.4, 86.0).with_easing(KeyframeEasing::Ease),
+            CurveKeyframe::new("kf-2", 5.2, 34.0).with_easing(KeyframeEasing::Hold),
+            CurveKeyframe::new("kf-3", 8.0, 94.0).with_easing(KeyframeEasing::Linear),
+        ]
+    });
     let mut selected_nodes = use_signal(|| vec!["mix-node".to_string()]);
     let mut nodes = use_signal(|| {
         vec![
@@ -61,6 +71,23 @@ pub fn NodeStudioDemoSection() -> Element {
                     on_change_edges: Some(EventHandler::new(move |e| edges.set(e))),
                     on_select_nodes: Some(EventHandler::new(move |s| selected_nodes.set(s))),
                 }
+            }
+        }
+
+        ControlSampleCard {
+            full_span: true,
+            title: "KeyframeCurveEditor (2D Time-vs-Value Interpolation Graph)".to_string(),
+            description: "Drag keyframe diamonds in 2D (time & value), switch segment interpolation between Linear, Smoothstep Ease, and Step Hold, double-click to add keyframes, or drag the plot to scrub the live evaluated f(t) dot.".to_string(),
+            code: "KeyframeCurveEditor {\n    label: \"Glow Intensity Curve\".into(),\n    unit: \"%\".into(),\n    duration_secs: 8.0,\n    playhead_time: curve_ph(),\n    keyframes: curve_kfs(),\n    on_change: Some(EventHandler::new(move |next| curve_kfs.set(next))),\n}".to_string(),
+            KeyframeCurveEditor {
+                label: "Shader Glow Intensity".to_string(),
+                unit: "%".to_string(),
+                duration_secs: 8.0,
+                value_range: (0.0, 100.0),
+                playhead_time: curve_ph(),
+                keyframes: curve_kfs(),
+                on_change: Some(EventHandler::new(move |next| curve_kfs.set(next))),
+                on_scrub_playhead: Some(EventHandler::new(move |t| curve_ph.set(t))),
             }
         }
     }

@@ -5,6 +5,7 @@ pub mod floating_window;
 pub mod flyouts;
 pub mod radial_menu;
 pub mod resizable_window;
+pub mod shortcut_sheet;
 pub mod window_shelf;
 
 pub use anchored_flyout::{measure_flyout_placement, AnchoredFlyout, FlyoutPlacement};
@@ -20,6 +21,9 @@ pub use radial_menu::{
     RadialPieMenu, RadialPieMenuArea,
 };
 pub use resizable_window::ResizableWindow;
+pub use shortcut_sheet::{
+    filter_shortcut_groups, ShortcutBinding, ShortcutGroup, ShortcutSheetModal,
+};
 pub use window_shelf::{
     compute_resized_rect, compute_snapped_rect, detect_window_snap_zone, MinimizedWindowShelf,
     ResizeDirection, ShelfWindowItem, WindowRect, WindowSnapZone,

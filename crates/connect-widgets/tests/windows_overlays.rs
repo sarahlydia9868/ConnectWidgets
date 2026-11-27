@@ -1,10 +1,11 @@
 use connect_widgets::{
     clamp_context_menu_coords, compute_pie_wedge_path, compute_resized_rect, compute_snapped_rect,
-    detect_window_snap_zone, filter_palette_items, hit_test_pie_sector, Button, CommandPalette,
-    CommandPaletteItem, ConnectThemeProvider, ContentDialog, ContextMenuArea, DrawerShell,
-    DrawerTab, FloatingPosition, FloatingWindow, FlyoutMenuItem, IconName, MenuFlyout,
-    MinimizedWindowShelf, PieSliceItem, Popover, RadialPieMenu, ResizableWindow, ResizeDirection,
-    ShelfWindowItem, TeachingTip, Tooltip, WindowRect, WindowSnapZone,
+    detect_window_snap_zone, filter_palette_items, filter_shortcut_groups, hit_test_pie_sector,
+    Button, CommandPalette, CommandPaletteItem, ConnectThemeProvider, ContentDialog,
+    ContextMenuArea, DrawerShell, DrawerTab, FloatingPosition, FloatingWindow, FlyoutMenuItem,
+    IconName, MenuFlyout, MinimizedWindowShelf, PieSliceItem, Popover, RadialPieMenu,
+    ResizableWindow, ResizeDirection, ShelfWindowItem, ShortcutBinding, ShortcutGroup,
+    ShortcutSheetModal, TeachingTip, Tooltip, WindowRect, WindowSnapZone,
 };
 use dioxus::prelude::*;
 
@@ -224,6 +225,14 @@ fn ShelfDockProbe() -> Element {
                 on_select: move |_| {},
                 on_close: move |_| {},
             }
+            ShortcutSheetModal {
+                is_open: true,
+                on_close: move |_| {},
+                groups: vec![ShortcutGroup::new(
+                    "Canvas",
+                    vec![ShortcutBinding::new(vec!["Shift", "Drag"], "Snap Rotation 15°")],
+                )],
+            }
         }
     }
 }
@@ -245,4 +254,14 @@ fn renders_minimized_window_shelf_pills() {
     assert_eq!(hit_test_pie_sector(0.0, 0.0, 6, 30.0), None);
     assert_eq!(hit_test_pie_sector(0.0, -80.0, 6, 30.0), Some(0));
     assert_eq!(hit_test_pie_sector(0.0, 80.0, 6, 30.0), Some(3));
+    assert!(html.contains("Keyboard Shortcuts"));
+    assert!(html.contains("Snap Rotation 15°"));
+
+    let groups = vec![
+        ShortcutGroup::new("Shell", vec![ShortcutBinding::new(vec!["Ctrl", "K"], "Command Palette")]),
+        ShortcutGroup::new("Canvas", vec![ShortcutBinding::new(vec!["Alt", "Drag"], "Symmetric Resize")]),
+    ];
+    let filtered = filter_shortcut_groups(&groups, "symmetric");
+    assert_eq!(filtered.len(), 1);
+    assert_eq!(filtered[0].title, "Canvas");
 }

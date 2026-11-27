@@ -1,3 +1,4 @@
+pub mod dope_sheet;
 mod drag;
 pub mod keyframes;
 mod lane_items;
@@ -6,6 +7,10 @@ mod track_row;
 pub mod view;
 pub mod waveform;
 
+pub use dope_sheet::{
+    build_keyframe_curve_svg_path, evaluate_keyframe_curve, sort_curve_keyframes, CurveKeyframe,
+    KeyframeCurveEditor,
+};
 pub use keyframes::{
     clamp_work_area, clamp_work_area_edge, move_keyframe_time, snap_timeline_time,
     toggle_keyframe_at_time, KeyframeEasing, TimelineKeyframe, WorkAreaEdge,
