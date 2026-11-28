@@ -1,12 +1,13 @@
 use connect_widgets::{
     clamp_context_menu_coords, compute_pie_wedge_path, compute_resized_rect, compute_snapped_rect,
     detect_window_snap_zone, filter_palette_items, filter_shortcut_groups, hit_test_pie_sector,
-    nearest_pip_corner, Button, CommandPalette, CommandPaletteItem, ConnectThemeProvider,
-    ContentDialog, ContextMenuArea, DrawerShell, DrawerTab, FloatingPosition, FloatingWindow,
-    FlyoutMenuItem, IconName, MenuFlyout, MinimizedWindowShelf, PieSliceItem, PipCorner,
+    nearest_pip_corner, push_history_branch, step_history_cursor, Button, CommandPalette,
+    CommandPaletteItem, ConnectThemeProvider, ContentDialog, ContextMenuArea, DrawerShell,
+    DrawerTab, FloatingPosition, FloatingWindow, FlyoutMenuItem, HistoryEntry, IconName,
+    MacroActionItem, MacroActionStrip, MenuFlyout, MinimizedWindowShelf, PieSliceItem, PipCorner,
     PipMiniPlayer, Popover, RadialPieMenu, ResizableWindow, ResizeDirection, ShelfWindowItem,
     ShortcutBinding, ShortcutGroup, ShortcutSheetModal, TeachingTip, Tooltip, TourSpotlightCard,
-    TourStep, WindowRect, WindowSnapZone,
+    TourStep, UndoHistoryPanel, WindowRect, WindowSnapZone,
 };
 use dioxus::prelude::*;
 
@@ -243,6 +244,15 @@ fn ShelfDockProbe() -> Element {
                 on_close: move |_| {},
                 div { "PiP Body" }
             }
+            UndoHistoryPanel {
+                entries: vec![HistoryEntry::new("h1", "Init Stage", "00:01", "+1 layer")],
+                cursor: 0,
+                on_jump: move |_| {},
+            }
+            MacroActionStrip {
+                macros: vec![MacroActionItem::new("m1", "Pack Atlas", 4)],
+                on_trigger: move |_| {},
+            }
         }
     }
 }
@@ -278,4 +288,18 @@ fn renders_minimized_window_shelf_pills() {
     let filtered = filter_shortcut_groups(&groups, "symmetric");
     assert_eq!(filtered.len(), 1);
     assert_eq!(filtered[0].title, "Canvas");
+
+    assert_eq!(step_history_cursor(4, 2, true), 1);
+    assert_eq!(step_history_cursor(4, 2, false), 3);
+    let base_hist = vec![
+        HistoryEntry::new("1", "A", "t1", "d1"),
+        HistoryEntry::new("2", "B", "t2", "d2"),
+        HistoryEntry::new("3", "C", "t3", "d3"),
+    ];
+    let (branched, cur) =
+        push_history_branch(&base_hist, 0, HistoryEntry::new("4", "D", "t4", "d4"));
+    assert_eq!(branched.len(), 2);
+    assert_eq!(cur, 1);
+    assert!(html.contains("Undo / Time-Travel Stack"));
+    assert!(html.contains("Pack Atlas"));
 }

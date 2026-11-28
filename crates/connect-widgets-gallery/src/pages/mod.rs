@@ -22,4 +22,5 @@ pub mod studio_timeline_demo;
 pub mod terminal_env_demo;
 pub mod text_and_date;
 pub mod text_studio_demo;
+pub mod undo_macro_demo;
 pub mod windows_page;

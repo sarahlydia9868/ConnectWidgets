@@ -417,6 +417,8 @@ pub fn DialogsFlyoutsPage() -> Element {
                         }
                     }
                 }
+
+                crate::pages::undo_macro_demo::UndoAndMacroDemoSection {}
             }
 
             CommandPalette {

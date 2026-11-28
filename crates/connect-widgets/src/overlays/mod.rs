@@ -8,6 +8,7 @@ pub mod radial_menu;
 pub mod resizable_window;
 pub mod shortcut_sheet;
 pub mod tour_spotlight;
+pub mod undo_history;
 pub mod window_shelf;
 
 pub use anchored_flyout::{measure_flyout_placement, AnchoredFlyout, FlyoutPlacement};
@@ -28,6 +29,10 @@ pub use shortcut_sheet::{
     filter_shortcut_groups, ShortcutBinding, ShortcutGroup, ShortcutSheetModal,
 };
 pub use tour_spotlight::{TourSpotlightCard, TourStep};
+pub use undo_history::{
+    push_history_branch, step_history_cursor, HistoryEntry, MacroActionItem, MacroActionStrip,
+    UndoHistoryPanel,
+};
 pub use window_shelf::{
     compute_resized_rect, compute_snapped_rect, detect_window_snap_zone, MinimizedWindowShelf,
     ResizeDirection, ShelfWindowItem, WindowRect, WindowSnapZone,
