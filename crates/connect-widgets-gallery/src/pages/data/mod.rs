@@ -8,9 +8,8 @@ pub mod radar_metrics;
 pub mod storage_propgrid;
 
 use connect_widgets::{
-    BadgeSeverity, ColumnAlign, DataTable, IconName, ListItem, ListView, PivotTabs, PresenceStatus,
-    PropertyEntry, PropertyList, SectionHeader, TabOption, TableCell, TableColumn, TableRow,
-    TagChip, ToggleSwitch, TreeNode, TreeView,
+    BadgeSeverity, ColumnAlign, DataTable, PivotTabs, PropertyEntry, PropertyList, SectionHeader,
+    TabOption, TableCell, TableColumn, TableRow, TagChip, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -29,7 +28,7 @@ pub fn DataPage() -> Element {
                 PivotTabs {
                     tabs: vec![
                         TabOption::new("explorer", "Explorer & Media"),
-                        TabOption::new("tables", "Tables & Trees"),
+                        TabOption::new("tables", "Tables & Filters"),
                         TabOption::new("inspectors", "Inspectors & Logs"),
                         TabOption::new("charts", "Charts & Metrics"),
                     ],
@@ -63,8 +62,6 @@ pub fn DataPage() -> Element {
 fn TablesAndTreesSection() -> Element {
     let mut selected_rows = use_signal(|| vec!["1".to_string()]);
     let mut virtual_mode = use_signal(|| false);
-    let mut selected_node = use_signal(|| "win".to_string());
-    let mut selected_member = use_signal(|| "m1".to_string());
     let mut tags = use_signal(|| {
         vec![
             "Desktop".to_string(),
@@ -135,77 +132,38 @@ fn TablesAndTreesSection() -> Element {
 
             ControlSampleCard {
                 full_span: true,
-                title: "TreeView, ListView & TagChip".to_string(),
-                code: "TreeView { nodes: tree, selected_id: Some(selected_node()), on_select_node: move |id| selected_node.set(id) }\nListView { items: members, selected_id: Some(selected_member()), on_select: move |id| selected_member.set(id) }".to_string(),
+                title: "PropertyList & TagChip".to_string(),
+                code: "PropertyList {\n    title: Some(\"Crate Metadata\".into()),\n    entries: vec![PropertyEntry::new(\"id\", \"Package\", \"connect-widgets\").mono().copyable()],\n}\nTagChip { label: \"Desktop\".into(), on_remove: Some(EventHandler::new(move |_| {})) }".to_string(),
                 div {
-                    class: "cw-grid-2",
-                    TreeView {
-                        default_expanded_ids: vec!["crates".into(), "windows".into()],
-                        selected_id: Some(selected_node()),
-                        on_select_node: move |id| selected_node.set(id),
-                        nodes: vec![TreeNode::new("crates", "crates/connect-widgets")
-                            .with_icon(IconName::Folder)
-                            .with_children(vec![
-                                TreeNode::new("windows", "src/windows")
-                                    .with_icon(IconName::Folder)
-                                    .with_children(vec![
-                                        TreeNode::new("win", "resizable_window.rs").with_icon(IconName::FileCode),
-                                        TreeNode::new("flt", "floating_window.rs").with_icon(IconName::FileCode),
-                                    ]),
-                                TreeNode::new("lib", "src/lib.rs").with_icon(IconName::FileCode),
-                            ])],
+                    class: "cw-stack-md cw-w-full",
+                    PropertyList {
+                        title: Some("Workspace Crate Metadata".to_string()),
+                        entries: vec![
+                            PropertyEntry::new("pkg", "Crate Name", "connect-widgets").mono().copyable(),
+                            PropertyEntry::new("framework", "Runtime", "Dioxus 0.6 VirtualDom"),
+                            PropertyEntry::new("targets", "Targets", "Desktop · Web · Android · iOS"),
+                            PropertyEntry::new("safety", "Unsafe Code", "Forbid")
+                                .with_badge(BadgeSeverity::Success),
+                        ],
                     }
-
                     div {
-                        class: "cw-stack-md",
-                        ListView {
-                            selected_id: Some(selected_member()),
-                            on_select: move |id| selected_member.set(id),
-                            items: vec![
-                                ListItem::new("m1", "Sarah Lydia")
-                                    .with_subtitle("Design Systems Lead")
-                                    .with_avatar("Sarah Lydia", PresenceStatus::Online),
-                                ListItem::new("m2", "Alex Morgan")
-                                    .with_subtitle("Rust Systems Engineer")
-                                    .with_avatar("Alex Morgan", PresenceStatus::Busy),
-                            ],
-                        }
-
-                        div {
-                            class: "cw-row-wrap",
-                            for tag in tags.read().clone() {
-                                {
-                                    let t_lbl = tag.clone();
-                                    let t_rm = tag.clone();
-                                    rsx! {
-                                        TagChip {
-                                            key: "{t_lbl}",
-                                            label: t_lbl,
-                                            on_remove: Some(EventHandler::new(move |_| {
-                                                tags.write().retain(|x| x != &t_rm);
-                                            })),
-                                        }
+                        class: "cw-row-wrap",
+                        for tag in tags.read().clone() {
+                            {
+                                let t_lbl = tag.clone();
+                                let t_rm = tag.clone();
+                                rsx! {
+                                    TagChip {
+                                        key: "{t_lbl}",
+                                        label: t_lbl,
+                                        on_remove: Some(EventHandler::new(move |_| {
+                                            tags.write().retain(|x| x != &t_rm);
+                                        })),
                                     }
                                 }
                             }
                         }
                     }
-                }
-            }
-
-            ControlSampleCard {
-                full_span: true,
-                title: "PropertyList".to_string(),
-                code: "PropertyList {\n    title: Some(\"Crate Metadata\".into()),\n    entries: vec![PropertyEntry::new(\"id\", \"Package\", \"connect-widgets\").mono().copyable()],\n}".to_string(),
-                PropertyList {
-                    title: Some("Workspace Crate Metadata".to_string()),
-                    entries: vec![
-                        PropertyEntry::new("pkg", "Crate Name", "connect-widgets").mono().copyable(),
-                        PropertyEntry::new("framework", "Runtime", "Dioxus 0.6 VirtualDom"),
-                        PropertyEntry::new("targets", "Targets", "Desktop · Web · Android · iOS"),
-                        PropertyEntry::new("safety", "Unsafe Code", "Forbid")
-                            .with_badge(BadgeSeverity::Success),
-                    ],
                 }
             }
 

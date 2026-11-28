@@ -116,8 +116,68 @@ pub fn ExplorerAndMediaSection() -> Element {
         .find(|e| e.source.id == cur_file)
         .map(|e| e.source.clone());
 
-    let props_entry = props_target_id()
-        .and_then(|pid| snapshot.iter().find(|e| e.source.id == pid).cloned());
+    let cur_props_target = props_target_id();
+    let props_rows: Option<(String, Vec<PropertyEntry>)> = cur_props_target.and_then(|pid| {
+        if let Some(fid) = pid.strip_prefix("folder:") {
+            let count = snapshot
+                .iter()
+                .filter(|e| fid == "all" || e.folder_id == fid)
+                .count();
+            return Some((
+                "Folder Properties".to_string(),
+                vec![
+                    PropertyEntry::new("id", "Folder ID", fid).mono().copyable(),
+                    PropertyEntry::new("items", "Items Count", format!("{count} items")),
+                    PropertyEntry::new("mode", "Access", "Direct Path / Zero-Copy"),
+                ],
+            ));
+        }
+        let ent = snapshot.iter().find(|e| e.source.id == pid)?;
+        let exact_bytes = ent
+            .disk_path
+            .as_ref()
+            .and_then(|p| std::fs::metadata(p).ok().map(|m| (m.len(), m.permissions().readonly())));
+        let mut list = vec![
+            PropertyEntry::new("name", "Name", &ent.source.name).mono().copyable(),
+            PropertyEntry::new("folder", "Category", ent.folder_id),
+            PropertyEntry::new("type", "Format", ent.source.kind.badge_label())
+                .with_badge(severity_for_kind(&ent.source.kind)),
+            PropertyEntry::new(
+                "meta",
+                "Summary",
+                ent.source.meta.clone().unwrap_or_else(|| "—".to_string()),
+            ),
+        ];
+        if let Some((bytes, ro)) = exact_bytes {
+            list.push(PropertyEntry::new("bytes", "Exact Size", format!("{bytes} bytes")).mono());
+            list.push(PropertyEntry::new(
+                "perm",
+                "Permissions",
+                if ro { "Read-only" } else { "Read / Write" },
+            ));
+        }
+        list.push(
+            PropertyEntry::new(
+                "path",
+                "Path",
+                ent.disk_path
+                    .as_ref()
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_else(|| {
+                        if ent.source.name == "Cargo.toml" || ent.source.name == "README.md" {
+                            std::env::current_dir()
+                                .map(|d| d.join(&ent.source.name).display().to_string())
+                                .unwrap_or_else(|_| ent.source.name.clone())
+                        } else {
+                            "In-memory Sample".to_string()
+                        }
+                    }),
+            )
+            .mono()
+            .copyable(),
+        );
+        Some(("File Properties".to_string(), list))
+    });
 
     let tree_selected = if snapshot.iter().any(|e| e.source.id == cur_file) {
         Some(cur_file.clone())
@@ -143,6 +203,8 @@ pub fn ExplorerAndMediaSection() -> Element {
                     "if (navigator.clipboard) {{ navigator.clipboard.writeText({fid:?}).catch(() => {{}}); }}"
                 ));
                 toast.push("Copied folder ID", Some(fid.to_string()), StatusSeverity::Success);
+            } else if action == "properties" {
+                props_target_id.set(Some(target_id));
             }
             return;
         }
@@ -274,35 +336,16 @@ pub fn ExplorerAndMediaSection() -> Element {
         }
 
         ModalDialog {
-            is_open: props_entry.is_some(),
-            title: "File Properties".to_string(),
+            is_open: props_rows.is_some(),
+            title: props_rows
+                .as_ref()
+                .map(|(t, _)| t.clone())
+                .unwrap_or_else(|| "Properties".to_string()),
             icon: Some(IconName::Info),
             on_close: move |_| props_target_id.set(None),
             on_dismiss: Some(EventHandler::new(move |_| props_target_id.set(None))),
-            if let Some(ent) = props_entry {
-                PropertyList {
-                    entries: vec![
-                        PropertyEntry::new("name", "Name", &ent.source.name).mono().copyable(),
-                        PropertyEntry::new("folder", "Folder", ent.folder_id),
-                        PropertyEntry::new("type", "Format", ent.source.kind.badge_label())
-                            .with_badge(severity_for_kind(&ent.source.kind)),
-                        PropertyEntry::new(
-                            "meta",
-                            "Details",
-                            ent.source.meta.clone().unwrap_or_else(|| "—".to_string()),
-                        ),
-                        PropertyEntry::new(
-                            "path",
-                            "Location",
-                            ent.disk_path
-                                .as_ref()
-                                .map(|p| p.display().to_string())
-                                .unwrap_or_else(|| "Embedded Workspace Sample".to_string()),
-                        )
-                        .mono()
-                        .copyable(),
-                    ],
-                }
+            if let Some((_, rows)) = props_rows {
+                PropertyList { entries: rows }
             }
         }
     }

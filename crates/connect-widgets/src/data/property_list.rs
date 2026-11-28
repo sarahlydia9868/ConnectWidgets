@@ -78,6 +78,7 @@ pub fn PropertyList(
                         let copy_id = entry.key.clone();
                         let label = entry.label.clone();
                         let val = entry.value.clone();
+                        let val_for_clip = entry.value.clone();
                         let is_copied = copied_key().as_deref() == Some(row_key.as_str());
                         let val_cls = if entry.mono {
                             "cw-mono cw-text-xs cw-text-fg"
@@ -114,6 +115,10 @@ pub fn PropertyList(
                                             style: "padding:3px 7px;border-radius:8px;cursor:pointer;gap:4px;",
                                             onclick: move |_| {
                                                 copied_key.set(Some(copy_id.clone()));
+                                                let js_str = format!("{val_for_clip:?}");
+                                                let _ = document::eval(&format!(
+                                                    "if (navigator.clipboard && navigator.clipboard.writeText) {{ navigator.clipboard.writeText({js_str}).catch(() => {{}}); }}"
+                                                ));
                                                 if let Some(cb) = &on_copy {
                                                     cb.call(entry_clone.clone());
                                                 }
