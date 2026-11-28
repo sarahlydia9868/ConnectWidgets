@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
+use super::focus_trap::use_presence;
 use crate::theme::use_connect_theme;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -105,8 +106,9 @@ pub fn AnchoredFlyout(
 ) -> Element {
     let theme = use_connect_theme();
     let mut placement = use_signal(FlyoutPlacement::default);
+    let (mounted, closing) = use_presence(open, 145);
 
-    use_effect(use_reactive!(|(open,)| {
+    use_effect(use_reactive!(|(open, mounted)| {
         if open {
             spawn(async move {
                 let vp = theme.viewport_size().await;
@@ -122,12 +124,12 @@ pub fn AnchoredFlyout(
                 .await;
                 placement.set(measured);
             });
-        } else {
+        } else if !mounted {
             placement.set(FlyoutPlacement::default());
         }
     }));
 
-    if !open {
+    if !mounted {
         return rsx! {};
     }
 
@@ -137,7 +139,9 @@ pub fn AnchoredFlyout(
         (None, Some(b)) => format!("bottom:{b:.1}px;"),
         _ => "top:0px;".to_string(),
     };
-    let (panel_cls, vis) = if p.ready {
+    let (panel_cls, vis) = if closing && p.ready {
+        ("cw-flyout cw-flyout-out", "pointer-events:none;")
+    } else if p.ready {
         ("cw-flyout cw-anim-flyout", "opacity:1;")
     } else {
         ("cw-flyout", "opacity:0;pointer-events:none;")
@@ -150,10 +154,12 @@ pub fn AnchoredFlyout(
     );
 
     rsx! {
-        div {
-            class: "cw-backdrop-dismiss",
-            style: "z-index:9100;",
-            onclick: move |evt| on_close.call(evt),
+        if !closing {
+            div {
+                class: "cw-backdrop-dismiss",
+                style: "z-index:9100;",
+                onclick: move |evt| on_close.call(evt),
+            }
         }
         div {
             role: "{role}",

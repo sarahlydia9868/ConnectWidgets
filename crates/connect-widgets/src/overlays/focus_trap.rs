@@ -107,3 +107,37 @@ pub fn use_dialog_focus_trap(is_open: bool) -> String {
 
     trap_id
 }
+
+/// Tracks mount and exit-animation state `(mounted, closing)` for overlays and drawers.
+pub fn use_presence(is_open: bool, exit_ms: u32) -> (bool, bool) {
+    let mut rendered = use_signal(|| is_open);
+    let mut gen_id = use_signal(|| 0_u64);
+
+    if is_open && !*rendered.peek() {
+        rendered.set(true);
+    }
+
+    use_effect(use_reactive!(|(is_open, exit_ms)| {
+        let next_gen = *gen_id.peek() + 1;
+        gen_id.set(next_gen);
+        if is_open {
+            if !*rendered.peek() {
+                rendered.set(true);
+            }
+        } else if *rendered.peek() {
+            spawn(async move {
+                let mut timer = document::eval(&format!(
+                    "setTimeout(() => {{ try {{ dioxus.send(true); }} catch (_) {{}} }}, {exit_ms});"
+                ));
+                let _ = timer.recv::<bool>().await;
+                if *gen_id.peek() == next_gen {
+                    rendered.set(false);
+                }
+            });
+        }
+    }));
+
+    let mounted = is_open || rendered();
+    let closing = !is_open && mounted;
+    (mounted, closing)
+}

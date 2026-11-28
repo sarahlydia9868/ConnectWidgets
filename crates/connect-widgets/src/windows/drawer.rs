@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::icons::{Icon, IconName};
-use crate::overlays::use_dialog_focus_trap;
+use crate::overlays::{use_dialog_focus_trap, use_presence};
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct DrawerTab {
@@ -49,12 +49,21 @@ pub fn DrawerShell(
         prev_tab.set(active_tab.clone());
     }
     let cur_dir = *nav_dir.peek();
-    if !is_open {
+    let (mounted, closing) = use_presence(is_open, 185);
+    if !mounted {
         return rsx! {};
     }
 
     let justify = if left_side { "justify-content:flex-start;" } else { "justify-content:flex-end;" };
-    let anim_cls = if left_side { "cw-anim-slide-left" } else { "cw-anim-slide-right" };
+    let anim_cls = if closing {
+        if left_side { "cw-drawer-out-left" } else { "cw-drawer-out-right" }
+    } else if left_side {
+        "cw-anim-slide-left"
+    } else {
+        "cw-anim-slide-right"
+    };
+    let scrim_cls = if closing { "cw-drawer-scrim cw-scrim-out" } else { "cw-drawer-scrim cw-anim-fade" };
+    let ptr_guard = if closing { "pointer-events:none;" } else { "" };
     let dir_style = if left_side { "flex-direction:row;" } else { "flex-direction:row-reverse;" };
     let rail_border = if left_side {
         "border-right:1px solid var(--cw-border);"
@@ -66,8 +75,9 @@ pub fn DrawerShell(
         div {
             "data-cw-trap-id": "{trap_id}",
             "data-cw-focus-trap": "true",
+            "data-closing": "{closing}",
             class: "cw-drawer-overlay",
-            style: "{justify}",
+            style: "{justify}{ptr_guard}",
             tabindex: "-1",
             onkeydown: move |evt| {
                 if evt.key() == Key::Escape {
@@ -79,7 +89,7 @@ pub fn DrawerShell(
             },
             div {
                 aria_hidden: "true",
-                class: "cw-drawer-scrim cw-anim-fade",
+                class: "{scrim_cls}",
                 onclick: move |evt| on_close.call(evt),
             }
             div {

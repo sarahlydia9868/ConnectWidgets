@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use super::focus_trap::use_presence;
 use crate::icons::{Icon, IconName};
 use crate::inputs::Kbd;
 
@@ -100,7 +101,8 @@ pub fn CommandPalette(
         }
     }));
 
-    if !is_open {
+    let (mounted, closing) = use_presence(is_open, 160);
+    if !mounted {
         return rsx! {};
     }
 
@@ -111,21 +113,25 @@ pub fn CommandPalette(
         highlight_idx().min(filtered.len() - 1)
     };
     let key_items = filtered.clone();
+    let scrim_cls = if closing { "cw-modal-scrim cw-scrim-out" } else { "cw-modal-scrim cw-anim-fade" };
+    let panel_cls = if closing { "cw-flyout cw-flyout-out" } else { "cw-flyout cw-anim-pop" };
+    let overlay_ptr = if closing { "pointer-events:none;" } else { "" };
 
     rsx! {
         div {
+            "data-closing": "{closing}",
             class: "cw-modal-overlay",
-            style: "align-items:flex-start;padding-top:11vh;z-index:9400;",
+            style: "align-items:flex-start;padding-top:11vh;z-index:9400;{overlay_ptr}",
             div {
                 aria_hidden: "true",
-                class: "cw-modal-scrim cw-anim-fade",
+                class: "{scrim_cls}",
                 onclick: move |_| on_close.call(()),
             }
             div {
                 role: "dialog",
                 aria_modal: "true",
                 aria_label: "Command palette",
-                class: "cw-flyout cw-anim-pop",
+                class: "{panel_cls}",
                 style: "position:relative;z-index:10;width:100%;max-width:540px;border-radius:22px;overflow:hidden;",
                 onkeydown: move |evt| {
                     match evt.key() {

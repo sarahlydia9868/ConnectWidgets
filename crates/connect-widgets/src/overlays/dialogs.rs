@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 
-use super::focus_trap::use_dialog_focus_trap;
+use super::focus_trap::{use_dialog_focus_trap, use_presence};
 use crate::icons::{Icon, IconName};
 use crate::inputs::{Button, ButtonVariant};
 
@@ -16,15 +16,20 @@ pub fn ModalDialog(
     children: Element,
 ) -> Element {
     let trap_id = use_dialog_focus_trap(is_open);
-    if !is_open {
+    let (mounted, closing) = use_presence(is_open, 170);
+    if !mounted {
         return rsx! {};
     }
+    let scrim_cls = if closing { "cw-modal-scrim cw-scrim-out" } else { "cw-modal-scrim cw-anim-fade" };
+    let win_cls = if closing { "cw-window cw-window-pop-out cw-stack-md" } else { "cw-window cw-anim-pop cw-stack-md" };
 
     rsx! {
         div {
             "data-cw-trap-id": "{trap_id}",
             "data-cw-focus-trap": "true",
+            "data-closing": "{closing}",
             class: "cw-modal-overlay",
+            style: if closing { "pointer-events:none;" } else { "" },
             tabindex: "-1",
             onkeydown: move |evt| {
                 if evt.key() == Key::Escape {
@@ -36,14 +41,14 @@ pub fn ModalDialog(
             },
             div {
                 aria_hidden: "true",
-                class: "cw-modal-scrim cw-anim-fade",
+                class: "{scrim_cls}",
                 onclick: move |evt| on_close.call(evt),
             }
             div {
                 role: "dialog",
                 aria_modal: "true",
                 aria_label: "{title}",
-                class: "cw-window cw-anim-pop cw-stack-md",
+                class: "{win_cls}",
                 style: "position:relative;z-index:10;width:100%;max-width:440px;border-radius:24px;padding:22px 24px;",
                 div {
                     class: "cw-row-between",

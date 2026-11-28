@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use super::focus_trap::use_presence;
 use crate::icons::{Icon, IconName};
 use crate::inputs::Kbd;
 
@@ -82,17 +83,26 @@ pub fn ShortcutSheetModal(
     groups: Vec<ShortcutGroup>,
 ) -> Element {
     let mut query = use_signal(String::new);
+    let (mounted, closing) = use_presence(is_open, 170);
 
-    if !is_open {
+    if !mounted {
         return rsx! {};
     }
 
     let q = query();
     let visible_groups = filter_shortcut_groups(&groups, &q);
+    let scrim_cls = if closing { "cw-modal-scrim cw-scrim-out" } else { "cw-modal-scrim cw-anim-fade" };
+    let win_cls = if closing {
+        "cw-window cw-shortcut-modal cw-window-pop-out"
+    } else {
+        "cw-window cw-shortcut-modal cw-anim-pop"
+    };
 
     rsx! {
         div {
+            "data-closing": "{closing}",
             class: "cw-modal-overlay",
+            style: if closing { "pointer-events:none;" } else { "" },
             onkeydown: move |evt| {
                 if matches!(evt.key(), Key::Escape) {
                     evt.prevent_default();
@@ -100,14 +110,14 @@ pub fn ShortcutSheetModal(
                 }
             },
             div {
-                class: "cw-modal-scrim cw-anim-fade",
+                class: "{scrim_cls}",
                 onclick: move |_| on_close.call(()),
             }
             div {
                 role: "dialog",
                 aria_modal: "true",
                 aria_label: "{title}",
-                class: "cw-window cw-shortcut-modal cw-anim-pop",
+                class: "{win_cls}",
                 onclick: move |evt| evt.stop_propagation(),
 
                 div {

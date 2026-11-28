@@ -386,6 +386,47 @@
   animation: cw-leaf-fade-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
+@keyframes cw-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes cw-flyout-exit {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(0, -5px, 0) scale(0.98); }
+}
+@keyframes cw-surface-pop-out {
+  from { transform: none; }
+  to { transform: translate3d(0, 6px, 0) scale(0.975); border-color: transparent; box-shadow: none; }
+}
+@keyframes cw-drawer-exit-right {
+  from { transform: none; }
+  to { transform: translate3d(100%, 0, 0); }
+}
+@keyframes cw-drawer-exit-left {
+  from { transform: none; }
+  to { transform: translate3d(-100%, 0, 0); }
+}
+
+.cw-scrim-out {
+  animation: cw-fade-out 0.16s ease-in forwards;
+}
+.cw-flyout-out {
+  animation: cw-flyout-exit 0.145s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.cw-window.cw-window-pop-out {
+  animation: cw-surface-pop-out 0.165s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.cw-window.cw-window-pop-out::before,
+.cw-window.cw-window-pop-out > * {
+  animation: cw-fade-out 0.16s ease-in forwards;
+}
+.cw-drawer-out-right {
+  animation: cw-drawer-exit-right 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.cw-drawer-out-left {
+  animation: cw-drawer-exit-left 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
 .cw-tab-chip {
   animation: cw-tab-chip-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
