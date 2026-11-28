@@ -34,8 +34,9 @@ theme.set_custom_accent("#6366f1");
 // Re-enable OS system accent synchronization
 theme.set_auto_accent(true);
 
-// Update animated background preset & parameters
-theme.backdrop.write().style = BackdropStyle::Stars;
+// Update animated background layers & parameters
+theme.backdrop.write().ambient_enabled = true;
+theme.backdrop.write().style = BackdropStyle::Snow;
 ```
 
 ## Surface & Animated Background Controls
@@ -47,8 +48,9 @@ theme.backdrop.write().style = BackdropStyle::Stars;
 - `density: UiDensity` (`Comfortable` | `Compact`)
 
 `BackdropSettings` controls the animated stage rendered behind `NavigationView` or any `AnimatedBackdrop`:
-- `style: BackdropStyle` — `Ambient` (default), `Particles`, `Stars`, `Snow`, `Fireflies`, `Bokeh`, `Bubbles`, `Petals`
-- `intensity_pct: f64` (`10.0..=100.0`, default `65.0`)
+- `ambient_enabled: bool` (default `true` — toggles the drifting radial ambient layer independently of particles)
+- `style: BackdropStyle` — `None`, `Particles` (default), `Stars`, `Snow`, `Fireflies`, `Bokeh`, `Bubbles`, `Petals`
+- `intensity_pct: f64` (`10.0..=100.0`, default `78.0`)
 - `speed_pct: f64` (`20.0..=200.0`, default `100.0`)
 - `mouse_reactive: bool` (default `true`)
 
