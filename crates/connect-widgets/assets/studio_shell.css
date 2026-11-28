@@ -259,17 +259,19 @@
 
 /* Ghost Window Peek-Through, Aero-Snap Preview & Minimized Window Shelf */
 .cw-window {
-  transition: opacity 0.18s ease, border-color 0.18s ease;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .cw-window[data-dragging="true"] {
-  opacity: 0.86;
+  opacity: 1;
+  animation: none;
+  user-select: none;
 }
 
 .cw-window[data-ghost="true"] {
-  --cw-glass-alpha-window-top: 0.22;
-  --cw-glass-alpha-window-bottom: 0.30;
-  opacity: 0.78;
+  --cw-glass-alpha-window-top: 0.20;
+  --cw-glass-alpha-window-bottom: 0.28;
+  --cw-glass-blur: 10px;
 }
 
 .cw-snap-preview {
