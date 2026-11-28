@@ -82,6 +82,7 @@ pub fn CanvasRuler(
     length_px: f64,
     #[props(default)] on_add_guide: Option<EventHandler<f64>>,
 ) -> Element {
+    let mut ruler_el: Signal<Option<std::rc::Rc<MountedData>>> = use_signal(|| None);
     let ticks = compute_ruler_ticks(length_px, 100.0);
     let is_horiz = axis == GuideAxis::Horizontal;
 
@@ -91,13 +92,25 @@ pub fn CanvasRuler(
             title: "Click ruler to drop a reference guide line onto the stage",
             "data-axis": if is_horiz { "h" } else { "v" },
             class: "cw-canvas-ruler",
+            onmounted: move |evt| ruler_el.set(Some(evt.data())),
             onmousedown: move |evt| {
                 evt.stop_propagation();
-                let elem_coords = evt.data().element_coordinates();
-                let pos = if is_horiz { elem_coords.x } else { elem_coords.y };
-                if let Some(cb) = &on_add_guide {
-                    cb.call(pos.clamp(0.0, length_px));
-                }
+                let c = evt.data().client_coordinates();
+                let cb = on_add_guide;
+                spawn(async move {
+                    if let Some(el) = ruler_el() {
+                        if let Ok(r) = el.get_client_rect().await {
+                            let pos = if is_horiz {
+                                c.x - r.origin.x
+                            } else {
+                                c.y - r.origin.y
+                            };
+                            if let Some(handler) = &cb {
+                                handler.call(pos.clamp(0.0, length_px));
+                            }
+                        }
+                    }
+                });
             },
             for (ti, (pos, lbl)) in ticks.into_iter().enumerate() {
                 span {

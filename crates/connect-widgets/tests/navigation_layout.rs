@@ -1,6 +1,6 @@
 use connect_widgets::{
-    compute_split_ratio, resolve_viewport_dimensions, wrap_carousel_index, Accordion,
-    AccordionItem, AnnouncementBar, AspectRatioBox, BentoGrid, BentoTile, BreadcrumbBar,
+    compute_relative_spot, compute_split_ratio, resolve_viewport_dimensions, wrap_carousel_index,
+    Accordion, AccordionItem, AnnouncementBar, AspectRatioBox, BentoGrid, BentoTile, BreadcrumbBar,
     BreadcrumbEntry, Card, Carousel, CarouselSlide, CommandAction, CommandBar,
     ConnectThemeProvider, DevicePreset, Divider, Expander, IconName, NavGroup, NavItem,
     NavigationView, Pagination, Panel, PivotTabs, ResizableSplitPane, ResponsiveViewportFrame,
@@ -113,6 +113,9 @@ fn clamps_resizable_split_ratio_within_bounds() {
     assert!((compute_split_ratio(250.0, 100.0, 500.0, 0.2, 0.8) - 0.3).abs() < 1e-6);
     assert!((compute_split_ratio(50.0, 100.0, 500.0, 0.2, 0.8) - 0.2).abs() < 1e-6);
     assert!((compute_split_ratio(900.0, 100.0, 500.0, 0.2, 0.8) - 0.8).abs() < 1e-6);
+    let (sx, sy) = compute_relative_spot((480.0, 310.0), (300.0, 220.0));
+    assert!((sx - 180.0).abs() < 1e-6);
+    assert!((sy - 90.0).abs() < 1e-6);
 }
 
 #[test]
