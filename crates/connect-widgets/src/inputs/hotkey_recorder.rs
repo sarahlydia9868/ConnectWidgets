@@ -6,9 +6,7 @@ use crate::icons::{Icon, IconName};
 pub fn Kbd(children: Element) -> Element {
     rsx! {
         kbd {
-            class: "cw-card cw-mono cw-text-xs cw-text-fg",
-            style: "display:inline-flex;align-items:center;padding:2px 7px;border-radius:8px;font-weight:700;\
-                    border-bottom-width:2px;border-bottom-color:var(--cw-border-strong);",
+            class: "cw-kbd cw-mono",
             {children}
         }
     }

@@ -221,9 +221,12 @@ fn GalleryShell() -> Element {
                             Button {
                                 size: ControlSize::Sm,
                                 variant: ButtonVariant::Standard,
+                                class: "cw-topbar-search".to_string(),
                                 left_icon: Some(IconName::Search),
                                 onclick: move |_| palette_open.set(true),
-                                span { class: "cw-row", style: "gap:6px;",
+                                span {
+                                    class: "cw-row",
+                                    style: "gap:8px;",
                                     span { "Search" }
                                     Kbd { "Ctrl+K" }
                                 }
@@ -232,11 +235,11 @@ fn GalleryShell() -> Element {
                             NotificationCenterPopover {}
                             AppearancePopover {}
 
-                            Button {
+                            IconButton {
                                 size: ControlSize::Sm,
-                                variant: ButtonVariant::Subtle,
+                                label: "Keyboard shortcuts".to_string(),
+                                icon: IconName::HelpCircle,
                                 onclick: move |_| shortcuts_open.set(true),
-                                Kbd { "?" }
                             }
 
                             IconButton {
