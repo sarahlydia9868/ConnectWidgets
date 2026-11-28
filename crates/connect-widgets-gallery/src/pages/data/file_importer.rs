@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use connect_widgets::{
-    detect_media_kind, BadgeSeverity, BreadcrumbEntry, IconName, MediaKind, MediaSource,
+    detect_media_kind, BadgeSeverity, BreadcrumbEntry, IconName, ListItem, MediaKind, MediaSource,
     PropertyEntry, TreeNode,
 };
 use dioxus::html::FileEngine;
@@ -391,6 +391,61 @@ pub fn build_entry_properties(
         .copyable(),
     );
     Some(("File Properties".to_string(), list))
+}
+
+pub fn build_folder_list_items(
+    snapshot: &[ExplorerEntry],
+    cur_folder: &str,
+    cur_dir: Option<&Path>,
+    subdirs: &[(String, PathBuf)],
+    badge_for: fn(&MediaKind) -> BadgeSeverity,
+) -> Vec<ListItem> {
+    let mut items: Vec<ListItem> = Vec::new();
+    if cur_folder == "direct" {
+        if let Some(d) = cur_dir {
+            if let Some(parent) = d.parent().filter(|p| !p.as_os_str().is_empty() && *p != d) {
+                items.push(
+                    ListItem::new(format!("dir:{}", parent.display()), "..")
+                        .with_subtitle("Parent folder")
+                        .with_icon(IconName::ChevronUp)
+                        .with_badge("UP", BadgeSeverity::Neutral),
+                );
+            }
+        }
+        for (sname, spath) in subdirs {
+            items.push(
+                ListItem::new(format!("dir:{}", spath.display()), sname)
+                    .with_subtitle(spath.display().to_string())
+                    .with_icon(IconName::Folder)
+                    .with_badge("DIR", BadgeSeverity::Accent),
+            );
+        }
+    }
+    items.extend(
+        snapshot
+            .iter()
+            .filter(|e| cur_folder == "all" || e.folder_id == cur_folder)
+            .map(|e| {
+                let size_only = e
+                    .source
+                    .meta
+                    .as_deref()
+                    .and_then(|m| m.split(" · ").next())
+                    .unwrap_or("")
+                    .to_string();
+                let mut item = ListItem::new(&e.source.id, &e.source.name)
+                    .with_icon(e.source.kind.icon())
+                    .with_badge(e.source.kind.badge_label(), badge_for(&e.source.kind));
+                if let Some(sub) = &e.source.subtitle {
+                    item = item.with_subtitle(sub);
+                }
+                if !size_only.is_empty() {
+                    item = item.with_meta(size_only);
+                }
+                item
+            }),
+    );
+    items
 }
 
 fn web_mime_for_name(name: &str, kind: &MediaKind) -> &'static str {
