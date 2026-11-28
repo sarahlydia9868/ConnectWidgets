@@ -149,7 +149,7 @@
   border: 2.5px solid #ffffff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
   transform: translate(-50%, -30%);
-  cursor: grab;
+  cursor: var(--cw-cursor-grab);
   z-index: 4;
   transition: transform 0.12s ease;
 }
@@ -167,7 +167,7 @@
   border-radius: 999px;
   background: var(--cw-bg-input);
   border: 1.5px solid var(--cw-border-strong);
-  cursor: grab;
+  cursor: var(--cw-cursor-grab);
   flex-shrink: 0;
   user-select: none;
   touch-action: none;

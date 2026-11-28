@@ -64,7 +64,7 @@ impl CanvasHandle {
 
     pub const fn cursor(self) -> &'static str {
         match self {
-            Self::Move => "grabbing",
+            Self::Move => "var(--cw-cursor-grabbing)",
             Self::North | Self::South => "ns-resize",
             Self::East | Self::West => "ew-resize",
             Self::NorthEast | Self::SouthWest => "nesw-resize",
@@ -73,7 +73,7 @@ impl CanvasHandle {
             | Self::RotateNorthWest
             | Self::RotateNorthEast
             | Self::RotateSouthEast
-            | Self::RotateSouthWest => "grabbing",
+            | Self::RotateSouthWest => "var(--cw-cursor-grabbing)",
             Self::SkewNorth | Self::SkewSouth => "ew-resize",
             Self::SkewEast | Self::SkewWest => "ns-resize",
             Self::Pivot => "crosshair",

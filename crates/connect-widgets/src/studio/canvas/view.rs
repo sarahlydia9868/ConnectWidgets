@@ -116,7 +116,7 @@ pub fn InteractiveCanvas(
     let is_panning = matches!(active_drag, StageDrag::Pan { .. });
     let shield_cursor = match &active_drag {
         StageDrag::Idle => "",
-        StageDrag::Pan { .. } => "grabbing",
+        StageDrag::Pan { .. } => "var(--cw-cursor-grabbing)",
         StageDrag::Marquee { .. } => "crosshair",
         StageDrag::Transform { handle, .. } => handle.cursor(),
     };

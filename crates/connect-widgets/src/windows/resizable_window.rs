@@ -108,7 +108,7 @@ pub fn ResizableWindow(
     let is_dragging = !matches!(active_drag, DragAction::Idle);
     let shield_cursor = match active_drag {
         DragAction::Idle => "",
-        DragAction::Move { .. } => "grabbing",
+        DragAction::Move { .. } => "var(--cw-cursor-grabbing)",
         DragAction::Resize { dir, .. } => dir.cursor(),
     };
 
@@ -154,9 +154,9 @@ pub fn ResizableWindow(
     let header_cursor = if is_max || inline_mode {
         "cursor:default;"
     } else if matches!(active_drag, DragAction::Move { .. }) {
-        "cursor:grabbing;"
+        "cursor:var(--cw-cursor-grabbing);"
     } else {
-        "cursor:grab;"
+        "cursor:var(--cw-cursor-grab);"
     };
     let min_label = if is_min { "Expand window" } else { "Minimize window" };
     let max_label = if is_max { "Restore window" } else { "Maximize window" };

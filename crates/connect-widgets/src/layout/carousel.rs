@@ -95,10 +95,12 @@ pub fn Carousel(
     let track_style = if is_dragging {
         format!(
             "transform:translate3d(calc({offset_pct:.1}% + {dx:.1}px), 0, 0);\
-             transition:none;cursor:grabbing;user-select:none;"
+             transition:none;cursor:var(--cw-cursor-grabbing);user-select:none;"
         )
     } else {
-        format!("transform:translate3d({offset_pct:.1}%, 0, 0);cursor:grab;user-select:none;")
+        format!(
+            "transform:translate3d({offset_pct:.1}%, 0, 0);cursor:var(--cw-cursor-grab);user-select:none;"
+        )
     };
 
     rsx! {

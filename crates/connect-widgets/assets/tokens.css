@@ -61,6 +61,8 @@ input[type="number"] {
 [data-cw-mode="dark"] {
   --cw-font-ui: "Plus Jakarta Sans", "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
   --cw-font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --cw-cursor-grab: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffffff' stroke='%230f172a' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' d='M6.5 13.6L4.5 11.6a1.65 1.65 0 0 0-2.35 2.35l3.85 3.95c1.4 1.45 3.1 2.25 5.6 2.25h1.9a7 7 0 0 0 7-7V8.5a1.75 1.75 0 0 0-3.5 0V6.2a1.75 1.75 0 0 0-3.5 0V4.8a1.75 1.75 0 0 0-3.5 0v1.4a1.75 1.75 0 0 0-3.5 0v7.4Z'/%3E%3Cpath fill='none' stroke='%230f172a' stroke-width='1.55' stroke-linecap='round' d='M10 6.2V11M13.5 6.2V11M17 8.5v3'/%3E%3C/svg%3E") 11 9, grab;
+  --cw-cursor-grabbing: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffffff' stroke='%230f172a' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' d='M6.5 13.5L5 12.2a1.6 1.6 0 0 0-2.2 2.3l3.4 3.5c1.3 1.4 3 2.2 5.4 2.2h2a6.9 6.9 0 0 0 6.9-6.9v-3.1a1.75 1.75 0 0 0-3.5 0V8.8a1.75 1.75 0 0 0-3.5 0v-.6a1.75 1.75 0 0 0-3.5 0V9a1.75 1.75 0 0 0-3.5 0v4.5Z'/%3E%3Cpath fill='none' stroke='%230f172a' stroke-width='1.55' stroke-linecap='round' d='M10 9v3M13.5 8.8V12M17 10.2v2.2'/%3E%3C/svg%3E") 11 10, grabbing;
 
   --cw-accent-primary: #c97b63;
   --cw-on-accent: #ffffff;

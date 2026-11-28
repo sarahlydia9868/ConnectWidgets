@@ -155,7 +155,7 @@ pub fn StudioTimeline(
         TimelineDrag::Scrub
         | TimelineDrag::MoveSegment { .. }
         | TimelineDrag::MoveKeyframe { .. }
-        | TimelineDrag::ReorderTrack { .. } => "grabbing",
+        | TimelineDrag::ReorderTrack { .. } => "var(--cw-cursor-grabbing)",
         TimelineDrag::Trim { .. } | TimelineDrag::WorkArea { .. } => "ew-resize",
     };
 

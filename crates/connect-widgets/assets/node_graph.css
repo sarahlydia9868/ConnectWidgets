@@ -168,7 +168,7 @@
   background-size: 20px 20px;
   border: 1px solid var(--cw-border);
   user-select: none;
-  cursor: grab;
+  cursor: var(--cw-cursor-grab);
 }
 
 .cw-nodegraph-plane {
@@ -335,7 +335,7 @@
   align-items: center;
   justify-content: center;
   transform: translate(-50%, -50%);
-  cursor: grab;
+  cursor: var(--cw-cursor-grab);
   z-index: 6;
   transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }

@@ -270,7 +270,7 @@
   background: var(--cw-bg-card);
   border: 1px solid var(--cw-border-strong);
   box-shadow: var(--cw-shadow-card);
-  cursor: grab;
+  cursor: var(--cw-cursor-grab);
   transition: transform 0.12s ease, opacity 0.12s ease;
 }
 

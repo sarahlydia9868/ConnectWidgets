@@ -257,7 +257,7 @@
   align-items: center;
   justify-content: center;
   transform: translate(-50%, -50%);
-  cursor: grab;
+  cursor: var(--cw-cursor-grab);
   z-index: 5;
   transition: transform 0.14s ease, background-color 0.14s ease;
 }

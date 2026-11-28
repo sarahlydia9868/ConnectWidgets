@@ -275,7 +275,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  cursor: grab;
+  cursor: var(--cw-cursor-grab);
   user-select: none;
 }
 

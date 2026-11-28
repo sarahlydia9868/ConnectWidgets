@@ -139,6 +139,10 @@ fn renders_theme_provider_and_embedded_css() {
     let css = embedded_stylesheet();
     assert!(css.contains(".cw-btn:focus-visible"));
     assert!(css.contains("[data-cw-reduced-motion=\"true\"]"));
+    assert!(css.contains("--cw-cursor-grab:"));
+    assert!(css.contains("--cw-cursor-grabbing:"));
+    assert!(!css.contains("cursor: grab;"));
+    assert!(!css.contains("cursor: grabbing;"));
 
     let mut auto_vdom = VirtualDom::new(AutoAccentProbe);
     auto_vdom.rebuild_in_place();

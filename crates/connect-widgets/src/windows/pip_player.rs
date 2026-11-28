@@ -65,7 +65,11 @@ pub fn PipMiniPlayer(
     let cur_corner = corner();
     let is_ghost = ghost();
     let is_dragging = drag_pt().is_some();
-    let header_cursor = if is_dragging { "cursor:grabbing;" } else { "cursor:grab;" };
+    let header_cursor = if is_dragging {
+        "cursor:var(--cw-cursor-grabbing);"
+    } else {
+        "cursor:var(--cw-cursor-grab);"
+    };
     let pos_style = match drag_pt() {
         Some((x, y)) => format!("left:{:.0}px;top:{:.0}px;", (x - 134.0).max(8.0), (y - 20.0).max(8.0)),
         None => cur_corner.position_css().to_string(),
@@ -74,7 +78,7 @@ pub fn PipMiniPlayer(
     rsx! {
         if is_dragging {
             div {
-                style: "position:fixed;inset:0;z-index:9999;cursor:grabbing;user-select:none;touch-action:none;",
+                style: "position:fixed;inset:0;z-index:9999;cursor:var(--cw-cursor-grabbing);user-select:none;touch-action:none;",
                 onmousemove: move |evt| {
                     if evt.data().held_buttons().is_empty() {
                         drag_pt.set(None);

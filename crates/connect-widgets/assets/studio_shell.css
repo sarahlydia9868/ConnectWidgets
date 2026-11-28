@@ -59,7 +59,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  cursor: grab;
+  cursor: var(--cw-cursor-grab);
   border: 1px solid transparent;
   border-bottom: none;
 }

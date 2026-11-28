@@ -78,7 +78,7 @@ pub fn NineSliceEditor(
     rsx! {
         if drag().is_some() {
             div {
-                style: "position:fixed;inset:0;z-index:9999;cursor:grabbing;user-select:none;touch-action:none;",
+                style: "position:fixed;inset:0;z-index:9999;cursor:var(--cw-cursor-grabbing);user-select:none;touch-action:none;",
                 onmousemove: move |evt| {
                     if evt.data().held_buttons().is_empty() {
                         drag.set(None);

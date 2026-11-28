@@ -77,16 +77,16 @@ pub fn FloatingWindow(
     let header_cursor = if is_inline {
         "cursor:default;"
     } else if is_dragging {
-        "cursor:grabbing;"
+        "cursor:var(--cw-cursor-grabbing);"
     } else {
-        "cursor:grab;"
+        "cursor:var(--cw-cursor-grab);"
     };
     let collapse_label = if is_collapsed { "Expand window" } else { "Collapse window" };
 
     rsx! {
         if is_dragging {
             div {
-                style: "position:fixed;inset:0;z-index:9999;cursor:grabbing;user-select:none;touch-action:none;",
+                style: "position:fixed;inset:0;z-index:9999;cursor:var(--cw-cursor-grabbing);user-select:none;touch-action:none;",
                 onmousemove: move |evt| {
                     if evt.data().held_buttons().is_empty() {
                         drag.set(MoveState::Idle);
