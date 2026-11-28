@@ -148,6 +148,8 @@ pub fn TextFieldsPage() -> Element {
                 }
 
                 crate::pages::text_studio_demo::TextStudioDemoSection {}
+
+                crate::pages::terminal_env_demo::TerminalEnvDemoSection {}
             }
         }
     }

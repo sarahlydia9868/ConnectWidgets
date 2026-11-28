@@ -17,6 +17,7 @@ pub mod radar_metrics_demo;
 pub mod status_and_theme;
 pub mod studio_panels_demo;
 pub mod studio_timeline_demo;
+pub mod terminal_env_demo;
 pub mod text_and_date;
 pub mod text_studio_demo;
 pub mod windows_page;

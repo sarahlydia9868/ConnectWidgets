@@ -1,10 +1,11 @@
 use connect_widgets::{
     build_month_grid, compute_heatmap_level, compute_line_diff, diff_summary_counts,
-    format_countdown_mm_ss, is_date_within_range, is_leap_year, normalize_iso_date_range,
-    parse_iso_parts, parse_markdown_blocks, ActivityHeatmap, AutoSuggestBox, CalendarView,
-    CodeBlock, ConnectThemeProvider, DatePicker, DateRangePicker, DateRangeValue, DiffViewMode,
-    DiffViewer, FloatingDateTimePicker, HeatmapDay, IconName, Kbd, MarkdownPreview, NumberBox,
-    PasswordBox, PomodoroTimerCard, SuggestionItem, TextArea, TextBox, TimePicker,
+    execute_builtin_repl_command, format_countdown_mm_ss, is_date_within_range, is_leap_year,
+    mask_secret_value, normalize_iso_date_range, parse_iso_parts, parse_markdown_blocks,
+    parse_repl_tokens, ActivityHeatmap, AutoSuggestBox, CalendarView, CodeBlock, CommandTerminal,
+    ConnectThemeProvider, DatePicker, DateRangePicker, DateRangeValue, DiffViewMode, DiffViewer,
+    EnvVarEditor, EnvVarRow, FloatingDateTimePicker, HeatmapDay, IconName, Kbd, MarkdownPreview,
+    NumberBox, PasswordBox, PomodoroTimerCard, SuggestionItem, TextArea, TextBox, TimePicker,
 };
 use dioxus::prelude::*;
 
@@ -100,6 +101,11 @@ fn TextAndDateProbe() -> Element {
                 days: vec![HeatmapDay::new("2026-12-01", 10)],
             }
             PomodoroTimerCard { completed_sessions: 4 }
+            CommandTerminal { title: "Studio REPL".to_string() }
+            EnvVarEditor {
+                rows: vec![EnvVarRow::new("CW_MODE", "turbo", false)],
+                on_change: move |_| {},
+            }
         }
     }
 }
@@ -130,4 +136,11 @@ fn renders_text_and_datetime_controls() {
     assert_eq!(compute_heatmap_level(20, 20), 4);
     assert_eq!(format_countdown_mm_ss(1500), "25:00");
     assert!(html.contains("4 sessions"));
+    assert!(html.contains("Studio REPL"));
+    assert!(html.contains("CW_MODE"));
+
+    let toks = parse_repl_tokens("echo \"liquid glass\" v1");
+    assert_eq!(toks, vec!["echo", "liquid glass", "v1"]);
+    assert!(execute_builtin_repl_command("version").is_some());
+    assert_eq!(mask_secret_value("abc"), "••••••");
 }
