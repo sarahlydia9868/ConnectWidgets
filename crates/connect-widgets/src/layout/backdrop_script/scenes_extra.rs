@@ -200,6 +200,127 @@ pub const SCENES_EXTRA_JS: &str = r#"
                 ctx.ellipse(rx, ry, rr, rr * 0.30, 0, 0, 6.283);
                 ctx.stroke();
             }
+        } else if (style === 'waves') {
+            const steps = 36;
+            for (let k = 0; k < 10; k++) {
+                const depth = (k + 1) / 10;
+                const baseY = h * (0.30 + k * 0.064);
+                const al = (isLight ? 0.36 : 0.46) * vis * (0.45 + 0.55 * depth);
+                const wg = ctx.createLinearGradient(0, baseY - 30, w, baseY + 30);
+                wg.addColorStop(0, `rgba(${rgb}, ${(al * 0.42).toFixed(3)})`);
+                wg.addColorStop(0.35, `rgba(${isLight ? rgb : lightRgb}, ${al.toFixed(3)})`);
+                wg.addColorStop(0.70, `rgba(99, 102, 241, ${(al * 0.85).toFixed(3)})`);
+                wg.addColorStop(1, `rgba(${rgb}, ${(al * 0.42).toFixed(3)})`);
+
+                ctx.beginPath();
+                for (let s = 0; s <= steps; s++) {
+                    const u = s / steps;
+                    const x = u * w;
+                    let y = baseY
+                          + Math.sin(u * 5.0 + phase * 1.05 + k * 0.44) * (16 + k * 2.4)
+                          + Math.cos(u * 8.2 - phase * 0.72 + k * 0.31) * 8.5;
+                    if (mouseOn) {
+                        const dx = x - mx;
+                        const env = Math.exp(-(dx * dx) / Math.max(8000, w * w * 0.042));
+                        y += (my - baseY) * 0.24 * env;
+                    }
+                    if (s === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                if (k % 3 === 0) {
+                    ctx.strokeStyle = `rgba(${rgb}, ${(al * 0.24).toFixed(3)})`;
+                    ctx.lineWidth = 4.4;
+                    ctx.stroke();
+                }
+                ctx.strokeStyle = wg;
+                ctx.lineWidth = 1.35 + depth * 0.45;
+                ctx.stroke();
+            }
+        } else if (style === 'embers') {
+            const emberWarm = isLight ? '234, 88, 12' : '251, 146, 60';
+            const emberGold = isLight ? '217, 119, 6' : '253, 224, 71';
+            for (let i = 0; i < 48; i++) {
+                const p = pts[i];
+                const rise = 30 + 42 * p.z;
+                const sway = Math.sin(phase * (1.45 + (i % 4) * 0.26) + p.tw * 1.7) * (20 + 18 * p.z)
+                           + Math.cos(phase * 0.75 + i) * 8;
+                p.v = wrap(p.v - (dt * speed * rise) / Math.max(250, h), 0.06);
+                p.u = wrap(p.u + (dt * speed * sway) / Math.max(340, w), 0.06);
+                let px = p.u * w, py = p.v * h;
+                if (mouseOn) [px, py] = repel(px, py, 160, 30 * p.z);
+
+                const flk = 0.42 + 0.58 * Math.pow(0.5 + 0.5 * Math.sin(phase * (3.1 + (i % 5) * 0.55) + p.tw), 1.5);
+                const col = (i % 3 === 0) ? rgb : ((i % 3 === 1) ? emberWarm : emberGold);
+                const al = Math.min(0.96, (isLight ? 0.80 : 0.92) * flk * vis * (0.55 + 0.45 * p.z));
+                const rad = (1.8 + (i % 4) * 0.7) * (0.75 + 0.45 * flk);
+                const ang = Math.atan2(-rise, sway);
+
+                const glow = ctx.createRadialGradient(px, py, 0, px, py, rad * 5.2);
+                glow.addColorStop(0, `rgba(${col}, ${(al * 0.75).toFixed(3)})`);
+                glow.addColorStop(0.5, `rgba(${col}, ${(al * 0.24).toFixed(3)})`);
+                glow.addColorStop(1, `rgba(${col}, 0)`);
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(px, py, rad * 5.2, 0, 6.283);
+                ctx.fill();
+
+                ctx.save();
+                ctx.translate(px, py);
+                ctx.rotate(ang);
+                ctx.fillStyle = `rgba(${isLight ? col : '255, 251, 235'}, ${Math.min(0.98, al * 1.15).toFixed(3)})`;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, rad * 2.1, rad * 0.85, 0, 0, 6.283);
+                ctx.fill();
+                ctx.restore();
+            }
+        } else if (style === 'prism') {
+            for (let i = 0; i < 26; i++) {
+                const p = pts[i];
+                p.v = wrap(p.v - (dt * speed * (10 + 14 * p.z)) / Math.max(280, h), 0.10);
+                p.u = wrap(p.u + Math.sin(phase * 0.52 + p.tw) * dt * 0.012 * speed * p.z, 0.10);
+                let px = p.u * w, py = p.v * h;
+                if (mouseOn) [px, py] = repel(px, py, 165, 28 * p.z);
+
+                const sides = (i % 3 === 0) ? 4 : ((i % 3 === 1) ? 6 : 3);
+                const rad = (11 + (i % 5) * 4.2) * (0.68 + 0.48 * p.z);
+                const rot = p.rot + phase * (0.30 + (i % 3) * 0.14) * (i % 2 === 0 ? 1 : -1);
+                const squash = 0.52 + 0.48 * Math.abs(Math.cos(phase * 0.62 + p.tw));
+                const colA = (i % 2 === 0) ? rgb : (isLight ? '14, 165, 233' : lightRgb);
+                const colB = (i % 3 === 0) ? '139, 92, 246' : rgb;
+                const al = (isLight ? 0.42 : 0.50) * vis * (0.58 + 0.42 * p.z);
+
+                ctx.save();
+                ctx.translate(px, py);
+                ctx.rotate(rot);
+                ctx.scale(1, squash);
+                const pg = ctx.createLinearGradient(-rad, -rad, rad, rad);
+                pg.addColorStop(0, `rgba(${colA}, ${(al * 0.62).toFixed(3)})`);
+                pg.addColorStop(0.5, `rgba(255, 255, 255, ${(al * (isLight ? 0.35 : 0.22)).toFixed(3)})`);
+                pg.addColorStop(1, `rgba(${colB}, ${(al * 0.46).toFixed(3)})`);
+
+                ctx.beginPath();
+                for (let s = 0; s < sides; s++) {
+                    const a = (s / sides) * 6.283185;
+                    const vx = Math.cos(a) * rad * (sides === 4 && s % 2 === 0 ? 1.28 : 1);
+                    const vy = Math.sin(a) * rad;
+                    if (s === 0) ctx.moveTo(vx, vy);
+                    else ctx.lineTo(vx, vy);
+                }
+                ctx.closePath();
+                ctx.fillStyle = pg;
+                ctx.fill();
+                ctx.strokeStyle = `rgba(${colA}, ${Math.min(0.88, al * 1.55).toFixed(3)})`;
+                ctx.lineWidth = 1.25;
+                ctx.stroke();
+
+                ctx.strokeStyle = `rgba(255, 255, 255, ${(al * 0.55).toFixed(3)})`;
+                ctx.lineWidth = 0.9;
+                ctx.beginPath();
+                ctx.moveTo(-rad * 0.65, 0);
+                ctx.lineTo(rad * 0.65, 0);
+                ctx.stroke();
+                ctx.restore();
+            }
         }
     };
 "#;

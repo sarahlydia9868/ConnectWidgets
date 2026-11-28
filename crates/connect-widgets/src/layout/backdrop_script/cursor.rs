@@ -217,5 +217,7 @@ pub const CURSOR_FX_JS: &str = r#"
             ctx.arc(mx, my, rad, 0, 6.283);
             ctx.stroke();
         }
+
+        drawCursorExtra(mouseFx, mouseOn, reduced, dt, spd, vis, moveDist, isLight, rgb, lightRgb);
     };
 "#;
