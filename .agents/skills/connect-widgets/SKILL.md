@@ -9,18 +9,20 @@ description: Guides building cross-platform Dioxus 0.6 applications with the Con
 
 ## 1. Cargo Setup & Target Features
 
-Select the feature matching your Dioxus target in `Cargo.toml`:
+Select your platform target and optional domain modules in `Cargo.toml`:
 
 ```toml
 [dependencies]
 dioxus = "0.6"
-# Choose one target feature: "desktop" (default), "web", or "mobile"
-connect-widgets = { path = "../ConnectWidgets-Rust/crates/connect-widgets", default-features = false, features = ["desktop"] }
+# Full component suite (default enables "full" = ["data", "code", "studio"])
+connect-widgets = { path = "../ConnectWidgets-Rust/crates/connect-widgets", features = ["desktop"] }
+
+# Or lean core build (theme, inputs, datetime, windows, overlays, navigation, layout, feedback only):
+# connect-widgets = { path = "../ConnectWidgets-Rust/crates/connect-widgets", default-features = false, features = ["web"] }
 ```
 
-- `desktop`: Enables `dioxus/desktop` and Windows WinRT `UISettings` system accent detection.
-- `web`: Enables `dioxus/web` for WebAssembly (`wasm32-unknown-unknown`) builds.
-- `mobile`: Enables `dioxus/mobile` for Android and iOS builds.
+- **Target features**: `desktop` (`dioxus/desktop` + Windows WinRT accent), `web` (`dioxus/web` WASM + `localStorage`), `mobile` (`dioxus/mobile` Android/iOS).
+- **Domain features**: `full` (default: enables `data`, `code`, `studio`), or opt into individual modules (`data`, `code`, `studio`).
 
 ## 2. Root Application Scaffold
 
@@ -38,6 +40,7 @@ pub fn App() -> Element {
         ConnectThemeProvider {
             default_auto_mode: true,
             default_auto_accent: true,
+            storage_key: Some("my-app".to_string()), // Auto-persists theme & surface settings
             ToastProvider {
                 NavigationView {
                     brand_title: "My App".to_string(),

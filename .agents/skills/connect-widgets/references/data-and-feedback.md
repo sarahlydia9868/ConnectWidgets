@@ -2,14 +2,16 @@
 
 ## Tables, Trees & Inspectors (`data`)
 
-- `DataTable`: Sortable and selectable table:
+- `DataTable`: Sortable, selectable, resizable, sticky-column, paginated, and virtualized table:
   ```rust
   DataTable {
       selectable: true,
+      resizable_columns: true,
+      page_size: Some(25),              // Or virtual_row_height: Some(42.0) + viewport_height_px: Some(360.0)
       selected_row_ids: selected_ids(),
       on_selection_change: Some(EventHandler::new(move |ids| selected_ids.set(ids))),
       columns: vec![
-          TableColumn::new("name", "Name", true),
+          TableColumn::new("name", "Name", true).with_width(180.0).pinned_left(),
           TableColumn::new("status", "Status", false).with_align(ColumnAlign::Center),
       ],
       rows: vec![TableRow {

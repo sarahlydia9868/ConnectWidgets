@@ -12,7 +12,8 @@
 4. **Exact 2D Matrix & Keyed VirtualDom Invariants**:
    - `studio/canvas/transform_math.rs` models `rotate(θ) · skewX(α) · skewY(β)` analytically so relocating the Transform Point compensates `(x, y)` by $(M - I)\Delta o$ with `< 1e-9` px drift.
    - `ToastViewport` keys `ToastItemSlot` directly in `rsx!` (verified by a `WriteMutations` spy unit test) so pushing or removing toasts never resets sibling CSS animations.
-5. **Strict 560-Line Modularity Cap**: `tests/theme_and_hygiene.rs` enforces that every `.rs`, `.css`, `.toml`, and `.md` file in the repository stays at or below **560 lines**.
+5. **Modular Cargo Feature Flags**: Core UI domains (`theme`, `icons`, `inputs`, `datetime`, `windows`, `overlays`, `navigation`, `layout`, `feedback`) compile standalone with `--no-default-features`, while `data`, `code`, and `studio` (bundled under default `full`) can be enabled selectively to minimize compile times and WASM size.
+6. **Strict 560-Line Modularity Cap**: `tests/theme_and_hygiene.rs` enforces that every `.rs`, `.css`, `.toml`, and `.md` file in the repository stays at or below **560 lines**.
 
 ## Directory Layout
 

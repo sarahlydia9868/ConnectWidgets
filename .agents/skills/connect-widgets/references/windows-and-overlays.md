@@ -28,6 +28,8 @@ ResizableWindow {
 
 ## Dialogs, Menus & Flyouts (`overlays`)
 
+> `ModalDialog`, `ContentDialog`, and `DrawerShell` automatically attach `use_dialog_focus_trap` (`Tab` / `Shift+Tab` cycle inside the open dialog and restore focus to the trigger element on close). `MenuFlyout`, `ContextMenuArea`, and `AppMenuBar` support `ArrowUp`, `ArrowDown`, `Home`, `End`, `Enter`, and `Escape` keyboard navigation.
+
 - `ContentDialog` / `ModalDialog`:
   ```rust
   ContentDialog {

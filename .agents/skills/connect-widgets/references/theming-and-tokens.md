@@ -6,13 +6,19 @@ Wrap your application root in `ConnectThemeProvider`:
 
 ```rust
 ConnectThemeProvider {
-    default_preference: ThemePreference::Auto, // Dark | Light | Auto
+    default_mode: ThemeMode::Dark,
     default_auto_mode: true,                   // Sync with OS dark/light preference
     default_auto_accent: true,                 // Sync Windows WinRT / Android / CSS AccentColor
     default_accent_hex: "#38bdf8".to_string(),
+    storage_key: Some("my-app".to_string()),   // Optional: persists config to disk / localStorage
     AppContent {}
 }
 ```
+
+## Persistence Utilities (`theme::persistence`)
+
+- `PersistedThemeConfig`: Stores `mode_preference`, `auto_accent`, `accent_hex`, `reduced_motion`, and `surface: SurfaceSettings` (`load_theme_config(key)`, `save_theme_config(key, &cfg)`).
+- `PersistedWindowState`: Stores desktop window `width`, `height`, `x`, `y`, and `maximized` (`load_window_state(key)`, `save_window_state(key, &state)`).
 
 Access and mutate theme state from any descendant with `use_connect_theme()`:
 

@@ -2,7 +2,7 @@
 
 ## Buttons & Actions
 
-- `Button`: `variant` (`ButtonVariant::{Accent, Standard, Subtle, Outline, Danger}`), `size` (`ControlSize::{Sm, Md, Lg}`), `loading: bool`, `disabled: bool`, `left_icon: Option<IconName>`, `onclick`.
+- `Button`: `variant` (`ButtonVariant::{Accent, Standard, Subtle, Outline, Danger}`), `size` (`ControlSize::{Sm, Md, Lg}`), `loading: bool`, `disabled: bool`, `submit: bool` (`type="submit"` inside `Form`), `left_icon: Option<IconName>`, `onclick`.
 - `IconButton`: `icon: IconName`, `label: String` (accessible `aria-label`), `variant`, `size`, `onclick`.
 - `MorphingButton`: `state: MorphButtonState` (`Idle`, `Loading`, `Success`, `Error`), `idle_label`, `loading_label`, `success_label`, `error_label`, `idle_icon`, `onclick`.
 - `ToggleButton`: `pressed: bool`, `on_toggle: EventHandler<bool>`, `left_icon`.
@@ -27,6 +27,14 @@
 - `TextArea`: `value: String`, `rows: u32`, `max_length: Option<usize>`, `show_count: bool`, `on_change: EventHandler<String>`.
 - `TagInput`: `tags: Vec<String>`, `max_tags: Option<usize>`, `on_change: EventHandler<Vec<String>>`.
 - `PinInput`: `value: String`, `length: usize`, `masked: bool`, `on_change: EventHandler<String>`.
+
+## Forms & Validation (`inputs::form`)
+
+- `Form`: Handles `<form onsubmit>` (`Enter` key submit), optional `error_summary: Option<String>`, and `footer: Option<Element>`.
+- `FormField`: Wraps any input control with `label: String`, `required: bool`, `error: Option<String>` (applies invalid border ring and `role="alert"` message), and `hint: Option<String>`.
+- `ValidationRule` & helpers:
+  - `ValidationRule::required()`, `min_len(n)`, `max_len(n)`, `email()`, `range(min, max)`.
+  - `validate_field(value, &rules) -> Option<String>` and `validate_form_fields(&[(id, val, &rules)])`.
 
 ## Date & Time Pickers (`datetime`)
 
