@@ -1,9 +1,11 @@
 use connect_widgets::{
-    compute_split_ratio, wrap_carousel_index, Accordion, AccordionItem, AnnouncementBar,
-    BentoGrid, BentoTile, BreadcrumbBar, BreadcrumbEntry, Carousel, CarouselSlide, CommandAction, CommandBar,
-    ConnectThemeProvider, Divider, Expander, GlassCard, GlassPanel, IconName, NavGroup, NavItem,
-    NavigationView, Pagination, PivotTabs, ResizableSplitPane, SectionHeader, SegmentedControl,
-    SplitDirection, SplitView, StepItem, Stepper, TabOption, TabView, TabViewItem,
+    compute_split_ratio, resolve_viewport_dimensions, wrap_carousel_index, Accordion,
+    AccordionItem, AnnouncementBar, AspectRatioBox, BentoGrid, BentoTile, BreadcrumbBar,
+    BreadcrumbEntry, Carousel, CarouselSlide, CommandAction, CommandBar, ConnectThemeProvider,
+    DevicePreset, Divider, Expander, GlassCard, GlassPanel, IconName, NavGroup, NavItem,
+    NavigationView, Pagination, PivotTabs, ResizableSplitPane, ResponsiveViewportFrame,
+    SectionHeader, SegmentedControl, SplitDirection, SplitView, StepItem, Stepper, TabOption,
+    TabView, TabViewItem,
 };
 use dioxus::prelude::*;
 
@@ -97,6 +99,10 @@ fn NavLayoutProbe() -> Element {
                     badge: Some("NEW".to_string()),
                     message: "Studio Ribbon Active".to_string(),
                 }
+                ResponsiveViewportFrame {
+                    default_preset: DevicePreset::Mobile,
+                    AspectRatioBox { ratio: 1.5, "Viewport Child" }
+                }
             }
         }
     }
@@ -128,4 +134,15 @@ fn renders_navigation_and_layout_components() {
     assert!(html.contains("Studio Ribbon Active"));
     assert_eq!(wrap_carousel_index(0, -1, 3), 2);
     assert_eq!(wrap_carousel_index(2, 1, 3), 0);
+    assert_eq!(
+        resolve_viewport_dimensions(DevicePreset::Mobile, false),
+        Some((375, 420))
+    );
+    assert_eq!(
+        resolve_viewport_dimensions(DevicePreset::Mobile, true),
+        Some((420, 375))
+    );
+    assert_eq!(resolve_viewport_dimensions(DevicePreset::Desktop, false), None);
+    assert!(html.contains("Responsive Breakpoint Simulator"));
+    assert!(html.contains("Viewport Child"));
 }

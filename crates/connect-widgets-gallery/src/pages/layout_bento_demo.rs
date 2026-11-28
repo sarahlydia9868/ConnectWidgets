@@ -1,5 +1,6 @@
 use connect_widgets::{
-    BentoGrid, BentoTile, Carousel, CarouselSlide, IconName, ProgressBar, Sparkline,
+    AspectRatioBox, BentoGrid, BentoTile, Carousel, CarouselSlide, DevicePreset, GlassCard,
+    IconName, ProgressBar, ResponsiveViewportFrame, Sparkline,
 };
 use dioxus::prelude::*;
 
@@ -56,10 +57,33 @@ pub fn LayoutBentoDemoSection() -> Element {
                 }
                 BentoTile {
                     title: "Zero-Node CSS".to_string(),
-                    subtitle: Some("14 modular stylesheets embedded at compile time.".to_string()),
+                    subtitle: Some("15 modular stylesheets embedded at compile time.".to_string()),
                     icon: Some(IconName::Layers),
                     badge: Some("100% Rust".to_string()),
                     ProgressBar { value: 100.0, show_value_label: true }
+                }
+            }
+        }
+
+        ControlSampleCard {
+            full_span: true,
+            title: "ResponsiveViewportFrame & AspectRatioBox".to_string(),
+            description: "Switch Mobile, Tablet, and Fluid Desktop bezels with Portrait/Landscape rotation and zoom scaling around live Dioxus layouts.".to_string(),
+            code: "ResponsiveViewportFrame {\n    default_preset: DevicePreset::Mobile,\n    AspectRatioBox { ratio: 16.0 / 9.0, \"16:9 Stage\" }\n}".to_string(),
+            ResponsiveViewportFrame {
+                default_preset: DevicePreset::Tablet,
+                div {
+                    class: "cw-stack-sm",
+                    GlassCard {
+                        style: "padding:12px;border-radius:14px;".to_string(),
+                        div { class: "cw-text-sm cw-text-fg", style: "font-weight:700;", "Adaptive Liquid Glass Preview" }
+                        p { class: "cw-text-xs cw-text-muted", "Resize or rotate the device bezel above to verify responsive card reflow." }
+                    }
+                    AspectRatioBox {
+                        ratio: 16.0 / 9.0,
+                        style: "display:flex;align-items:center;justify-content:center;background:rgba(56,189,248,0.12);".to_string(),
+                        span { class: "cw-mono cw-text-xs cw-text-fg", "16 : 9 Locked AspectRatioBox" }
+                    }
                 }
             }
         }

@@ -359,3 +359,37 @@
   justify-content: center;
   pointer-events: none;
 }
+
+
+/* v0.44.0 ResponsiveViewportFrame & AspectRatioBox */
+.cw-vp-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--cw-bg-elevated, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--cw-border-subtle, rgba(255, 255, 255, 0.1));
+}
+
+.cw-vp-canvas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  border-radius: 14px;
+  background-color: var(--cw-bg-app);
+  background-image: radial-gradient(rgba(128, 128, 128, 0.2) 1px, transparent 1px);
+  background-size: 16px 16px;
+  border: 1px solid var(--cw-border);
+  overflow-x: auto;
+}
+
+.cw-vp-bezel {
+  border-radius: 18px;
+  padding: 14px;
+  background: var(--cw-bg-surface, rgba(22, 26, 38, 0.85));
+  border: 2px solid var(--cw-border-strong, rgba(255, 255, 255, 0.16));
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+  transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 200ms ease;
+}
