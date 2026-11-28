@@ -126,9 +126,11 @@ fn renders_theme_provider_and_embedded_css() {
     assert!(html.contains("Animated Background"));
     assert!(html.contains("Stars"));
     assert!(html.contains("Snow"));
-    assert!(html.contains("Waves"));
+    assert!(!html.contains("Waves"));
     assert!(html.contains("Embers"));
     assert!(html.contains("Prism"));
+    assert!(html.contains("Petals"));
+    assert!(html.contains("Bubbles"));
     assert!(html.contains("Swarm"));
     assert!(html.contains("Bloom"));
     assert!(html.contains(".cw-panel"));

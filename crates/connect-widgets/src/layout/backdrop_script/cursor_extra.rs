@@ -212,5 +212,7 @@ pub const CURSOR_EXTRA_JS: &str = r#"
                 ctx.stroke();
             }
         }
+
+        drawCursorParticles(mouseFx, mouseOn, reduced, dt, spd, vis, moveDist, isLight, rgb, lightRgb);
     };
 "#;

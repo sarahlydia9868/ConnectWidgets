@@ -1,10 +1,12 @@
 mod cursor;
 mod cursor_extra;
+mod cursor_particles;
 mod scenes_classic;
 mod scenes_extra;
 
 use cursor::CURSOR_FX_JS;
 use cursor_extra::CURSOR_EXTRA_JS;
+use cursor_particles::CURSOR_PARTICLES_JS;
 use scenes_classic::SCENES_CLASSIC_JS;
 use scenes_extra::SCENES_EXTRA_JS;
 
@@ -100,8 +102,9 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
             const sparks = [];
             const swarm = [];
             const blooms = [];
+            const cParticles = [];
             let lastRippleX = -9999, lastRippleY = -9999, idlePulseTimer = 0, sparkCarry = 0, sparkSeq = 0;
-            let lastBloomX = -9999, lastBloomY = -9999, bloomIdleTimer = 0;
+            let lastBloomX = -9999, lastBloomY = -9999, bloomIdleTimer = 0, cPartCarry = 0;
 
             const pts = Array.from({{ length: 68 }}, (_, i) => ({{
                 u: (i * 0.754877666 + 0.13) % 1,
@@ -150,6 +153,7 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
             {HELPERS_JS}
             {SCENES_CLASSIC_JS}
             {SCENES_EXTRA_JS}
+            {CURSOR_PARTICLES_JS}
             {CURSOR_EXTRA_JS}
             {CURSOR_FX_JS}
 
@@ -183,7 +187,7 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                 ctx.clearRect(0, 0, w, h);
 
                 const hasScene = style !== 'none' && style !== 'ambient';
-                const hasResidual = trail.length > 0 || ripples.length > 0 || sparks.length > 0 || blooms.length > 0 || swarm.length > 0;
+                const hasResidual = trail.length > 0 || ripples.length > 0 || sparks.length > 0 || blooms.length > 0 || swarm.length > 0 || cParticles.length > 0;
                 if (!hasScene && !mouseOn && !hasResidual) return;
 
                 phase += dt * (reduced ? 0 : rawSpeed);
@@ -227,9 +231,11 @@ mod tests {
         assert_eq!(js.chars().filter(|&c| c == '{').count(), js.chars().filter(|&c| c == '}').count());
         assert_eq!(js.chars().filter(|&c| c == '(').count(), js.chars().filter(|&c| c == ')').count());
         assert_eq!(js.chars().filter(|&c| c == '[').count(), js.chars().filter(|&c| c == ']').count());
+        assert!(!js.contains("style === 'waves'"));
         for token in [
-            "aurora", "constellation", "meteors", "rain", "waves", "embers", "prism",
-            "spotlight", "trail", "ripples", "sparkles", "orbit", "swarm", "vortex", "bloom", "halo", "field",
+            "aurora", "constellation", "meteors", "rain", "embers", "prism",
+            "spotlight", "trail", "ripples", "sparkles", "snow", "petals", "bubbles",
+            "orbit", "swarm", "vortex", "bloom", "halo", "field",
         ] {
             assert!(js.contains(token), "missing {token}");
         }

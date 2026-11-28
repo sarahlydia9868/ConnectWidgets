@@ -200,42 +200,6 @@ pub const SCENES_EXTRA_JS: &str = r#"
                 ctx.ellipse(rx, ry, rr, rr * 0.30, 0, 0, 6.283);
                 ctx.stroke();
             }
-        } else if (style === 'waves') {
-            const steps = 36;
-            for (let k = 0; k < 10; k++) {
-                const depth = (k + 1) / 10;
-                const baseY = h * (0.30 + k * 0.064);
-                const al = (isLight ? 0.36 : 0.46) * vis * (0.45 + 0.55 * depth);
-                const wg = ctx.createLinearGradient(0, baseY - 30, w, baseY + 30);
-                wg.addColorStop(0, `rgba(${rgb}, ${(al * 0.42).toFixed(3)})`);
-                wg.addColorStop(0.35, `rgba(${isLight ? rgb : lightRgb}, ${al.toFixed(3)})`);
-                wg.addColorStop(0.70, `rgba(99, 102, 241, ${(al * 0.85).toFixed(3)})`);
-                wg.addColorStop(1, `rgba(${rgb}, ${(al * 0.42).toFixed(3)})`);
-
-                ctx.beginPath();
-                for (let s = 0; s <= steps; s++) {
-                    const u = s / steps;
-                    const x = u * w;
-                    let y = baseY
-                          + Math.sin(u * 5.0 + phase * 1.05 + k * 0.44) * (16 + k * 2.4)
-                          + Math.cos(u * 8.2 - phase * 0.72 + k * 0.31) * 8.5;
-                    if (mouseOn) {
-                        const dx = x - mx;
-                        const env = Math.exp(-(dx * dx) / Math.max(8000, w * w * 0.042));
-                        y += (my - baseY) * 0.24 * env;
-                    }
-                    if (s === 0) ctx.moveTo(x, y);
-                    else ctx.lineTo(x, y);
-                }
-                if (k % 3 === 0) {
-                    ctx.strokeStyle = `rgba(${rgb}, ${(al * 0.24).toFixed(3)})`;
-                    ctx.lineWidth = 4.4;
-                    ctx.stroke();
-                }
-                ctx.strokeStyle = wg;
-                ctx.lineWidth = 1.35 + depth * 0.45;
-                ctx.stroke();
-            }
         } else if (style === 'embers') {
             const emberWarm = isLight ? '234, 88, 12' : '251, 146, 60';
             const emberGold = isLight ? '217, 119, 6' : '253, 224, 71';
