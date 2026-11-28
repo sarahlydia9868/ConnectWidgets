@@ -6,13 +6,16 @@
   ```rust
   NavigationView {
       brand_title: "ConnectWidgets".to_string(),
+      brand_icon: None, // Optional Element for custom logo/icon
       groups: vec![NavGroup::new("main", vec![
           NavItem::new("home", "Home").with_icon(IconName::Home),
       ])],
       footer_items: vec![NavItem::new("settings", "Settings").with_icon(IconName::Sliders)],
       active_item_id: active_id(),
       on_select_item: move |id| active_id.set(id),
-      top_bar_actions: Some(rsx! { /* right-hand header buttons */ }),
+      top_bar_slot: Some(rsx! { /* header content & window controls */ }),
+      on_header_mousedown: None,   // Optional frameless window drag handler
+      on_header_doubleclick: None, // Optional frameless maximize toggle
       PageContent {}
   }
   ```
