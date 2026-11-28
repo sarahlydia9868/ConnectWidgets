@@ -176,8 +176,8 @@ pub fn HomeOverviewPage(on_navigate: EventHandler<GalleryPageId>) -> Element {
                 style: "border-radius:24px;padding:24px 28px;position:relative;overflow:hidden;".to_string(),
                 div {
                     aria_hidden: "true",
-                    style: "pointer-events:none;position:absolute;top:-90px;right:-70px;width:320px;height:320px;\
-                            border-radius:999px;filter:blur(64px);opacity:0.24;background:var(--cw-accent-primary);",
+                    style: "pointer-events:none;position:absolute;top:-110px;right:-90px;width:420px;height:420px;\
+                            border-radius:999px;background:radial-gradient(circle, rgba(var(--cw-accent-rgb), 0.26) 0%, rgba(var(--cw-accent-rgb), 0.09) 42%, transparent 74%);",
                 }
                 div {
                     class: "cw-hero-grid",
