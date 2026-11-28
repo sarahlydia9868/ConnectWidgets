@@ -110,6 +110,7 @@ fn render_nav_button(
 #[component]
 pub fn NavigationView(
     brand_title: String,
+    #[props(default)] brand_icon: Option<Element>,
     #[props(default)] search_slot: Option<Element>,
     groups: Vec<NavGroup>,
     #[props(default)] footer_items: Vec<NavItem>,
@@ -117,6 +118,8 @@ pub fn NavigationView(
     on_select_item: EventHandler<String>,
     #[props(default = false)] default_collapsed: bool,
     #[props(default)] top_bar_slot: Option<Element>,
+    #[props(default)] on_header_mousedown: Option<EventHandler<MouseEvent>>,
+    #[props(default)] on_header_doubleclick: Option<EventHandler<MouseEvent>>,
     children: Element,
 ) -> Element {
     let mut collapsed = use_signal(|| default_collapsed);
@@ -135,6 +138,9 @@ pub fn NavigationView(
     };
 
     let search_clone = search_slot.clone();
+    let brand_icon_mobile = brand_icon.clone();
+    let drag_sidebar = on_header_mousedown;
+    let dbl_sidebar = on_header_doubleclick;
 
     rsx! {
         div {
@@ -144,16 +150,30 @@ pub fn NavigationView(
                 class: "cw-panel cw-sidebar",
                 div {
                     style: "{header_style}",
+                    onmousedown: move |evt| {
+                        if let Some(cb) = &drag_sidebar {
+                            cb.call(evt);
+                        }
+                    },
+                    ondoubleclick: move |evt| {
+                        if let Some(cb) = &dbl_sidebar {
+                            cb.call(evt);
+                        }
+                    },
                     if !is_collapsed {
                         div {
                             class: "cw-row cw-truncate",
-                            span {
-                                style: "width:10px;height:10px;border-radius:999px;background:var(--cw-accent-primary);\
-                                        box-shadow:0 0 10px var(--cw-accent-glow);flex-shrink:0;",
+                            if let Some(icon_el) = brand_icon {
+                                {icon_el}
+                            } else {
+                                span {
+                                    style: "width:10px;height:10px;border-radius:999px;background:var(--cw-accent-primary);\
+                                            box-shadow:0 0 10px var(--cw-accent-glow);flex-shrink:0;",
+                                }
                             }
                             span {
                                 class: "cw-truncate",
-                                style: "font-size:14px;font-weight:800;letter-spacing:-0.02em;",
+                                style: "font-size:14px;font-weight:800;letter-spacing:-0.02em;user-select:none;",
                                 "{brand_title}"
                             }
                         }
@@ -163,6 +183,7 @@ pub fn NavigationView(
                         aria_label: "{collapse_aria}",
                         class: "cw-btn-subtle",
                         style: "width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;",
+                        onmousedown: move |evt| evt.stop_propagation(),
                         onclick: move |_| collapsed.set(!is_collapsed),
                         Icon { name: IconName::PanelLeft, size: 16, class: "cw-text-muted".to_string() }
                     }
@@ -217,7 +238,11 @@ pub fn NavigationView(
                             style: "height:56px;padding:0 14px;border-bottom:1px solid var(--cw-border);display:flex;align-items:center;justify-content:space-between;",
                             div {
                                 class: "cw-row",
-                                span { style: "width:10px;height:10px;border-radius:999px;background:var(--cw-accent-primary);" }
+                                if let Some(icon_el) = brand_icon_mobile {
+                                    {icon_el}
+                                } else {
+                                    span { style: "width:10px;height:10px;border-radius:999px;background:var(--cw-accent-primary);" }
+                                }
                                 span { style: "font-size:14px;font-weight:800;", "{brand_title}" }
                             }
                             button {
@@ -258,6 +283,16 @@ pub fn NavigationView(
                 class: "cw-main-col",
                 header {
                     class: "cw-topbar",
+                    onmousedown: move |evt| {
+                        if let Some(cb) = &on_header_mousedown {
+                            cb.call(evt);
+                        }
+                    },
+                    ondoubleclick: move |evt| {
+                        if let Some(cb) = &on_header_doubleclick {
+                            cb.call(evt);
+                        }
+                    },
                     div {
                         class: "cw-row cw-flex-1",
                         button {
@@ -265,6 +300,7 @@ pub fn NavigationView(
                             aria_label: "Open navigation menu",
                             class: "cw-dock-btn cw-mobile-menu-btn",
                             style: "width:34px;height:34px;border-radius:10px;align-items:center;justify-content:center;cursor:pointer;",
+                            onmousedown: move |evt| evt.stop_propagation(),
                             onclick: move |_| mobile_open.set(true),
                             Icon { name: IconName::PanelLeft, size: 16 }
                         }

@@ -151,6 +151,14 @@ fn GalleryShell() -> Element {
             },
             NavigationView {
                 brand_title: "ConnectWidgets".to_string(),
+                brand_icon: Some(rsx! {
+                    img {
+                        src: "{crate::icon_data::app_icon_data_uri()}",
+                        alt: "ConnectWidgets icon",
+                        style: "width:24px;height:24px;border-radius:7px;object-fit:cover;\
+                                border:1px solid var(--cw-border);flex-shrink:0;pointer-events:none;",
+                    }
+                }),
                 search_slot: Some(rsx! {
                     AutoSuggestBox {
                         placeholder: "Search controls...".to_string(),
