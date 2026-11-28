@@ -17,6 +17,7 @@ const TOKENS_CSS: &str = include_str!("../../assets/tokens.css");
 const SURFACES_CSS: &str = include_str!("../../assets/surfaces.css");
 const KEYFRAMES_CSS: &str = include_str!("../../assets/keyframes.css");
 const LAYOUT_CSS: &str = include_str!("../../assets/layout.css");
+const BACKDROP_CSS: &str = include_str!("../../assets/backdrop.css");
 const CONTROLS_CSS: &str = include_str!("../../assets/controls.css");
 #[cfg(feature = "studio")]
 const TIMELINE_CSS: &str = include_str!("../../assets/timeline.css");
@@ -34,9 +35,9 @@ const STUDIO_WIDGETS_CSS: &str = include_str!("../../assets/studio_widgets.css")
 
 pub fn embedded_stylesheet() -> String {
     let base = format!(
-        "{TOKENS_CSS}\n{SURFACES_CSS}\n{KEYFRAMES_CSS}\n{LAYOUT_CSS}\n{CONTROLS_CSS}\n\
-         {STUDIO_PANELS_CSS}\n{COLOR_STUDIO_CSS}\n{STUDIO_SHELL_CSS}\n{DATA_MEDIA_CSS}\n\
-         {STUDIO_EXTRA_CSS}\n{STUDIO_PRO_CSS}\n{STUDIO_WIDGETS_CSS}"
+        "{TOKENS_CSS}\n{SURFACES_CSS}\n{KEYFRAMES_CSS}\n{LAYOUT_CSS}\n{BACKDROP_CSS}\n\
+         {CONTROLS_CSS}\n{STUDIO_PANELS_CSS}\n{COLOR_STUDIO_CSS}\n{STUDIO_SHELL_CSS}\n\
+         {DATA_MEDIA_CSS}\n{STUDIO_EXTRA_CSS}\n{STUDIO_PRO_CSS}\n{STUDIO_WIDGETS_CSS}"
     );
     #[cfg(feature = "studio")]
     {

@@ -1,11 +1,11 @@
 use connect_widgets::{
     compute_relative_spot, compute_split_ratio, resolve_viewport_dimensions, wrap_carousel_index,
-    Accordion, AccordionItem, AnnouncementBar, AspectRatioBox, BentoGrid, BentoTile, BreadcrumbBar,
-    BreadcrumbEntry, Card, Carousel, CarouselSlide, CommandAction, CommandBar,
-    ConnectThemeProvider, DevicePreset, Divider, Expander, IconName, NavGroup, NavItem,
-    NavigationView, Pagination, Panel, PivotTabs, ResizableSplitPane, ResponsiveViewportFrame,
-    SectionHeader, SegmentedControl, SplitDirection, SplitView, StepItem, Stepper, TabOption,
-    TabView, TabViewItem,
+    Accordion, AccordionItem, AnimatedBackdrop, AnnouncementBar, AspectRatioBox, BackdropSettings,
+    BackdropStyle, BentoGrid, BentoTile, BreadcrumbBar, BreadcrumbEntry, Card, Carousel,
+    CarouselSlide, CommandAction, CommandBar, ConnectThemeProvider, DevicePreset, Divider,
+    Expander, IconName, NavGroup, NavItem, NavigationView, Pagination, Panel, PivotTabs,
+    ResizableSplitPane, ResponsiveViewportFrame, SectionHeader, SegmentedControl, SplitDirection,
+    SplitView, StepItem, Stepper, TabOption, TabView, TabViewItem,
 };
 use dioxus::prelude::*;
 
@@ -103,6 +103,12 @@ fn NavLayoutProbe() -> Element {
                     default_preset: DevicePreset::Mobile,
                     AspectRatioBox { ratio: 1.5, "Viewport Child" }
                 }
+                AnimatedBackdrop {
+                    settings: Some(BackdropSettings {
+                        style: BackdropStyle::Particles,
+                        ..Default::default()
+                    }),
+                }
             }
         }
     }
@@ -148,4 +154,6 @@ fn renders_navigation_and_layout_components() {
     assert_eq!(resolve_viewport_dimensions(DevicePreset::Desktop, false), None);
     assert!(html.contains("Responsive Breakpoint Simulator"));
     assert!(html.contains("Viewport Child"));
+    assert!(html.contains("cw-backdrop-stage"));
+    assert!(html.contains("data-style=\"particles\""));
 }

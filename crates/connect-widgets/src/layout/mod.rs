@@ -1,3 +1,5 @@
+pub mod animated_backdrop;
+mod backdrop_script;
 pub mod bento_grid;
 pub mod carousel;
 pub mod dock_workspace;
@@ -6,6 +8,7 @@ pub mod resizable_split;
 pub mod surfaces;
 pub mod viewport_frame;
 
+pub use animated_backdrop::AnimatedBackdrop;
 pub use bento_grid::{BentoGrid, BentoTile};
 pub use carousel::{wrap_carousel_index, Carousel, CarouselSlide};
 pub use dock_workspace::{relocate_dock_tab, DockPanelTab, DockZone, DockableWorkspace};
