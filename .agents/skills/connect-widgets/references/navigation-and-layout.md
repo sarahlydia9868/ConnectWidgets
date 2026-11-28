@@ -20,6 +20,7 @@
   }
   ```
 - `AppMenuBar`: Desktop top menu bar (`menus: Vec<MenuBarRootItem>`, `right_status: Option<String>`, `on_action: EventHandler<String>`).
+- `FloatingDock`: Proximity-magnifying dock strip (`items: Vec<DockAppItem>`, `active_id: String`, `on_select: EventHandler<String>`, `fixed_bottom: bool`).
 - `StudioStatusBar`: Bottom status bar (`items: Vec<StatusBarSegment>`, `on_click_item: Option<EventHandler<String>>`).
 - `AnnouncementBar`: Dismissible top banner (`is_open: bool`, `badge: Option<String>`, `message: String`, `cta_label`, `on_cta`, `on_dismiss`).
 - `SegmentedControl` / `PivotTabs`: `options` or `tabs: Vec<TabOption>`, `value` / `active_tab: String`, `on_change: EventHandler<String>`.
