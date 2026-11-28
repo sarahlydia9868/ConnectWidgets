@@ -105,7 +105,13 @@ fn NavLayoutProbe() -> Element {
                 }
                 AnimatedBackdrop {
                     settings: Some(BackdropSettings {
-                        style: BackdropStyle::Particles,
+                        style: BackdropStyle::Stars,
+                        ..Default::default()
+                    }),
+                }
+                AnimatedBackdrop {
+                    settings: Some(BackdropSettings {
+                        style: BackdropStyle::Snow,
                         ..Default::default()
                     }),
                 }
@@ -155,5 +161,6 @@ fn renders_navigation_and_layout_components() {
     assert!(html.contains("Responsive Breakpoint Simulator"));
     assert!(html.contains("Viewport Child"));
     assert!(html.contains("cw-backdrop-stage"));
-    assert!(html.contains("data-style=\"particles\""));
+    assert!(html.contains("data-style=\"stars\""));
+    assert!(html.contains("data-style=\"snow\""));
 }

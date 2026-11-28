@@ -15,7 +15,7 @@ pub fn LayoutPage() -> Element {
     let mut pane_open = use_signal(|| true);
     let mut split_vert = use_signal(|| false);
     let mut selected_card = use_signal(|| "a");
-    let mut demo_backdrop = use_signal(|| BackdropStyle::Particles);
+    let mut demo_backdrop = use_signal(|| BackdropStyle::Stars);
 
     let split_btn_lbl = if pane_open() { "Hide Pane" } else { "Show Pane" };
 
@@ -28,7 +28,7 @@ pub fn LayoutPage() -> Element {
                 ControlSampleCard {
                     full_span: true,
                     title: "AnimatedBackdrop".to_string(),
-                    code: "AnimatedBackdrop {\n    settings: Some(BackdropSettings {\n        style: BackdropStyle::Particles,\n        ..Default::default()\n    }),\n}".to_string(),
+                    code: "AnimatedBackdrop {\n    settings: Some(BackdropSettings {\n        style: BackdropStyle::Stars,\n        ..Default::default()\n    }),\n}".to_string(),
                     div {
                         class: "cw-stack-md cw-w-full",
                         div {

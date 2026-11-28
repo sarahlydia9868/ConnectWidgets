@@ -95,7 +95,7 @@
   transition: opacity 0.25s ease;
 }
 
-.cw-backdrop-stage[data-style="ambient"][data-mouse="true"][data-has-pointer="true"] .cw-bd-cursor-glow {
+.cw-backdrop-stage[data-mouse="true"][data-has-pointer="true"] .cw-bd-cursor-glow {
   opacity: var(--cw-bd-orb-alpha, 0.85);
 }
 
