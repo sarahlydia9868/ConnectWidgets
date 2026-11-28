@@ -32,24 +32,29 @@ pub fn BreadcrumbBar(
     rsx! {
         nav {
             aria_label: "Breadcrumb",
+            style: "min-width:0;max-width:100%;",
             ol {
-                class: "cw-row-wrap cw-text-sm",
-                style: "list-style:none;margin:0;padding:0;gap:6px;",
+                class: "cw-breadcrumb-list cw-text-sm",
                 for (idx, item) in items.iter().enumerate() {
                     {
                         let is_last = idx == last_idx;
                         let item_id = item.id.clone();
                         let item_lbl = item.label.clone();
                         let can_click = item.clickable && !is_last && on_navigate.is_some();
+                        let li_cls = if is_last {
+                            "cw-row cw-breadcrumb-current"
+                        } else {
+                            "cw-row cw-breadcrumb-ancestor"
+                        };
                         rsx! {
                             li {
                                 key: "{item_id}",
-                                class: "cw-row",
-                                style: "gap:6px;",
+                                class: "{li_cls}",
+                                style: if is_last { "gap:6px;min-width:0;" } else { "gap:6px;flex-shrink:0;" },
                                 if can_click {
                                     button {
                                         r#type: "button",
-                                        class: "cw-text-muted",
+                                        class: "cw-text-muted cw-truncate",
                                         style: "font-weight:500;cursor:pointer;",
                                         onclick: move |_| {
                                             if let Some(nav) = &on_navigate {
@@ -60,13 +65,13 @@ pub fn BreadcrumbBar(
                                     }
                                 } else {
                                     span {
-                                        class: if is_last { "cw-text-fg" } else { "cw-text-muted" },
+                                        class: if is_last { "cw-text-fg cw-truncate" } else { "cw-text-muted cw-truncate" },
                                         style: if is_last { "font-weight:700;" } else { "" },
                                         "{item_lbl}"
                                     }
                                 }
                                 if !is_last {
-                                    Icon { name: IconName::ChevronRight, size: 14, class: "cw-text-subtle".to_string() }
+                                    Icon { name: IconName::ChevronRight, size: 14, class: "cw-text-subtle cw-shrink-0".to_string() }
                                 }
                             }
                         }

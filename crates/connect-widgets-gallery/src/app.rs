@@ -204,8 +204,9 @@ fn GalleryShell() -> Element {
                 })),
                 top_bar_slot: Some(rsx! {
                     div {
-                        class: "cw-row-between cw-flex-1",
+                        class: "cw-topbar-slot",
                         div {
+                            class: "cw-topbar-left",
                             onmousedown: move |evt| evt.stop_propagation(),
                             ondoubleclick: move |evt| evt.stop_propagation(),
                             BreadcrumbBar {
@@ -215,7 +216,7 @@ fn GalleryShell() -> Element {
                         }
 
                         div {
-                            class: "cw-row",
+                            class: "cw-topbar-actions",
                             onmousedown: move |evt| evt.stop_propagation(),
                             ondoubleclick: move |evt| evt.stop_propagation(),
                             Button {
@@ -225,21 +226,29 @@ fn GalleryShell() -> Element {
                                 left_icon: Some(IconName::Search),
                                 onclick: move |_| palette_open.set(true),
                                 span {
-                                    class: "cw-row",
+                                    class: "cw-row cw-topbar-search-text",
                                     style: "gap:8px;",
                                     span { "Search" }
                                     Kbd { "Ctrl+K" }
                                 }
                             }
 
-                            NotificationCenterPopover {}
+                            span {
+                                class: "cw-topbar-hide-xs",
+                                style: "display:inline-flex;",
+                                NotificationCenterPopover {}
+                            }
                             AppearancePopover {}
 
-                            IconButton {
-                                size: ControlSize::Sm,
-                                label: "Keyboard shortcuts".to_string(),
-                                icon: IconName::HelpCircle,
-                                onclick: move |_| shortcuts_open.set(true),
+                            span {
+                                class: "cw-topbar-hide-xs",
+                                style: "display:inline-flex;",
+                                IconButton {
+                                    size: ControlSize::Sm,
+                                    label: "Keyboard shortcuts".to_string(),
+                                    icon: IconName::HelpCircle,
+                                    onclick: move |_| shortcuts_open.set(true),
+                                }
                             }
 
                             IconButton {
@@ -255,9 +264,13 @@ fn GalleryShell() -> Element {
                                 },
                             }
 
-                            InfoBadge {
-                                value: format!("v{CONNECT_WIDGETS_VERSION}"),
-                                severity: BadgeSeverity::Neutral,
+                            span {
+                                class: "cw-topbar-badge",
+                                style: "display:inline-flex;",
+                                InfoBadge {
+                                    value: format!("v{CONNECT_WIDGETS_VERSION}"),
+                                    severity: BadgeSeverity::Neutral,
+                                }
                             }
 
                             crate::window_chrome::DesktopWindowControls {

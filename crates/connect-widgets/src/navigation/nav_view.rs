@@ -315,11 +315,11 @@ pub fn NavigationView(
                         }
                     },
                     div {
-                        class: "cw-row cw-flex-1",
+                        class: "cw-topbar-inner",
                         button {
                             r#type: "button",
                             aria_label: "Open navigation menu",
-                            class: "cw-dock-btn cw-mobile-menu-btn",
+                            class: "cw-dock-btn cw-mobile-menu-btn cw-shrink-0",
                             style: "width:34px;height:34px;border-radius:10px;align-items:center;justify-content:center;cursor:pointer;",
                             onmousedown: move |evt| evt.stop_propagation(),
                             onclick: move |_| mobile_open.set(true),
