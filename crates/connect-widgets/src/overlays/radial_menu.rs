@@ -160,6 +160,11 @@ pub fn RadialPieMenu(
                 hovered_idx.set(hit_test_pie_sector(dx, dy, count, inner_r * 0.85));
             },
 
+            div {
+                aria_hidden: "true",
+                class: "cw-radial-backdrop",
+            }
+
             svg {
                 "aria-label": "Radial pie wedges",
                 view_box: "0 0 {size} {size}",

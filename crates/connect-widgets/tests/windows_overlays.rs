@@ -355,4 +355,26 @@ fn preserves_floating_window_drag_opacity_and_backdrop_root_invariants() {
     let pip_html = dioxus_ssr::render(&pip_vdom);
     assert!(pip_html.contains("cw-pip-window"));
     assert!(pip_html.contains("data-dragging=\"false\""));
+    assert!(pip_html.contains("cw-radial-backdrop"));
+
+    let wedge_start = css
+        .find(".cw-radial-wedge {")
+        .expect("radial wedge rule must exist in stylesheet");
+    let wedge_slice = &css[wedge_start..];
+    let wedge_end = wedge_slice.find('}').expect("closing brace for radial wedge");
+    let wedge_rule = &wedge_slice[..=wedge_end];
+    assert!(
+        wedge_rule.contains("fill: var(--cw-radial-wedge-fill);"),
+        "SVG pie wedge must use a valid SVG color token instead of a CSS gradient: {wedge_rule}"
+    );
+    assert!(
+        !wedge_rule.contains("--cw-bg-flyout"),
+        "SVG fill must never reference CSS linear-gradient --cw-bg-flyout"
+    );
+
+    let flyout_start = css.find(".cw-flyout {").expect("flyout rule must exist");
+    let flyout_slice = &css[flyout_start..];
+    let flyout_end = flyout_slice.find('}').expect("closing brace for flyout");
+    let flyout_rule = &flyout_slice[..=flyout_end];
+    assert!(flyout_rule.contains("background: var(--cw-bg-window);"));
 }
