@@ -1,6 +1,6 @@
 use connect_widgets::{
-    use_connect_theme, GradientBarEditor, GradientSpec, HotkeyRecorder, HsvColorPicker, HsvaColor,
-    RotaryKnob, ShortcutChord, XyVectorPad,
+    GradientBarEditor, GradientSpec, HotkeyRecorder, HsvColorPicker, HsvaColor, RotaryKnob,
+    ShortcutChord, XyVectorPad,
 };
 use dioxus::prelude::*;
 
@@ -8,7 +8,6 @@ use crate::sample_card::ControlSampleCard;
 
 #[component]
 pub fn ColorStudioDemoSection() -> Element {
-    let mut theme = use_connect_theme();
     let mut hsv = use_signal(|| HsvaColor::from_hex("#38bdf8", 0.92));
     let mut gradient = use_signal(GradientSpec::default);
     let mut bloom_gain = use_signal(|| 64.0_f64);
@@ -29,7 +28,6 @@ pub fn ColorStudioDemoSection() -> Element {
                     value: hsv(),
                     on_change: Some(EventHandler::new(move |next: HsvaColor| {
                         hsv.set(next);
-                        theme.set_custom_accent(next.to_hex());
                     })),
                 }
                 GradientBarEditor {

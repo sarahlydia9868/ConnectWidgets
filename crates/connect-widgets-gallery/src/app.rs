@@ -3,7 +3,7 @@ use connect_widgets::{
     BreadcrumbEntry, Button, ButtonVariant, CommandPalette, CommandPaletteItem,
     ConnectThemeProvider, ControlSize, IconButton, IconName, InfoBadge, Kbd, NavGroup, NavItem,
     NavigationView, NotificationCenterPopover, ShortcutBinding, ShortcutGroup, ShortcutSheetModal,
-    SuggestionItem, ThemeMode, ToastProvider, ACCENT_PRESETS, CONNECT_WIDGETS_VERSION,
+    SuggestionItem, ThemeMode, ToastProvider, CONNECT_WIDGETS_VERSION,
 };
 use dioxus::prelude::*;
 
@@ -131,8 +131,6 @@ fn GalleryShell() -> Element {
 
     let is_dark = *theme.mode.read() == ThemeMode::Dark;
     let mode_lbl = if is_dark { "Light mode" } else { "Dark mode" };
-    let active_hex = theme.accent_hex.read().to_ascii_lowercase();
-    let is_auto_accent = *theme.auto_accent.read();
 
     rsx! {
         div {
@@ -214,53 +212,6 @@ fn GalleryShell() -> Element {
                                 span { class: "cw-row", style: "gap:6px;",
                                     span { "Search" }
                                     Kbd { "Ctrl+K" }
-                                }
-                            }
-
-                            div {
-                                class: "cw-accent-dots",
-                                button {
-                                    r#type: "button",
-                                    title: "Auto system accent",
-                                    aria_label: "Auto system accent",
-                                    aria_pressed: "{is_auto_accent}",
-                                    class: if is_auto_accent {
-                                        "cw-btn-accent cw-mono"
-                                    } else {
-                                        "cw-btn-standard cw-mono"
-                                    },
-                                    style: "height:22px;padding:0 7px;border-radius:999px;font-size:10px;font-weight:700;cursor:pointer;",
-                                    onclick: move |_| theme.set_auto_accent(!is_auto_accent),
-                                    "Auto"
-                                }
-                                for preset in ACCENT_PRESETS.iter().take(8) {
-                                    {
-                                        let p_hex = preset.hex.to_string();
-                                        let p_name = preset.name;
-                                        let selected = !is_auto_accent && active_hex == p_hex.to_ascii_lowercase();
-                                        let dot_style = if selected {
-                                            format!(
-                                                "width:16px;height:16px;border-radius:999px;background:{p_hex};\
-                                                 box-shadow:0 0 0 2px var(--cw-bg-app),0 0 0 3.5px var(--cw-text-primary);\
-                                                 transform:scale(1.18);cursor:pointer;"
-                                            )
-                                        } else {
-                                            format!(
-                                                "width:16px;height:16px;border-radius:999px;background:{p_hex};\
-                                                 opacity:0.78;cursor:pointer;transition:transform 0.15s ease;"
-                                            )
-                                        };
-                                        rsx! {
-                                            button {
-                                                key: "{preset.id}",
-                                                r#type: "button",
-                                                title: "{p_name}",
-                                                aria_label: "Accent {p_name}",
-                                                style: "{dot_style}",
-                                                onclick: move |_| theme.set_custom_accent(p_hex.clone()),
-                                            }
-                                        }
-                                    }
                                 }
                             }
 

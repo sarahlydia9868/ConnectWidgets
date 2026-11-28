@@ -1,15 +1,12 @@
-use connect_widgets::{
-    use_connect_theme, ColorHarmonyStrip, HarmonyRule, LevelsHistogram, LevelsParams,
-};
+use connect_widgets::{ColorHarmonyStrip, HarmonyRule, LevelsHistogram, LevelsParams};
 use dioxus::prelude::*;
 
 use crate::sample_card::ControlSampleCard;
 
 #[component]
 pub fn HarmonyAndLevelsDemoSection() -> Element {
-    let mut theme = use_connect_theme();
     let mut levels = use_signal(LevelsParams::default);
-    let seed = theme.accent_hex.read().clone();
+    let mut seed = use_signal(|| "#38bdf8".to_string());
 
     let bins: Vec<f32> = (0..48)
         .map(|i| {
@@ -24,7 +21,7 @@ pub fn HarmonyAndLevelsDemoSection() -> Element {
         ControlSampleCard {
             full_span: true,
             title: "LevelsHistogram & ColorHarmonyStrip".to_string(),
-            code: "LevelsHistogram { bins, value: levels(), on_change: Some(EventHandler::new(move |l| levels.set(l))) }\nColorHarmonyStrip { seed_hex: accent(), default_rule: HarmonyRule::Analogous, on_pick_hex: Some(EventHandler::new(apply_hex)) }".to_string(),
+            code: "LevelsHistogram { bins, value: levels(), on_change: Some(EventHandler::new(move |l| levels.set(l))) }\nColorHarmonyStrip { seed_hex: seed(), default_rule: HarmonyRule::Analogous, on_pick_hex: Some(EventHandler::new(move |h| seed.set(h))) }".to_string(),
             div {
                 class: "cw-grid-2 cw-w-full",
                 LevelsHistogram {
@@ -33,9 +30,9 @@ pub fn HarmonyAndLevelsDemoSection() -> Element {
                     on_change: Some(EventHandler::new(move |next| levels.set(next))),
                 }
                 ColorHarmonyStrip {
-                    seed_hex: seed,
+                    seed_hex: seed(),
                     default_rule: HarmonyRule::Analogous,
-                    on_pick_hex: Some(EventHandler::new(move |hex| theme.set_custom_accent(hex))),
+                    on_pick_hex: Some(EventHandler::new(move |hex| seed.set(hex))),
                 }
             }
         }

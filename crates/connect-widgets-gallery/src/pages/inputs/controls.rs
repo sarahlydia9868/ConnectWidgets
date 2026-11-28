@@ -1,8 +1,8 @@
 use connect_widgets::{
-    use_connect_theme, Button, ButtonVariant, Checkbox, ColorSwatchPicker, ComboBox, ControlSize,
-    DropDownButton, HyperlinkButton, IconButton, IconName, MenuActionItem, MorphButtonState,
-    MorphingButton, RadioGroup, RadioOption, RangeSlider, RatingControl, SelectOption, Slider,
-    SplitButton, ToggleButton, ToggleSwitch,
+    Button, ButtonVariant, Checkbox, ComboBox, ControlSize, DropDownButton, HyperlinkButton,
+    IconButton, IconName, MenuActionItem, MorphButtonState, MorphingButton, RadioGroup,
+    RadioOption, RangeSlider, RatingControl, SelectOption, Slider, SplitButton, ToggleButton,
+    ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -10,7 +10,6 @@ use crate::sample_card::{ControlSampleCard, SampleGrid};
 
 #[component]
 pub fn BasicControlsSection() -> Element {
-    let mut theme = use_connect_theme();
     let mut btn_variant = use_signal(|| ButtonVariant::Accent);
     let mut btn_size = use_signal(|| ControlSize::Md);
     let mut btn_loading = use_signal(|| false);
@@ -32,7 +31,6 @@ pub fn BasicControlsSection() -> Element {
 
     let var_val = btn_variant().as_label().to_string();
     let size_val = btn_size().as_label().to_string();
-    let accent_hex = theme.accent_hex.read().clone();
 
     rsx! {
         SampleGrid {
@@ -258,7 +256,7 @@ pub fn BasicControlsSection() -> Element {
                 title: "ComboBox, Slider, RangeSlider & RatingControl".to_string(),
                 code: "ComboBox {\n    searchable: true,\n    label: Some(\"Platform\".into()),\n    options: items,\n    value: stack(),\n    on_change: move |v| stack.set(v),\n}".to_string(),
                 div {
-                    class: "cw-grid-2",
+                    class: "cw-grid-2 cw-w-full",
                     div {
                         class: "cw-stack-md",
                         ComboBox {
@@ -272,6 +270,14 @@ pub fn BasicControlsSection() -> Element {
                             value: stack(),
                             on_change: move |v| stack.set(v),
                         }
+                        RatingControl {
+                            label: Some("Rating".to_string()),
+                            value: rating(),
+                            on_change: move |v| rating.set(v),
+                        }
+                    }
+                    div {
+                        class: "cw-stack-md",
                         Slider {
                             label: Some("Level".to_string()),
                             value_label: Some(format!("{}%", volume() as i32)),
@@ -292,16 +298,6 @@ pub fn BasicControlsSection() -> Element {
                             value: freq_band(),
                             on_change: move |pair| freq_band.set(pair),
                         }
-                        RatingControl {
-                            label: Some("Rating".to_string()),
-                            value: rating(),
-                            on_change: move |v| rating.set(v),
-                        }
-                    }
-                    ColorSwatchPicker {
-                        label: "Accent Color".to_string(),
-                        value: accent_hex,
-                        on_change: move |hex| theme.set_custom_accent(hex),
                     }
                 }
             }

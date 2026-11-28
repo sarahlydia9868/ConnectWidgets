@@ -290,19 +290,6 @@
   color: var(--cw-text-muted);
 }
 
-.cw-accent-dots {
-  display: none;
-  align-items: center;
-  gap: 6px;
-  margin-right: 4px;
-}
-
-@media (min-width: 1024px) {
-  .cw-accent-dots {
-    display: flex;
-  }
-}
-
 .cw-app-win-controls {
   display: inline-flex;
   align-items: center;
