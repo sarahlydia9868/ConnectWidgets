@@ -39,7 +39,7 @@ pub fn ModalDialog(
                 role: "dialog",
                 aria_modal: "true",
                 aria_label: "{title}",
-                class: "cw-panel cw-anim-pop cw-stack-md",
+                class: "cw-window cw-anim-pop cw-stack-md",
                 style: "position:relative;z-index:10;width:100%;max-width:440px;border-radius:24px;padding:22px 24px;",
                 div {
                     class: "cw-row-between",
@@ -211,13 +211,13 @@ pub fn DrawerShell(
             },
             div {
                 aria_hidden: "true",
-                style: "position:fixed;inset:0;background:rgba(0,0,0,0.34);backdrop-filter:blur(2px);",
+                class: "cw-drawer-scrim cw-anim-fade",
                 onclick: move |evt| on_close.call(evt),
             }
             div {
                 role: "dialog",
                 aria_label: "{title}",
-                class: "cw-panel {anim_cls}",
+                class: "cw-window {anim_cls}",
                 style: "position:relative;z-index:10;width:min(740px,100vw);height:100%;border-radius:0;display:flex;overflow:hidden;{dir_style}",
                 div {
                     style: "width:208px;height:100%;background:var(--cw-bg-subtle);padding:16px;display:flex;flex-direction:column;flex-shrink:0;{rail_border}",

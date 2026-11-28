@@ -15,6 +15,7 @@ pub fn CalendarView(
     on_change_iso: EventHandler<String>,
     #[props(default = "Done".to_string())] done_label: String,
     #[props(default)] on_done: Option<EventHandler<()>>,
+    #[props(default = false)] frameless: bool,
 ) -> Element {
     let parts = parse_iso_parts(&value_iso);
     let mut view_year = use_signal(|| parts.year);
@@ -25,11 +26,17 @@ pub fn CalendarView(
     let m = view_month().clamp(1, 12);
     let cells = build_month_grid(y, m);
     let month_title = format!("{} {}", MONTH_NAMES_LONG[(m - 1) as usize], y);
+    let shell_cls = if frameless { "" } else { "cw-flyout" };
+    let shell_style = if frameless {
+        "display:inline-block;padding:2px;user-select:none;width:254px;"
+    } else {
+        "display:inline-block;border-radius:22px;padding:14px;user-select:none;width:266px;"
+    };
 
     rsx! {
         div {
-            class: "cw-flyout",
-            style: "display:inline-block;border-radius:22px;padding:14px;user-select:none;width:266px;",
+            class: "{shell_cls}",
+            style: "{shell_style}",
             div {
                 class: "cw-row-between",
                 style: "margin-bottom: 10px;",
@@ -321,13 +328,14 @@ pub fn DatePicker(
             AnchoredFlyout {
                 open: is_open,
                 anchor: anchor_data,
-                min_width: 266.0,
+                min_width: 278.0,
                 estimated_height: 330.0,
                 role: "dialog".to_string(),
-                extra_style: "padding:0;max-height:none;overflow:visible;border:0;background:transparent;box-shadow:none;backdrop-filter:none;".to_string(),
+                extra_style: "padding:12px;border-radius:22px;max-height:none;".to_string(),
                 on_close: move |_| open.set(false),
                 CalendarView {
                     value_iso: value_iso,
+                    frameless: true,
                     on_change_iso: move |iso| {
                         on_change_iso.call(iso);
                         open.set(false);
@@ -440,6 +448,7 @@ pub fn FloatingDateTimePicker(
                 on_close: move |_| open.set(false),
                 CalendarView {
                     value_iso: value_iso.clone(),
+                    frameless: true,
                     on_change_iso: move |iso| on_change_iso.call(iso),
                     on_done: move |_| open.set(false),
                 }

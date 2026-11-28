@@ -207,11 +207,11 @@
 .cw-graph-node {
   position: absolute;
   border-radius: 14px;
-  background: var(--cw-bg-flyout);
-  backdrop-filter: blur(20px) saturate(165%);
-  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  background: var(--cw-bg-window);
+  backdrop-filter: blur(var(--cw-glass-blur)) saturate(195%);
+  -webkit-backdrop-filter: blur(var(--cw-glass-blur)) saturate(195%);
   border: 1.5px solid var(--cw-border-strong);
-  box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--cw-shadow-window);
   cursor: move;
   z-index: 5;
 }

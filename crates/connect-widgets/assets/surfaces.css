@@ -52,11 +52,11 @@
 }
 
 .cw-flyout {
-  background: var(--cw-bg-flyout);
-  backdrop-filter: blur(var(--cw-glass-blur)) saturate(200%);
-  -webkit-backdrop-filter: blur(var(--cw-glass-blur)) saturate(200%);
+  background: var(--cw-bg-window);
+  backdrop-filter: blur(var(--cw-glass-blur)) saturate(195%);
+  -webkit-backdrop-filter: blur(var(--cw-glass-blur)) saturate(195%);
   border: 1px solid var(--cw-border-strong);
-  box-shadow: var(--cw-shadow-elevated), inset 1px 1px 0 0 var(--cw-specular);
+  box-shadow: var(--cw-shadow-window), inset 1px 1px 0 0 var(--cw-specular);
   color: var(--cw-text-primary);
 }
 
@@ -85,6 +85,8 @@
 }
 
 /* Elevate ancestor stacking context whenever an anchored flyout or tooltip is open */
+.cw-topbar:has([aria-expanded="true"]),
+.cw-topbar:has(.cw-flyout-open),
 .cw-card:has([aria-expanded="true"]),
 .cw-card:has(.cw-flyout-open),
 .cw-sample-section:has([aria-expanded="true"]),
@@ -92,6 +94,7 @@
 .cw-window:has([aria-expanded="true"]),
 .cw-window:has(.cw-flyout-open) {
   z-index: 500 !important;
+  transform: none !important;
 }
 
 .cw-card-interactive {

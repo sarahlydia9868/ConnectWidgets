@@ -68,18 +68,27 @@
 }
 
 .cw-topbar {
+  position: relative;
   height: 56px;
   padding: 0 16px;
   border-bottom: 1px solid var(--cw-border);
-  background: var(--cw-bg-panel);
-  backdrop-filter: blur(24px) saturate(175%);
-  -webkit-backdrop-filter: blur(24px) saturate(175%);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-shrink: 0;
   z-index: 20;
+}
+
+.cw-topbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cw-bg-panel);
+  backdrop-filter: blur(var(--cw-glass-blur)) saturate(185%);
+  -webkit-backdrop-filter: blur(var(--cw-glass-blur)) saturate(185%);
+  pointer-events: none;
 }
 
 .cw-main-scroll {

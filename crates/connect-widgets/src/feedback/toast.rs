@@ -233,7 +233,7 @@ fn ToastItemSlot(item: ToastMessage) -> Element {
                     div {
                         role: "status",
                         class: "{anim_cls}",
-                        style: "box-shadow:var(--cw-shadow-elevated),0 10px 28px -8px rgba({glow_rgb},0.28),inset 1px 1px 0 0 var(--cw-specular);",
+                        style: "box-shadow:var(--cw-shadow-window),0 10px 28px -8px rgba({glow_rgb},0.26),inset 1px 1px 0 0 var(--cw-specular);",
                         onanimationend: move |evt| evt.stop_propagation(),
                         span {
                             style: "position:absolute;left:0;top:0;bottom:0;width:4px;background:{stripe_color};",

@@ -46,8 +46,8 @@ impl GlassMaterialSettings {
         let base = (self.opacity_pct / 100.0).clamp(0.22, 0.94);
         let win_top = (base * 0.92).clamp(0.20, 0.92);
         let win_bot = (base * 1.12).clamp(0.26, 0.96);
-        let fly_top = (base * 0.98).clamp(0.24, 0.94);
-        let fly_bot = (base * 1.16).clamp(0.30, 0.97);
+        let fly_top = win_top;
+        let fly_bot = win_bot;
         let blur = self.blur_px.clamp(4.0, 48.0);
         let rs = self.radius_scale.clamp(0.4, 1.6);
         format!(

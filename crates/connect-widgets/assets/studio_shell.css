@@ -105,9 +105,11 @@
   gap: 8px;
   padding: 10px 14px;
   border-radius: 16px;
-  background: var(--cw-bg-flyout);
-  border: 1.5px solid var(--cw-border-strong);
-  box-shadow: var(--cw-shadow-elevated);
+  background: var(--cw-bg-window);
+  backdrop-filter: blur(var(--cw-glass-blur)) saturate(195%);
+  -webkit-backdrop-filter: blur(var(--cw-glass-blur)) saturate(195%);
+  border: 1px solid var(--cw-border-strong);
+  box-shadow: var(--cw-shadow-window), inset 1px 1px 0 0 var(--cw-specular);
 }
 
 .cw-dock-compass-target {
