@@ -35,7 +35,7 @@ theme.set_custom_accent("#6366f1");
 theme.set_auto_accent(true);
 
 // Update animated background preset & parameters
-theme.backdrop.write().style = BackdropStyle::Constellation;
+theme.backdrop.write().style = BackdropStyle::Stars;
 ```
 
 ## Surface & Animated Background Controls
@@ -47,7 +47,7 @@ theme.backdrop.write().style = BackdropStyle::Constellation;
 - `density: UiDensity` (`Comfortable` | `Compact`)
 
 `BackdropSettings` controls the animated stage rendered behind `NavigationView` or any `AnimatedBackdrop`:
-- `style: BackdropStyle` — `Ambient` (default), `Particles`, `Constellation`, `DotMatrix`, `WaveFlow`, `Meteor`, `Solid`
+- `style: BackdropStyle` — `Ambient` (default), `Particles`, `Stars`, `Snow`, `Fireflies`, `Bokeh`, `Bubbles`, `Petals`
 - `intensity_pct: f64` (`10.0..=100.0`, default `65.0`)
 - `speed_pct: f64` (`20.0..=200.0`, default `100.0`)
 - `mouse_reactive: bool` (default `true`)
