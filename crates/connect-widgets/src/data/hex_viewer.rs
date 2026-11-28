@@ -2,7 +2,8 @@ use dioxus::prelude::*;
 
 use super::hex_tools::{
     compute_diff_mask, compute_match_mask, detect_magic_signature, find_pattern_in_slice,
-    parse_hex_or_ascii_pattern, render_hex_subbar, HexBookmark,
+    inspect_bytes_at, parse_hex_or_ascii_pattern, render_hex_inspector, render_hex_subbar,
+    HexBookmark,
 };
 use crate::feedback::{BadgeSeverity, InfoBadge};
 use crate::icons::{Icon, IconName};
@@ -77,6 +78,7 @@ pub fn HexViewer(
     let mut search_query = use_signal(String::new);
     let mut bookmarks: Signal<Vec<HexBookmark>> = use_signal(Vec::new);
     let mut diff_ref: Signal<Option<(u64, Vec<u8>)>> = use_signal(|| None);
+    let big_endian = use_signal(|| false);
     let mut copied = use_signal(|| false);
 
     let cols: usize = if cols_8() { 8 } else { 16 };
@@ -116,13 +118,7 @@ pub fn HexViewer(
     let sel_i = active_idx().min(slice.len().saturating_sub(1));
     let sel_byte = slice.get(sel_i).copied();
     let sel_abs_offset = eff_base + sel_i as u64;
-    let sel_i32_le = if sel_i + 4 <= slice.len() {
-        let mut arr = [0_u8; 4];
-        arr.copy_from_slice(&slice[sel_i..sel_i + 4]);
-        Some(i32::from_le_bytes(arr))
-    } else {
-        None
-    };
+    let inspected = inspect_bytes_at(slice, sel_i, big_endian());
 
     let safe_h = max_height_px.max(180.0);
     let max_seek = effective_total.saturating_sub(win_cap as u64);
@@ -482,21 +478,7 @@ pub fn HexViewer(
                 }
             }
 
-            if let Some(b) = sel_byte {
-                div {
-                    class: "cw-hex-inspector cw-mono cw-text-xs",
-                    span { "Offset: 0x{sel_abs_offset:X} ({sel_abs_offset})" }
-                    span { "Hex: 0x{b:02X}" }
-                    span { "UInt8: {b}" }
-                    span { "Bin: {b:08b}" }
-                    if let Some(v32) = sel_i32_le {
-                        span { "Int32 LE: {v32}" }
-                    }
-                    if let Some(rb) = ref_sel_byte {
-                        span { class: "cw-text-accent", "Ref: 0x{rb:02X}" }
-                    }
-                }
-            }
+            {render_hex_inspector(sel_abs_offset, inspected, ref_sel_byte, big_endian)}
         }
     }
 }

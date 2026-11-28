@@ -36,7 +36,7 @@ pub use filter_bar::{
 pub use gauge_meter::{compute_gauge_arc_path, GaugeMeter};
 pub use hex_tools::{
     compute_diff_mask, compute_match_mask, detect_magic_signature, find_pattern_in_slice,
-    parse_hex_or_ascii_pattern, HexBookmark,
+    inspect_bytes_at, parse_hex_or_ascii_pattern, HexBookmark, HexInspectedValues,
 };
 pub use hex_viewer::{
     decode_ascii_byte, format_hex_offset, parse_hex_offset_input, HexViewer,

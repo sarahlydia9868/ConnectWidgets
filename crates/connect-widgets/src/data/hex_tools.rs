@@ -230,3 +230,127 @@ pub(super) fn render_hex_subbar(
         }
     }
 }
+
+#[derive(Clone, PartialEq, Debug)]
+pub struct HexInspectedValues {
+    pub u8_val: u8,
+    pub i8_val: i8,
+    pub i16_val: Option<i16>,
+    pub i32_val: Option<i32>,
+    pub i64_val: Option<i64>,
+    pub f32_val: Option<f32>,
+    pub f64_val: Option<f64>,
+    pub utf16_ch: Option<char>,
+}
+
+/// Decodes multi-width integer, IEEE-754 float, and UTF-16 values starting at `idx`
+/// in either Little-Endian (`big_endian == false`) or Big-Endian (`big_endian == true`).
+pub fn inspect_bytes_at(slice: &[u8], idx: usize, big_endian: bool) -> Option<HexInspectedValues> {
+    let &u8_val = slice.get(idx)?;
+    let i8_val = u8_val as i8;
+    let i16_val = slice.get(idx..idx + 2).map(|s| {
+        let arr = [s[0], s[1]];
+        if big_endian { i16::from_be_bytes(arr) } else { i16::from_le_bytes(arr) }
+    });
+    let utf16_ch = slice.get(idx..idx + 2).and_then(|s| {
+        let code = if big_endian {
+            u16::from_be_bytes([s[0], s[1]])
+        } else {
+            u16::from_le_bytes([s[0], s[1]])
+        };
+        char::from_u32(code as u32).filter(|c| !c.is_control())
+    });
+    let (i32_val, f32_val) = match slice.get(idx..idx + 4) {
+        Some(s) => {
+            let arr = [s[0], s[1], s[2], s[3]];
+            if big_endian {
+                (Some(i32::from_be_bytes(arr)), Some(f32::from_be_bytes(arr)))
+            } else {
+                (Some(i32::from_le_bytes(arr)), Some(f32::from_le_bytes(arr)))
+            }
+        }
+        None => (None, None),
+    };
+    let (i64_val, f64_val) = match slice.get(idx..idx + 8) {
+        Some(s) => {
+            let arr = [s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7]];
+            if big_endian {
+                (Some(i64::from_be_bytes(arr)), Some(f64::from_be_bytes(arr)))
+            } else {
+                (Some(i64::from_le_bytes(arr)), Some(f64::from_le_bytes(arr)))
+            }
+        }
+        None => (None, None),
+    };
+    Some(HexInspectedValues {
+        u8_val,
+        i8_val,
+        i16_val,
+        i32_val,
+        i64_val,
+        f32_val,
+        f64_val,
+        utf16_ch,
+    })
+}
+
+fn format_float_compact(val: f64) -> String {
+    if !val.is_finite() {
+        format!("{val}")
+    } else if val == 0.0 || (val.abs() >= 1e-4 && val.abs() < 1e7) {
+        format!("{val:.4}")
+    } else {
+        format!("{val:.3e}")
+    }
+}
+
+pub(super) fn render_hex_inspector(
+    abs_offset: u64,
+    inspected: Option<HexInspectedValues>,
+    ref_byte: Option<u8>,
+    mut big_endian: Signal<bool>,
+) -> Element {
+    let Some(v) = inspected else {
+        return rsx! {};
+    };
+    let is_be = big_endian();
+    let end_lbl = if is_be { "BE" } else { "LE" };
+
+    rsx! {
+        div {
+            class: "cw-hex-inspector cw-mono cw-text-xs",
+            button {
+                r#type: "button",
+                title: "Toggle Little-Endian / Big-Endian",
+                class: if is_be { "cw-btn-accent cw-mono" } else { "cw-btn-subtle cw-mono" },
+                style: "height:20px;padding:0 6px;border-radius:5px;font-size:10.5px;font-weight:700;cursor:pointer;",
+                onclick: move |_| big_endian.set(!big_endian()),
+                "{end_lbl}"
+            }
+            span { "0x{abs_offset:X}" }
+            span { "U8: {v.u8_val} ({v.i8_val:+})" }
+            span { "Bin: {v.u8_val:08b}" }
+            if let Some(v16) = v.i16_val {
+                span { "I16: {v16}" }
+            }
+            if let Some(v32) = v.i32_val {
+                span { "I32: {v32}" }
+            }
+            if let Some(v64) = v.i64_val {
+                span { "I64: {v64}" }
+            }
+            if let Some(vf32) = v.f32_val {
+                span { "F32: {format_float_compact(vf32 as f64)}" }
+            }
+            if let Some(vf64) = v.f64_val {
+                span { "F64: {format_float_compact(vf64)}" }
+            }
+            if let Some(ch16) = v.utf16_ch {
+                span { "UTF16: '{ch16}'" }
+            }
+            if let Some(rb) = ref_byte {
+                span { class: "cw-text-accent", "Ref: 0x{rb:02X}" }
+            }
+        }
+    }
+}
