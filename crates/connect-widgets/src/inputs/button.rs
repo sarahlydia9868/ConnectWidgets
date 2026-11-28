@@ -80,16 +80,18 @@ pub fn Button(
     #[props(default)] right_icon: Option<IconName>,
     #[props(default = false)] full_width: bool,
     #[props(default = false)] disabled: bool,
+    #[props(default = false)] submit: bool,
     #[props(default)] class: String,
     #[props(default)] onclick: Option<EventHandler<MouseEvent>>,
     children: Element,
 ) -> Element {
     let is_disabled = disabled || loading;
     let width_cls = if full_width { "cw-w-full" } else { "" };
+    let btn_type = if submit { "submit" } else { "button" };
 
     rsx! {
         button {
-            r#type: "button",
+            r#type: "{btn_type}",
             disabled: is_disabled,
             class: "cw-btn {size.btn_class()} {variant.css_class()} {width_cls} {class}",
             onclick: move |evt| {

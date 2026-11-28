@@ -1,7 +1,8 @@
 use connect_widgets::{
-    ActivityHeatmap, AutoSuggestBox, CalendarView, DatePicker, DateRangePicker, DateRangeValue,
-    FloatingDateTimePicker, HeatmapDay, IconName, Kbd, NumberBox, PasswordBox, PinInput,
-    SuggestionItem, TagInput, TextArea, TextBox, TimePicker, ToggleSwitch,
+    validate_field, ActivityHeatmap, AutoSuggestBox, Button, ButtonVariant, CalendarView,
+    ControlSize, DatePicker, DateRangePicker, DateRangeValue, FloatingDateTimePicker, Form,
+    FormField, HeatmapDay, IconName, Kbd, NumberBox, PasswordBox, PinInput, Select, SelectOption,
+    SuggestionItem, TagInput, TextArea, TextBox, TimePicker, ToggleSwitch, ValidationRule,
 };
 use dioxus::prelude::*;
 
@@ -26,6 +27,24 @@ pub fn FieldsAndPickersSection() -> Element {
 
     let mut iso = use_signal(|| "2026-12-20T14:30:00Z".to_string());
     let mut date_range = use_signal(|| DateRangeValue::new("2026-12-08", "2026-12-19"));
+    let mut form_name = use_signal(|| "ConnectApp".to_string());
+    let mut form_email = use_signal(|| "team@connect.dev".to_string());
+    let mut form_channel = use_signal(|| "stable".to_string());
+    let mut form_submitted = use_signal(|| false);
+    let mut form_status = use_signal(String::new);
+
+    let name_rules = [ValidationRule::required(), ValidationRule::min_len(3)];
+    let email_rules = [ValidationRule::required(), ValidationRule::email()];
+    let name_err = if form_submitted() {
+        validate_field(&form_name(), &name_rules)
+    } else {
+        None
+    };
+    let email_err = if form_submitted() {
+        validate_field(&form_email(), &email_rules)
+    } else {
+        None
+    };
 
     let heatmap_days: Vec<HeatmapDay> = (0..140)
         .map(|i| {
@@ -42,6 +61,80 @@ pub fn FieldsAndPickersSection() -> Element {
 
     rsx! {
         SampleGrid {
+            ControlSampleCard {
+                full_span: true,
+                title: "Form & FormField".to_string(),
+                code: "Form {\n    on_submit: move |_| submit_form(),\n    FormField { label: \"Project\".into(), required: true, error: name_err, TextBox { value: name(), on_change: ... } }\n}".to_string(),
+                Form {
+                    on_submit: move |_| {
+                        form_submitted.set(true);
+                        let e1 = validate_field(&form_name(), &[ValidationRule::required(), ValidationRule::min_len(3)]);
+                        let e2 = validate_field(&form_email(), &[ValidationRule::required(), ValidationRule::email()]);
+                        if e1.is_none() && e2.is_none() {
+                            form_status.set(format!("Saved {} ({})", form_name(), form_channel()));
+                        } else {
+                            form_status.set(String::new());
+                        }
+                    },
+                    footer: Some(rsx! {
+                        if !form_status().is_empty() {
+                            span { class: "cw-mono cw-text-xs cw-text-accent", "{form_status}" }
+                        }
+                        Button {
+                            size: ControlSize::Sm,
+                            variant: ButtonVariant::Standard,
+                            onclick: move |_| {
+                                form_name.set(String::new());
+                                form_email.set("invalid".to_string());
+                                form_submitted.set(true);
+                                form_status.set(String::new());
+                            },
+                            "Test Errors"
+                        }
+                        Button {
+                            size: ControlSize::Sm,
+                            variant: ButtonVariant::Accent,
+                            submit: true,
+                            "Save"
+                        }
+                    }),
+                    div {
+                        class: "cw-grid-3",
+                        FormField {
+                            label: "Project Name".to_string(),
+                            required: true,
+                            error: name_err,
+                            TextBox {
+                                placeholder: "Min 3 chars...".to_string(),
+                                value: form_name(),
+                                on_change: move |v| form_name.set(v),
+                            }
+                        }
+                        FormField {
+                            label: "Contact Email".to_string(),
+                            required: true,
+                            error: email_err,
+                            TextBox {
+                                left_icon: Some(IconName::Mail),
+                                value: form_email(),
+                                on_change: move |v| form_email.set(v),
+                            }
+                        }
+                        FormField {
+                            label: "Release Channel".to_string(),
+                            Select {
+                                options: vec![
+                                    SelectOption::new("stable", "Stable"),
+                                    SelectOption::new("beta", "Beta"),
+                                ],
+                                value: form_channel(),
+                                on_change: move |v| form_channel.set(v),
+                            }
+                        }
+                    }
+                }
+            }
+
             ControlSampleCard {
                 title: "TextBox & PasswordBox".to_string(),
                 code: "TextBox {\n    label: Some(\"Email\".into()),\n    clearable: true,\n    left_icon: Some(IconName::Mail),\n    value: email(),\n    on_change: move |v| email.set(v),\n}".to_string(),

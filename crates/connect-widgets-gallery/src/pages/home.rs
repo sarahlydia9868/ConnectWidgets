@@ -71,7 +71,7 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 9] = [
             "FloatingDateTimePicker", "CalendarView", "DateRangePicker", "ActivityHeatmap",
             "ColorSwatchPicker", "ColorSwatchPopover", "HsvColorPicker", "GradientBarEditor",
             "AngleDial", "ColorHarmonyStrip", "LevelsHistogram", "RotaryKnob",
-            "XyVectorPad", "HotkeyRecorder",
+            "XyVectorPad", "HotkeyRecorder", "Form", "FormField",
         ],
     },
     CategoryMeta {

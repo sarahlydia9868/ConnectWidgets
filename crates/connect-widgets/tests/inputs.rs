@@ -1,11 +1,12 @@
 use connect_widgets::{
     capture_chord_from_key, compute_harmony_swatches, compute_rotary_arc_path, map_levels_value,
-    normalize_range_bounds, sanitize_pin_value, try_append_tag, Button, ButtonVariant, Checkbox,
-    ColorHarmonyStrip, ColorSwatchPicker, ColorSwatchPopover, ComboBox, ConnectThemeProvider,
-    ControlSize, DropDownButton, HarmonyRule, HotkeyRecorder, IconName, LevelsHistogram,
-    LevelsParams, MenuActionItem, MorphButtonState, MorphingButton, PinInput, RadioGroup,
-    RadioOption, RangeSlider, RatingControl, RotaryKnob, SelectOption, ShortcutChord, Slider,
-    SplitButton, TagInput, ToggleButton, ToggleSwitch, XyVectorPad,
+    normalize_range_bounds, sanitize_pin_value, try_append_tag, validate_field,
+    validate_form_fields, Button, ButtonVariant, Checkbox, ColorHarmonyStrip, ColorSwatchPicker,
+    ColorSwatchPopover, ComboBox, ConnectThemeProvider, ControlSize, DropDownButton, Form,
+    FormField, HarmonyRule, HotkeyRecorder, IconName, LevelsHistogram, LevelsParams,
+    MenuActionItem, MorphButtonState, MorphingButton, PinInput, RadioGroup, RadioOption,
+    RangeSlider, RatingControl, RotaryKnob, SelectOption, ShortcutChord, Slider, SplitButton,
+    TagInput, TextBox, ToggleButton, ToggleSwitch, ValidationRule, XyVectorPad,
 };
 use dioxus::prelude::*;
 
@@ -129,6 +130,19 @@ fn InputsShowcase() -> Element {
                 seed_hex: "#38bdf8".to_string(),
                 default_rule: HarmonyRule::Triadic,
             }
+            Form {
+                on_submit: move |_| {},
+                error_summary: Some("Fix highlighted fields".to_string()),
+                FormField {
+                    label: "Service Email".to_string(),
+                    required: true,
+                    error: Some("Enter a valid email address".to_string()),
+                    TextBox {
+                        value: "bad-email".to_string(),
+                        on_change: move |_| {},
+                    }
+                }
+            }
         }
     }
 }
@@ -145,6 +159,19 @@ fn validates_range_tags_and_pin_helpers() {
 
     assert_eq!(sanitize_pin_value("48a-29!1099", 6, true), "482910");
     assert_eq!(sanitize_pin_value("ab-12z", 4, false), "AB12");
+
+    let email_rules = [ValidationRule::required(), ValidationRule::email()];
+    assert!(validate_field("", &email_rules).is_some());
+    assert!(validate_field("invalid@", &email_rules).is_some());
+    assert!(validate_field("dev@connect.rs", &email_rules).is_none());
+    assert!(validate_field("50", &[ValidationRule::range(1.0, 32.0)]).is_some());
+    assert!(validate_field("16", &[ValidationRule::range(1.0, 32.0)]).is_none());
+    let batch = validate_form_fields(&[
+        ("name", "ab", &[ValidationRule::min_len(3)]),
+        ("mail", "ok@host.io", &[ValidationRule::email()]),
+    ]);
+    assert_eq!(batch.len(), 1);
+    assert_eq!(batch[0].0, "name");
 }
 
 #[test]
@@ -180,4 +207,7 @@ fn renders_all_basic_input_controls() {
     assert_eq!(compute_harmony_swatches("#38bdf8", HarmonyRule::Triadic).len(), 3);
     assert!((map_levels_value(0.0, LevelsParams::default()) - 0.0).abs() < 1e-6);
     assert!((map_levels_value(255.0, LevelsParams::default()) - 1.0).abs() < 1e-6);
+    assert!(html.contains("Fix highlighted fields"));
+    assert!(html.contains("Service Email"));
+    assert!(html.contains("data-invalid=\"true\""));
 }

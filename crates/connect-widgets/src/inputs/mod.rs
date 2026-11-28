@@ -2,6 +2,7 @@ pub mod advanced_inputs;
 pub mod button;
 pub mod color_studio;
 pub mod fields;
+pub mod form;
 pub mod gradient_editor;
 pub mod harmony_strip;
 pub mod hotkey_recorder;
@@ -23,6 +24,7 @@ pub use button::{
 };
 pub use color_studio::{ColorReadoutMode, ColorSwatchPopover, HsvColorPicker, HsvaColor};
 pub use fields::{PasswordBox, SearchBox, TextArea, TextBox};
+pub use form::{validate_field, validate_form_fields, Form, FormField, ValidationRule};
 pub use gradient_editor::{AngleDial, GradientBarEditor, GradientKind, GradientSpec, GradientStop};
 pub use harmony_strip::{compute_harmony_swatches, ColorHarmonyStrip, HarmonyRule};
 pub use hotkey_recorder::{capture_chord_from_key, HotkeyRecorder, Kbd, ShortcutChord};

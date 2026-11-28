@@ -144,6 +144,11 @@
 .cw-input-bare::placeholder,
 .cw-textarea::placeholder { color: var(--cw-text-muted); }
 
+.cw-form-field[data-invalid="true"] .cw-input-surface {
+  border-color: rgba(251, 113, 133, 0.78);
+  box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.14);
+}
+
 .cw-textarea {
   width: 100%;
   min-height: 92px;
