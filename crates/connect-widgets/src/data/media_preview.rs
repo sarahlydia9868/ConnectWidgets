@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 use super::media_av::{AudioPlayer, VideoPlayer};
 use super::media_image_text::{ImageViewer, TextDataViewer};
 use crate::feedback::EmptyState;
-use crate::icons::IconName;
+use crate::icons::{Icon, IconName};
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum MediaKind {
@@ -94,11 +94,18 @@ impl MediaSource {
 pub fn MediaPreviewer(
     source: Option<MediaSource>,
     #[props(default = 320.0)] height_px: f64,
+    #[props(default)] position_label: Option<String>,
+    #[props(default = false)] has_prev: bool,
+    #[props(default = false)] has_next: bool,
+    #[props(default)] on_prev: Option<EventHandler<()>>,
+    #[props(default)] on_next: Option<EventHandler<()>>,
+    #[props(default)] header_actions: Option<Element>,
     #[props(default)] on_drop_files: Option<EventHandler<std::sync::Arc<dyn dioxus::html::FileEngine>>>,
 ) -> Element {
     let mut drag_over = use_signal(|| false);
     let can_drop = on_drop_files.is_some();
     let is_over = can_drop && drag_over();
+    let show_nav = on_prev.is_some() || on_next.is_some() || header_actions.is_some();
 
     let inner = match source {
         None => rsx! {
@@ -153,7 +160,28 @@ pub fn MediaPreviewer(
 
     rsx! {
         div {
-            style: "position:relative;width:100%;",
+            tabindex: if show_nav { "0" } else { "" },
+            class: "cw-stack-xs cw-w-full",
+            style: "position:relative;outline:none;",
+            onkeydown: move |evt| {
+                if evt.modifiers().alt() {
+                    match evt.key() {
+                        Key::ArrowLeft if has_prev => {
+                            if let Some(cb) = &on_prev {
+                                evt.prevent_default();
+                                cb.call(());
+                            }
+                        }
+                        Key::ArrowRight if has_next => {
+                            if let Some(cb) = &on_next {
+                                evt.prevent_default();
+                                cb.call(());
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            },
             ondragover: move |evt| {
                 if can_drop {
                     evt.prevent_default();
@@ -174,6 +202,58 @@ pub fn MediaPreviewer(
                     }
                 }
             },
+            if show_nav {
+                div {
+                    class: "cw-row-between",
+                    style: "padding:2px 4px;",
+                    div {
+                        class: "cw-row",
+                        style: "gap:6px;",
+                        if on_prev.is_some() || on_next.is_some() {
+                            button {
+                                r#type: "button",
+                                disabled: !has_prev,
+                                title: "Previous item (Alt+←)",
+                                aria_label: "Previous item",
+                                class: "cw-icon-btn cw-icon-btn-sm cw-btn-standard",
+                                onclick: move |_| {
+                                    if let Some(cb) = &on_prev {
+                                        cb.call(());
+                                    }
+                                },
+                                Icon { name: IconName::ChevronLeft, size: 14 }
+                            }
+                            if let Some(pos) = position_label {
+                                span {
+                                    class: "cw-mono cw-text-xs cw-tabular cw-text-muted",
+                                    style: "min-width:44px;text-align:center;font-weight:700;",
+                                    "{pos}"
+                                }
+                            }
+                            button {
+                                r#type: "button",
+                                disabled: !has_next,
+                                title: "Next item (Alt+→)",
+                                aria_label: "Next item",
+                                class: "cw-icon-btn cw-icon-btn-sm cw-btn-standard",
+                                onclick: move |_| {
+                                    if let Some(cb) = &on_next {
+                                        cb.call(());
+                                    }
+                                },
+                                Icon { name: IconName::ChevronRight, size: 14 }
+                            }
+                        }
+                    }
+                    if let Some(act) = header_actions {
+                        div {
+                            class: "cw-row",
+                            style: "gap:6px;",
+                            {act}
+                        }
+                    }
+                }
+            }
             {inner}
             if is_over {
                 div {

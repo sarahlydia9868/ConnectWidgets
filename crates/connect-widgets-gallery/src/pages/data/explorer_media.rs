@@ -76,7 +76,8 @@ pub fn ExplorerAndMediaSection() -> Element {
         .unwrap_or_default();
 
     let mut active_folder = use_signal(|| "all".to_string());
-    let mut selected_file_id = use_signal(|| default_file_id);
+    let mut selected_file_id = use_signal(|| default_file_id.clone());
+    let mut multi_ids = use_signal(|| vec![default_file_id]);
     let mut props_target_id: Signal<Option<String>> = use_signal(|| None);
 
     let snapshot = entries.read().clone();
@@ -110,6 +111,16 @@ pub fn ExplorerAndMediaSection() -> Element {
             item
         })
         .collect();
+
+    let folder_ids: Vec<String> = folder_items.iter().map(|i| i.id.clone()).collect();
+    let cur_pos_idx = folder_ids.iter().position(|id| id == &cur_file);
+    let pos_label = cur_pos_idx.map(|i| format!("{} / {}", i + 1, folder_ids.len()));
+    let prev_id = cur_pos_idx
+        .filter(|&i| i > 0)
+        .and_then(|i| folder_ids.get(i - 1).cloned());
+    let next_id = cur_pos_idx.and_then(|i| folder_ids.get(i + 1).cloned());
+    let has_prev = prev_id.is_some();
+    let has_next = next_id.is_some();
 
     let active_source = snapshot
         .iter()
@@ -315,7 +326,11 @@ pub fn ExplorerAndMediaSection() -> Element {
                         second: rsx! {
                             ListView {
                                 searchable: true,
+                                sortable: true,
                                 show_layout_switcher: true,
+                                multi_select: true,
+                                selected_ids: multi_ids(),
+                                on_selection_change: Some(EventHandler::new(move |ids| multi_ids.set(ids))),
                                 context_items: ctx_menu,
                                 on_context_action: Some(EventHandler::new(handle_ctx_list)),
                                 layout: ListViewLayout::List,
@@ -329,6 +344,19 @@ pub fn ExplorerAndMediaSection() -> Element {
                     MediaPreviewer {
                         source: active_source,
                         height_px: 340.0,
+                        position_label: pos_label,
+                        has_prev,
+                        has_next,
+                        on_prev: Some(EventHandler::new(move |_| {
+                            if let Some(ref pid) = prev_id {
+                                selected_file_id.set(pid.clone());
+                            }
+                        })),
+                        on_next: Some(EventHandler::new(move |_| {
+                            if let Some(ref nid) = next_id {
+                                selected_file_id.set(nid.clone());
+                            }
+                        })),
                         on_drop_files: Some(EventHandler::new(handle_drop_preview)),
                     }
                 }

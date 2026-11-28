@@ -51,7 +51,7 @@ pub use telemetry::{
 };
 pub use transfer_list::{transfer_selected_ids, TransferItem, TransferList};
 pub use crate::inputs::TagChip;
-pub use list_view::{ListItem, ListView, ListViewLayout};
+pub use list_view::{parse_approx_bytes, ListItem, ListSortField, ListView, ListViewLayout};
 pub use tree_list::{collect_tree_folder_ids, filter_tree_nodes, TreeNode, TreeView};
 pub use virtual_log::{
     compute_virtual_window, LogConsoleViewer, VirtualLogEntry, VirtualScrollList,
