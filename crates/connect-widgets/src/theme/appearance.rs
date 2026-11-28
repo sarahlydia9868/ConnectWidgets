@@ -246,7 +246,7 @@ pub fn AppearancePopover() -> Element {
                 div {
                     class: "cw-flyout cw-dropdown-panel cw-anim-flyout",
                     "data-align": "end",
-                    style: "width:276px;padding:14px;gap:11px;",
+                    style: "width:280px;max-height:min(440px,calc(100dvh - 80px));padding:14px;gap:11px;",
                     div {
                         class: "cw-row-between",
                         span { class: "cw-text-xs cw-text-fg", style: "font-weight:700;", "Appearance" }

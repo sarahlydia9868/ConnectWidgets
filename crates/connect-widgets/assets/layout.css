@@ -25,7 +25,7 @@
 .cw-mobile-drawer-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 9100;
   display: flex;
   background: rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(4px);
@@ -37,6 +37,8 @@
   width: 288px;
   max-width: 85vw;
   height: 100%;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   display: flex;
   flex-direction: column;
   border-top: 0;
@@ -70,8 +72,9 @@
 
 .cw-topbar {
   position: relative;
-  height: 56px;
-  padding: 0 12px;
+  min-height: 56px;
+  height: calc(56px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 12px 0;
   border-bottom: 1px solid var(--cw-border);
   display: flex;
   align-items: center;
@@ -167,21 +170,28 @@
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  padding: 22px 16px 40px;
+  padding: 18px 12px calc(36px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 640px) {
+  .cw-sample-canvas,
+  .cw-sample-props {
+    padding: 14px;
+  }
 }
 
 @media (min-width: 640px) {
   .cw-topbar {
-    padding: 0 28px;
+    padding: env(safe-area-inset-top, 0px) 28px 0;
   }
   .cw-main-scroll {
-    padding: 28px 28px 48px;
+    padding: 28px 28px calc(48px + env(safe-area-inset-bottom, 0px));
   }
 }
 
 @media (min-width: 1280px) {
   .cw-topbar {
-    padding: 0 18px 0 36px;
+    padding: env(safe-area-inset-top, 0px) 18px 0 36px;
   }
   .cw-main-scroll {
     padding: 30px 40px 56px;

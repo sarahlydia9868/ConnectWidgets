@@ -60,11 +60,11 @@ pub fn FloatingWindow(
                 .to_string()
         }
         FloatingPosition::Left => format!(
-            "position:fixed;left:calc(28px + {ox:.1}px);bottom:calc(36px - {oy:.1}px);z-index:{z_index};\
+            "position:fixed;left:calc(min(28px, 4vw) + {ox:.1}px);bottom:calc(36px - {oy:.1}px);z-index:{z_index};\
              width:min(420px,calc(100vw - 32px));max-height:72dvh;border-radius:22px;display:flex;flex-direction:column;"
         ),
         FloatingPosition::Right => format!(
-            "position:fixed;right:calc(28px - {ox:.1}px);bottom:calc(36px - {oy:.1}px);z-index:{z_index};\
+            "position:fixed;right:calc(min(28px, 4vw) - {ox:.1}px);bottom:calc(36px - {oy:.1}px);z-index:{z_index};\
              width:min(420px,calc(100vw - 32px));max-height:72dvh;border-radius:22px;display:flex;flex-direction:column;"
         ),
         FloatingPosition::Center => format!(

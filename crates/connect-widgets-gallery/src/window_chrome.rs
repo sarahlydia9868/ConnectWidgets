@@ -1,8 +1,9 @@
-use connect_widgets::{
-    load_window_state, save_window_state, Icon, IconName, PersistedWindowState,
-};
 use dioxus::html::input_data::MouseButton;
 use dioxus::prelude::*;
+#[cfg(any(feature = "desktop", test))]
+use connect_widgets::{Icon, IconName};
+#[cfg(feature = "desktop")]
+use connect_widgets::{load_window_state, save_window_state, PersistedWindowState};
 
 pub const GALLERY_STORAGE_KEY: &str = "connect-widgets-gallery";
 
@@ -76,65 +77,74 @@ pub fn toggle_header_maximize(mut max_sig: Signal<bool>) {
 
 #[component]
 pub fn DesktopWindowControls(is_maximized: Signal<bool>) -> Element {
-    let maxed = is_maximized();
-    let max_label = if maxed { "Restore window" } else { "Maximize window" };
+    #[cfg(not(any(feature = "desktop", test)))]
+    {
+        let _ = is_maximized;
+        rsx! {}
+    }
 
-    rsx! {
-        div {
-            class: "cw-app-win-controls",
-            onmousedown: move |evt| evt.stop_propagation(),
-            ondoubleclick: move |evt| evt.stop_propagation(),
-            span { class: "cw-app-win-sep", aria_hidden: "true" }
-            button {
-                r#type: "button",
-                title: "Minimize window",
-                aria_label: "Minimize window",
-                class: "cw-app-win-btn",
-                onclick: move |_| {
-                    #[cfg(feature = "desktop")]
-                    if let Some(ctx) = desktop_ctx() {
-                        ctx.window.set_minimized(true);
-                    }
-                },
-                Icon { name: IconName::Minus, size: 14 }
-            }
-            button {
-                r#type: "button",
-                title: "{max_label}",
-                aria_label: "{max_label}",
-                class: "cw-app-win-btn",
-                onclick: move |_| {
-                    #[cfg(feature = "desktop")]
-                    if let Some(ctx) = desktop_ctx() {
-                        let next = !ctx.window.is_maximized();
-                        if next {
-                            persist_live_window(&ctx);
+    #[cfg(any(feature = "desktop", test))]
+    {
+        let maxed = is_maximized();
+        let max_label = if maxed { "Restore window" } else { "Maximize window" };
+
+        rsx! {
+            div {
+                class: "cw-app-win-controls",
+                onmousedown: move |evt| evt.stop_propagation(),
+                ondoubleclick: move |evt| evt.stop_propagation(),
+                span { class: "cw-app-win-sep", aria_hidden: "true" }
+                button {
+                    r#type: "button",
+                    title: "Minimize window",
+                    aria_label: "Minimize window",
+                    class: "cw-app-win-btn",
+                    onclick: move |_| {
+                        #[cfg(feature = "desktop")]
+                        if let Some(ctx) = desktop_ctx() {
+                            ctx.window.set_minimized(true);
                         }
-                        ctx.window.set_maximized(next);
-                        is_maximized.set(next);
-                        persist_live_window(&ctx);
-                        return;
-                    }
-                    is_maximized.set(!maxed);
-                },
-                Icon {
-                    name: if maxed { IconName::Minimize } else { IconName::Maximize },
-                    size: 13,
+                    },
+                    Icon { name: IconName::Minus, size: 14 }
                 }
-            }
-            button {
-                r#type: "button",
-                title: "Close window",
-                aria_label: "Close window",
-                class: "cw-app-win-btn cw-app-win-btn-close",
-                onclick: move |_| {
-                    #[cfg(feature = "desktop")]
-                    if let Some(ctx) = desktop_ctx() {
-                        persist_live_window(&ctx);
-                        ctx.close();
+                button {
+                    r#type: "button",
+                    title: "{max_label}",
+                    aria_label: "{max_label}",
+                    class: "cw-app-win-btn",
+                    onclick: move |_| {
+                        #[cfg(feature = "desktop")]
+                        if let Some(ctx) = desktop_ctx() {
+                            let next = !ctx.window.is_maximized();
+                            if next {
+                                persist_live_window(&ctx);
+                            }
+                            ctx.window.set_maximized(next);
+                            is_maximized.set(next);
+                            persist_live_window(&ctx);
+                            return;
+                        }
+                        is_maximized.set(!maxed);
+                    },
+                    Icon {
+                        name: if maxed { IconName::Minimize } else { IconName::Maximize },
+                        size: 13,
                     }
-                },
-                Icon { name: IconName::X, size: 15 }
+                }
+                button {
+                    r#type: "button",
+                    title: "Close window",
+                    aria_label: "Close window",
+                    class: "cw-app-win-btn cw-app-win-btn-close",
+                    onclick: move |_| {
+                        #[cfg(feature = "desktop")]
+                        if let Some(ctx) = desktop_ctx() {
+                            persist_live_window(&ctx);
+                            ctx.close();
+                        }
+                    },
+                    Icon { name: IconName::X, size: 15 }
+                }
             }
         }
     }

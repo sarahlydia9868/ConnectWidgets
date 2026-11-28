@@ -137,23 +137,36 @@ pub fn ExplorerAndMediaSection() -> Element {
     let can_dir_back = hist_len > 0 && cur_hpos > 0;
     let can_dir_fwd = hist_len > 0 && cur_hpos + 1 < hist_len;
 
-    let snapshot = entries.read().clone();
     let cur_dir_val = current_dir();
     let subdirs_val = subdirs();
     let breadcrumbs = cur_dir_val
         .as_deref()
         .map(build_path_breadcrumbs)
         .unwrap_or_default();
-    let tree_nodes = build_explorer_tree(&snapshot, cur_dir_val.as_deref(), &subdirs_val);
     let cur_folder = active_folder();
     let cur_file = selected_file_id();
-    let folder_items = build_folder_list_items(
-        &snapshot,
-        &cur_folder,
-        cur_dir_val.as_deref(),
-        &subdirs_val,
-        severity_for_kind,
-    );
+    let cur_props_id = props_target_id();
+
+    let (tree_nodes, folder_items, active_source, props_rows, tree_has_file) = {
+        let entries_ref = entries.read();
+        let tn = build_explorer_tree(&entries_ref, cur_dir_val.as_deref(), &subdirs_val);
+        let fi = build_folder_list_items(
+            &entries_ref,
+            &cur_folder,
+            cur_dir_val.as_deref(),
+            &subdirs_val,
+            severity_for_kind,
+        );
+        let src = entries_ref
+            .iter()
+            .find(|e| e.source.id == cur_file)
+            .map(|e| e.source.clone());
+        let pr = cur_props_id
+            .as_deref()
+            .and_then(|pid| build_entry_properties(pid, &entries_ref, severity_for_kind));
+        let has_f = entries_ref.iter().any(|e| e.source.id == cur_file);
+        (tn, fi, src, pr, has_f)
+    };
 
     let folder_ids: Vec<String> = folder_items
         .iter()
@@ -169,16 +182,7 @@ pub fn ExplorerAndMediaSection() -> Element {
     let has_prev = prev_id.is_some();
     let has_next = next_id.is_some();
 
-    let active_source = snapshot
-        .iter()
-        .find(|e| e.source.id == cur_file)
-        .map(|e| e.source.clone());
-
-    let props_rows = props_target_id().and_then(|pid| {
-        build_entry_properties(&pid, &snapshot, severity_for_kind)
-    });
-
-    let tree_selected = if snapshot.iter().any(|e| e.source.id == cur_file) {
+    let tree_selected = if tree_has_file {
         Some(cur_file.clone())
     } else {
         Some(format!("folder:{cur_folder}"))

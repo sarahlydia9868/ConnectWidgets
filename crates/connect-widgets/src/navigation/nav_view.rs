@@ -296,6 +296,17 @@ pub fn NavigationView(
                                 }
                             }
                         }
+                        if !footer_items.is_empty() {
+                            div {
+                                style: "padding:10px;border-top:1px solid var(--cw-border);display:flex;flex-direction:column;gap:4px;flex-shrink:0;",
+                                for item in footer_items.iter() {
+                                    {render_nav_button(item, &active_item_id, false, EventHandler::new(move |id| {
+                                        mobile_open.set(false);
+                                        on_select_item.call(id);
+                                    }))}
+                                }
+                            }
+                        }
                     }
                 }
             }

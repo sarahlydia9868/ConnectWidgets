@@ -66,7 +66,7 @@ pub fn HexViewer(
     #[props(default = 0)] total_size: u64,
     #[props(default)] title: Option<String>,
     #[props(default)] magic_signature: Option<String>,
-    #[props(default = 4096)] page_size: usize,
+    #[props(default = 1024)] page_size: usize,
     #[props(default = 340.0)] max_height_px: f64,
     #[props(default)] on_seek_offset: Option<EventHandler<u64>>,
     #[props(default)] on_search_pattern: Option<EventHandler<(Vec<u8>, u64)>>,

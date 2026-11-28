@@ -9,6 +9,7 @@ pub struct ExplorerEntry {
     pub folder_id: &'static str,
     pub source: MediaSource,
     pub disk_path: Option<PathBuf>,
+    pub mem_blob: Option<std::sync::Arc<Vec<u8>>>,
 }
 
 const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -132,6 +133,7 @@ pub fn discover_explorer_entries() -> Vec<ExplorerEntry> {
                 .with_subtitle("System Wallpaper")
                 .with_meta(format!("{} · IMG", format_file_len(sz))),
             disk_path: Some(p),
+            mem_blob: None,
         });
     }
 
@@ -146,6 +148,7 @@ pub fn discover_explorer_entries() -> Vec<ExplorerEntry> {
         .with_subtitle("Embedded Brand Icon")
         .with_meta("3 KB · PNG"),
         disk_path: None,
+        mem_blob: None,
     });
 
     let svg_diagram = "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='360' viewBox='0 0 640 360'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230f172a'/%3E%3Cstop offset='100%25' stop-color='%231e293b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='640' height='360' rx='24' fill='url(%23g)'/%3E%3Ccircle cx='170' cy='180' r='88' fill='none' stroke='%2338bdf8' stroke-width='6'/%3E%3Ccircle cx='320' cy='180' r='88' fill='none' stroke='%23c97b63' stroke-width='6'/%3E%3Ccircle cx='470' cy='180' r='88' fill='none' stroke='%2334d399' stroke-width='6'/%3E%3Ctext x='320' y='318' fill='%23f8fafc' font-family='sans-serif' font-size='18' font-weight='bold' text-anchor='middle'%3EConnectWidgets Render Pipeline%3C/text%3E%3C/svg%3E";
@@ -155,6 +158,7 @@ pub fn discover_explorer_entries() -> Vec<ExplorerEntry> {
             .with_subtitle("Vector Architecture Graphic")
             .with_meta("1 KB · SVG"),
         disk_path: None,
+        mem_blob: None,
     });
 
     // 2. Videos (Auto-discovered local MP4/WebM)
@@ -194,6 +198,7 @@ pub fn discover_explorer_entries() -> Vec<ExplorerEntry> {
                 .with_subtitle("Local System Video Clip")
                 .with_meta(format!("{} · MP4", format_file_len(sz))),
             disk_path: Some(p),
+            mem_blob: None,
         });
     }
 
@@ -215,6 +220,7 @@ pub fn discover_explorer_entries() -> Vec<ExplorerEntry> {
                 .with_subtitle("System Audio Sample")
                 .with_meta(format!("{} · WAV", format_file_len(sz))),
             disk_path: Some(p),
+            mem_blob: None,
         });
     }
 
@@ -229,6 +235,7 @@ pub fn discover_explorer_entries() -> Vec<ExplorerEntry> {
         .with_subtitle("22.05 kHz PCM Chime")
         .with_meta("104 KB · WAV"),
         disk_path: None,
+        mem_blob: None,
     });
 
     // 4. Data & Text (.csv, .txt, .md, .toml)
@@ -252,6 +259,7 @@ pub fn discover_explorer_entries() -> Vec<ExplorerEntry> {
         .with_subtitle("Tabular Benchmark Dataset")
         .with_meta("342 B · CSV"),
         disk_path: None,
+        mem_blob: None,
     });
 
     let json_sample = "{\n  \"engine\": \"ConnectWidgets\",\n  \"version\": \"0.74.0\",\n  \"surface\": { \"opacityPct\": 54, \"blurPx\": 26, \"density\": \"comfortable\" },\n  \"backdrop\": { \"style\": \"aurora\", \"mouseEffect\": \"spotlight\", \"pauseOnBlur\": true },\n  \"targets\": [\"windows\", \"macos\", \"linux\", \"web\", \"android\", \"ios\"]\n}";
@@ -268,6 +276,7 @@ pub fn discover_explorer_entries() -> Vec<ExplorerEntry> {
         .with_subtitle("Theme Configuration Tree")
         .with_meta("296 B · JSON"),
         disk_path: None,
+        mem_blob: None,
     });
 
     let readme_txt = std::fs::read_to_string("README.md")
@@ -285,6 +294,7 @@ pub fn discover_explorer_entries() -> Vec<ExplorerEntry> {
         .with_subtitle("Workspace Documentation")
         .with_meta(format!("{} · MD", format_file_len(readme_txt.len() as u64))),
         disk_path: None,
+        mem_blob: None,
     });
 
     let cargo_txt = std::fs::read_to_string("Cargo.toml")
@@ -302,6 +312,7 @@ pub fn discover_explorer_entries() -> Vec<ExplorerEntry> {
         .with_subtitle("Workspace Manifest")
         .with_meta(format!("{} · TOML", format_file_len(cargo_txt.len() as u64))),
         disk_path: None,
+        mem_blob: None,
     });
 
     let notes_txt = "ConnectWidgets Studio Log\n\
@@ -322,6 +333,7 @@ pub fn discover_explorer_entries() -> Vec<ExplorerEntry> {
         .with_subtitle("Plain Text Diagnostic Log")
         .with_meta("238 B · TXT"),
         disk_path: None,
+        mem_blob: None,
     });
 
     // 5. Binary HxD Sample (Zero-copy PE executable or synthetic binary header)
@@ -338,6 +350,7 @@ pub fn discover_explorer_entries() -> Vec<ExplorerEntry> {
                 .with_meta("256 B · BIN")
                 .with_hex_window(hdr, 0, 256),
             disk_path: None,
+            mem_blob: None,
         });
     }
 

@@ -13,7 +13,7 @@ use super::media_samples::ExplorerEntry;
 
 static NEXT_IMPORT_ID: AtomicUsize = AtomicUsize::new(1);
 
-pub const HEX_WINDOW_BYTES: usize = 4096;
+pub const HEX_WINDOW_BYTES: usize = 1024;
 pub const TEXT_WINDOW_BYTES: usize = 64 * 1024;
 
 const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -130,11 +130,25 @@ pub fn open_path_zero_copy(path: &Path, folder_id: &'static str, subtitle: &str)
         folder_id,
         source,
         disk_path: Some(path.to_path_buf()),
+        mem_blob: None,
     })
 }
 
-/// Seeks a disk-backed ExplorerEntry to a new 64-bit byte offset in < 1ms without loading whole file.
+/// Seeks a disk- or memory-backed ExplorerEntry to a new 64-bit byte offset in < 1ms.
 pub fn seek_entry_window(entry: &mut ExplorerEntry, new_offset: u64) {
+    if let Some(ref blob) = entry.mem_blob {
+        let total = blob.len() as u64;
+        let s = (new_offset as usize).min(blob.len().saturating_sub(1));
+        if matches!(entry.source.kind, MediaKind::Text { .. }) && !blob.is_empty() {
+            let e = (s + TEXT_WINDOW_BYTES).min(blob.len());
+            entry.source.src = String::from_utf8_lossy(&blob[s..e]).into_owned();
+        }
+        let he = (s + HEX_WINDOW_BYTES).min(blob.len());
+        entry.source.raw_bytes = Some(blob[s..he].to_vec());
+        entry.source.base_offset = new_offset;
+        entry.source.total_bytes = Some(total);
+        return;
+    }
     let Some(ref path) = entry.disk_path else {
         return;
     };
@@ -152,8 +166,7 @@ pub fn seek_entry_window(entry: &mut ExplorerEntry, new_offset: u64) {
     }
 }
 
-/// Scans a disk-backed file in 256 KB streaming chunks (up to 128 MB per pass) to find
-/// `needle` without loading 1 GB - 2 GB+ files into RAM, then seeks to the matching window.
+/// Scans a disk- or memory-backed file in 256 KB streaming chunks to find `needle`.
 pub fn search_entry_pattern_on_disk(
     entry: &mut ExplorerEntry,
     needle: &[u8],
@@ -161,6 +174,11 @@ pub fn search_entry_pattern_on_disk(
 ) -> Option<u64> {
     if needle.is_empty() || needle.len() > 4096 {
         return None;
+    }
+    if let Some(blob) = entry.mem_blob.clone() {
+        let hit = connect_widgets::find_pattern_in_slice(&blob, needle, start_offset as usize)?;
+        seek_entry_window(entry, ((hit as u64) / 16) * 16);
+        return Some(hit as u64);
     }
     let path = entry.disk_path.clone()?;
     let mut file = std::fs::File::open(&path).ok()?;
@@ -487,45 +505,53 @@ pub async fn import_files_from_engine(engine: Arc<dyn FileEngine>) -> Vec<Explor
             .and_then(|s| s.to_str())
             .unwrap_or(raw.as_str())
             .to_string();
-        let kind = detect_media_kind(&name);
-        let badge = kind.badge_label();
-
-        if let MediaKind::Text { .. } = &kind {
-            if let Some(txt) = engine.read_file_to_string(&raw).await {
-                let meta = format!("{} · {badge}", format_bytes(txt.len() as u64));
-                opened.push(ExplorerEntry {
-                    folder_id: "direct",
-                    source: MediaSource::new(&id, name, kind, txt)
-                        .with_subtitle("Browser File")
-                        .with_meta(meta),
-                    disk_path: None,
-                });
-            }
-        } else if let Some(bytes) = engine.read_file(&raw).await {
-            let total = bytes.len() as u64;
-            let meta = format!("{} · {badge}", format_bytes(total));
-            if kind == MediaKind::Binary {
-                let slice = bytes[..bytes.len().min(HEX_WINDOW_BYTES)].to_vec();
-                opened.push(ExplorerEntry {
-                    folder_id: "direct",
-                    source: MediaSource::new(&id, name, kind, String::new())
-                        .with_subtitle("Browser Binary")
-                        .with_meta(meta)
-                        .with_hex_window(slice, 0, total),
-                    disk_path: None,
-                });
-            } else {
-                let mime = web_mime_for_name(&name, &kind);
-                let data_uri = format!("data:{mime};base64,{}", to_base64(&bytes));
-                opened.push(ExplorerEntry {
-                    folder_id: "direct",
-                    source: MediaSource::new(&id, name, kind, data_uri)
-                        .with_subtitle("Browser File")
-                        .with_meta(meta),
-                    disk_path: None,
-                });
-            }
+        let Some(bytes) = engine.read_file(&raw).await else {
+            continue;
+        };
+        let total = bytes.len() as u64;
+        let head_hex = bytes[..bytes.len().min(HEX_WINDOW_BYTES)].to_vec();
+        let mut kind = detect_media_kind(&name);
+        if matches!(kind, MediaKind::Text { .. }) && looks_binary(&head_hex) {
+            kind = MediaKind::Binary;
         }
+        let meta = format!("{} · {}", format_bytes(total), kind.badge_label());
+        let shared_blob = Arc::new(bytes);
+
+        let source = match &kind {
+            MediaKind::Text { .. } => {
+                let txt_end = shared_blob.len().min(TEXT_WINDOW_BYTES);
+                let txt = String::from_utf8_lossy(&shared_blob[..txt_end]).into_owned();
+                MediaSource::new(&id, name, kind, txt)
+                    .with_subtitle("Selected File")
+                    .with_meta(meta)
+                    .with_hex_window(head_hex, 0, total)
+            }
+            MediaKind::Binary => MediaSource::new(&id, name, kind, String::new())
+                .with_subtitle("Selected Binary")
+                .with_meta(meta)
+                .with_hex_window(head_hex, 0, total),
+            _ if cfg!(any(feature = "desktop", feature = "mobile")) => {
+                MediaSource::new(&id, name, kind, format!("/cwmedia/{id}"))
+                    .with_subtitle("Selected Media")
+                    .with_meta(meta)
+                    .with_hex_window(head_hex, 0, total)
+            }
+            _ => {
+                let mime = web_mime_for_name(&name, &kind);
+                let cap = shared_blob.len().min(16 * 1024 * 1024);
+                let uri = format!("data:{mime};base64,{}", to_base64(&shared_blob[..cap]));
+                MediaSource::new(&id, name, kind, uri)
+                    .with_subtitle("Selected Media")
+                    .with_meta(meta)
+                    .with_hex_window(head_hex, 0, total)
+            }
+        };
+        opened.push(ExplorerEntry {
+            folder_id: "direct",
+            source,
+            disk_path: None,
+            mem_blob: Some(shared_blob),
+        });
     }
     opened
 }
