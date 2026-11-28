@@ -1,6 +1,8 @@
 pub mod charts_and_kanban;
+pub mod explorer_media;
 pub mod filter_master;
 pub mod json_transfer;
+pub mod media_samples;
 pub mod radar_metrics;
 pub mod storage_propgrid;
 
@@ -15,7 +17,7 @@ use crate::sample_card::{ControlSampleCard, SampleGrid};
 
 #[component]
 pub fn DataPage() -> Element {
-    let mut section = use_signal(|| "tables".to_string());
+    let mut section = use_signal(|| "explorer".to_string());
 
     rsx! {
         div {
@@ -25,6 +27,7 @@ pub fn DataPage() -> Element {
                 SectionHeader { title: "Data & Charts".to_string() }
                 PivotTabs {
                     tabs: vec![
+                        TabOption::new("explorer", "Explorer & Media"),
                         TabOption::new("tables", "Tables & Trees"),
                         TabOption::new("inspectors", "Inspectors & Logs"),
                         TabOption::new("charts", "Charts & Metrics"),
@@ -35,6 +38,7 @@ pub fn DataPage() -> Element {
             }
 
             match section().as_str() {
+                "tables" => rsx! { TablesAndTreesSection {} },
                 "inspectors" => rsx! {
                     SampleGrid {
                         storage_propgrid::StorageAndPropGridSection {}
@@ -48,7 +52,7 @@ pub fn DataPage() -> Element {
                         radar_metrics::RadarMetricsDemoSection {}
                     }
                 },
-                _ => rsx! { TablesAndTreesSection {} },
+                _ => rsx! { explorer_media::ExplorerAndMediaSection {} },
             }
         }
     }

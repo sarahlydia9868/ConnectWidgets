@@ -1,15 +1,19 @@
 use connect_widgets::{
-    build_sparkline_paths, cap_active_toasts, clamp_column_width, compute_gauge_arc_path,
-    compute_radar_polygon_points, compute_radar_vertex, compute_storage_fractions,
-    group_property_rows, matches_filter_criteria, paginate_slice_bounds, parse_json_str,
-    transfer_selected_ids, Avatar, AvatarGroup, BadgeSeverity, BeforeAfterSlider, ColumnAlign, ConnectThemeProvider, DataTable, EmptyState, FileDropzone, FilterCriterion,
-    FilterFieldDef, FilterOperator, FilterPillBar, GaugeMeter, IconName, InfoBadge, InfoBar,
-    JsonTreeInspector, ListItem, ListView, MasterDetailView, MasterItem, NotificationCenterPopover,
-    PresenceStatus, ProgressBar, ProgressRing, PropGridRow, PropertyEntry, PropertyGridEditor,
-    PropertyList, RadarAxis, RadarSeries, RadarSpiderChart, Skeleton, SparkBarItem, SparkBarList,
-    Sparkline, StatCard, StatusSeverity, StorageMeter, StorageSegment, TableCell, TableColumn,
-    TableRow, TagChip, Timeline, TimelineItem, ToastMessage, ToastProvider, TransferItem,
-    TransferList, TreeNode, TreeView, TrendDirection, MAX_VISIBLE_TOASTS,
+    build_sparkline_paths, cap_active_toasts, clamp_column_width, collect_tree_folder_ids,
+    compute_gauge_arc_path, compute_radar_polygon_points, compute_radar_vertex,
+    compute_storage_fractions, detect_media_kind, filter_tree_nodes, format_media_timestamp,
+    group_property_rows, matches_filter_criteria, paginate_slice_bounds, parse_delimited_table,
+    parse_json_str, transfer_selected_ids, AudioPlayer, Avatar, AvatarGroup, BadgeSeverity,
+    BeforeAfterSlider, ColumnAlign, ConnectThemeProvider, DataTable, EmptyState, FileDropzone,
+    FilterCriterion, FilterFieldDef, FilterOperator, FilterPillBar, GaugeMeter, IconName,
+    ImageViewer, InfoBadge, InfoBar, JsonTreeInspector, ListItem, ListView, ListViewLayout,
+    MasterDetailView, MasterItem, MediaKind, MediaPreviewer, MediaSource,
+    NotificationCenterPopover, PresenceStatus, ProgressBar, ProgressRing, PropGridRow,
+    PropertyEntry, PropertyGridEditor, PropertyList, RadarAxis, RadarSeries, RadarSpiderChart,
+    Skeleton, SparkBarItem, SparkBarList, Sparkline, StatCard, StatusSeverity, StorageMeter,
+    StorageSegment, TableCell, TableColumn, TableRow, TagChip, TextDataViewer, Timeline,
+    TimelineItem, ToastMessage, ToastProvider, TransferItem, TransferList, TreeNode, TreeView,
+    TrendDirection, VideoPlayer, MAX_VISIBLE_TOASTS,
 };
 use dioxus::prelude::*;
 
@@ -38,19 +42,57 @@ fn CollectionsFeedbackProbe() -> Element {
                     }],
                 }
                 TreeView {
+                    searchable: true,
+                    show_toolbar: true,
                     default_expanded_ids: vec!["src".to_string()],
                     selected_id: Some("win".to_string()),
                     on_select_node: move |_| {},
                     nodes: vec![TreeNode::new("src", "src")
                         .with_icon(IconName::Folder)
-                        .with_children(vec![TreeNode::new("win", "windows.rs").with_icon(IconName::FileCode)])],
+                        .with_badge("1")
+                        .with_children(vec![TreeNode::new("win", "windows.rs")
+                            .with_icon(IconName::FileCode)
+                            .with_meta("12 KB")])],
                 }
                 ListView {
+                    searchable: true,
+                    show_layout_switcher: true,
+                    layout: ListViewLayout::Grid,
                     selected_id: Some("m1".to_string()),
                     on_select: move |_| {},
                     items: vec![ListItem::new("m1", "Sarah Lydia")
                         .with_subtitle("Design Systems Lead")
+                        .with_meta("Lead")
                         .with_avatar("Sarah Lydia", PresenceStatus::Online)],
+                }
+                ImageViewer {
+                    src: "data:image/png;base64,iVBORw0KGgo=".to_string(),
+                    title: Some("diagram.png".to_string()),
+                    meta: Some("640x360".to_string()),
+                }
+                TextDataViewer {
+                    content: "Name,Score\nAlpha,98\nBeta,92".to_string(),
+                    title: Some("scores.csv".to_string()),
+                    format: "csv".to_string(),
+                }
+                VideoPlayer {
+                    src: "/cwmedia/demo.mp4".to_string(),
+                    title: Some("demo.mp4".to_string()),
+                }
+                AudioPlayer {
+                    src: "/cwmedia/chime.wav".to_string(),
+                    title: "chime.wav".to_string(),
+                    subtitle: Some("22.05 kHz PCM".to_string()),
+                }
+                MediaPreviewer {
+                    source: Some(MediaSource::new(
+                        "t1",
+                        "notes.txt",
+                        MediaKind::Text {
+                            format: "txt".to_string(),
+                        },
+                        "Hello ConnectWidgets",
+                    )),
                 }
                 TagChip { label: "Selected Tag".to_string(), selected: true }
                 InfoBar {
@@ -291,4 +333,33 @@ fn renders_collections_and_feedback_controls() {
     assert_eq!(grp[0].1, vec![0, 2]);
     assert!(html.contains("VRAM &amp; Asset Allocation") || html.contains("VRAM & Asset Allocation"));
     assert!(html.contains("Object Inspector"));
+    assert!(html.contains("diagram.png"));
+    assert!(html.contains("scores.csv"));
+    assert!(html.contains("demo.mp4"));
+    assert!(html.contains("chime.wav"));
+    assert!(html.contains("Hello ConnectWidgets"));
+    assert!(html.contains("data-layout=\"grid\""));
+
+    let sample_tree = vec![TreeNode::new("root", "Root").with_children(vec![
+        TreeNode::new("img", "hero.png"),
+        TreeNode::new("vid", "intro.mp4"),
+    ])];
+    assert_eq!(collect_tree_folder_ids(&sample_tree), vec!["root".to_string()]);
+    let filtered = filter_tree_nodes(&sample_tree, "mp4");
+    assert_eq!(filtered.len(), 1);
+    assert_eq!(filtered[0].children.len(), 1);
+
+    let (hdrs, rows) = parse_delimited_table("ColA,ColB\n10,20", ',');
+    assert_eq!(hdrs, vec!["ColA", "ColB"]);
+    assert_eq!(rows, vec![vec!["10".to_string(), "20".to_string()]]);
+    assert_eq!(format_media_timestamp(125.9), "02:05");
+    assert_eq!(detect_media_kind("clip.mp4"), MediaKind::Video);
+    assert_eq!(detect_media_kind("track.wav"), MediaKind::Audio);
+    assert_eq!(detect_media_kind("photo.jpg"), MediaKind::Image);
+    assert_eq!(
+        detect_media_kind("metrics.csv"),
+        MediaKind::Text {
+            format: "csv".to_string()
+        }
+    );
 }
