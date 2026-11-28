@@ -8,7 +8,9 @@ pub mod tabs;
 
 pub use announcement_bar::AnnouncementBar;
 pub use bars::{BreadcrumbBar, BreadcrumbEntry, CommandAction, CommandBar, Pagination};
-pub use floating_dock::{compute_dock_item_scale, DockAppItem, FloatingDock};
+pub use floating_dock::{
+    compute_dock_item_scale, DockAppItem, DockDivider, DockEdge, FloatingDock,
+};
 pub use menubar_status::{
     AppMenuBar, AppMenuEntry, AppTopMenu, StatusSegment, StudioStatusBar,
 };
