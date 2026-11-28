@@ -1,10 +1,14 @@
-use connect_widgets::{DiffViewMode, DiffViewer, MarkdownPreview, TextArea};
+use connect_widgets::{DiffViewMode, DiffViewer, MarkdownPreview, SyntaxCodeEditor, TextArea};
 use dioxus::prelude::*;
 
 use crate::sample_card::ControlSampleCard;
 
 #[component]
 pub fn TextStudioDemoSection() -> Element {
+    let mut shader_src = use_signal(|| {
+        "// Frosted Liquid Glass WGSL / Rust Pass\npub struct GlassUniforms {\n    pub blur_px: f32,\n    pub tint_hex: &'static str,\n}\n\npub fn build_pass() -> GlassUniforms {\n    let caption = \"Liquid Glass v0.42\";\n    let _ = format!(\"{caption}\");\n    GlassUniforms { blur_px: 22.0, tint_hex: \"#38bdf8\" }\n}"
+            .to_string()
+    });
     let mut md_source = use_signal(|| {
         "# Liquid Glass Release Notes\n\
          > [!NOTE] Zero external JS/CSS bundlers required.\n\n\
@@ -51,6 +55,19 @@ pub fn TextStudioDemoSection() -> Element {
                 before: before_code,
                 after: after_code,
                 default_mode: DiffViewMode::Unified,
+            }
+        }
+
+        ControlSampleCard {
+            full_span: true,
+            title: "SyntaxCodeEditor (Rust/WGSL Tokenizer & Clickable Minimap)".to_string(),
+            description: "Zero-dependency syntax highlighting for keywords, PascalCase types, macros, strings, numbers, and comments with an interactive line minimap and live Edit Source mode.".to_string(),
+            code: "SyntaxCodeEditor {\n    filename: \"glass_pass.rs\".into(),\n    code: shader_src(),\n    on_change: Some(EventHandler::new(move |next| shader_src.set(next))),\n}".to_string(),
+            SyntaxCodeEditor {
+                filename: "glass_pass.rs".to_string(),
+                language: "Rust".to_string(),
+                code: shader_src(),
+                on_change: Some(EventHandler::new(move |next| shader_src.set(next))),
             }
         }
     }

@@ -2,10 +2,11 @@ use connect_widgets::{
     build_month_grid, compute_heatmap_level, compute_line_diff, diff_summary_counts,
     execute_builtin_repl_command, format_countdown_mm_ss, is_date_within_range, is_leap_year,
     mask_secret_value, normalize_iso_date_range, parse_iso_parts, parse_markdown_blocks,
-    parse_repl_tokens, ActivityHeatmap, AutoSuggestBox, CalendarView, CodeBlock, CommandTerminal,
-    ConnectThemeProvider, DatePicker, DateRangePicker, DateRangeValue, DiffViewMode, DiffViewer,
-    EnvVarEditor, EnvVarRow, FloatingDateTimePicker, HeatmapDay, IconName, Kbd, MarkdownPreview,
-    NumberBox, PasswordBox, PomodoroTimerCard, SuggestionItem, TextArea, TextBox, TimePicker,
+    parse_repl_tokens, tokenize_code_line, ActivityHeatmap, AutoSuggestBox, CalendarView,
+    CodeBlock, CodeTokenKind, CommandTerminal, ConnectThemeProvider, DatePicker, DateRangePicker,
+    DateRangeValue, DiffViewMode, DiffViewer, EnvVarEditor, EnvVarRow, FloatingDateTimePicker,
+    HeatmapDay, IconName, Kbd, MarkdownPreview, NumberBox, PasswordBox, PomodoroTimerCard,
+    SuggestionItem, SyntaxCodeEditor, TextArea, TextBox, TimePicker,
 };
 use dioxus::prelude::*;
 
@@ -106,6 +107,10 @@ fn TextAndDateProbe() -> Element {
                 rows: vec![EnvVarRow::new("CW_MODE", "turbo", false)],
                 on_change: move |_| {},
             }
+            SyntaxCodeEditor {
+                filename: "pass.rs".to_string(),
+                code: "pub fn run() {\n    let x = 42;\n    rsx! { \"hi\" }\n}".to_string(),
+            }
         }
     }
 }
@@ -143,4 +148,12 @@ fn renders_text_and_datetime_controls() {
     assert_eq!(toks, vec!["echo", "liquid glass", "v1"]);
     assert!(execute_builtin_repl_command("version").is_some());
     assert_eq!(mask_secret_value("abc"), "••••••");
+
+    let code_toks = tokenize_code_line("pub fn demo() -> GlassCard { format!(\"ok\") } // note");
+    assert!(code_toks.iter().any(|t| t.kind == CodeTokenKind::Keyword && t.text == "fn"));
+    assert!(code_toks.iter().any(|t| t.kind == CodeTokenKind::TypeIdent && t.text == "GlassCard"));
+    assert!(code_toks.iter().any(|t| t.kind == CodeTokenKind::MacroCall && t.text == "format!"));
+    assert!(code_toks.iter().any(|t| t.kind == CodeTokenKind::Comment));
+    assert!(html.contains("pass.rs"));
+    assert!(html.contains("Code minimap overview"));
 }

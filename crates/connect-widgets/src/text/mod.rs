@@ -1,9 +1,11 @@
+pub mod code_editor;
 pub mod diff_viewer;
 pub mod fields;
 pub mod markdown_view;
 pub mod suggest_number;
 pub mod terminal_repl;
 
+pub use code_editor::{tokenize_code_line, CodeToken, CodeTokenKind, SyntaxCodeEditor};
 pub use diff_viewer::{
     compute_line_diff, diff_summary_counts, DiffLine, DiffOp, DiffViewMode, DiffViewer,
 };
