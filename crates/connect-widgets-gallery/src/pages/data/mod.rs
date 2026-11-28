@@ -4,6 +4,7 @@ pub mod file_importer;
 pub mod filter_master;
 pub mod json_transfer;
 pub mod media_samples;
+pub mod media_server;
 pub mod radar_metrics;
 pub mod storage_propgrid;
 

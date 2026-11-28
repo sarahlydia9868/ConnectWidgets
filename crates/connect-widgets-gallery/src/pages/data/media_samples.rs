@@ -1,7 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use connect_widgets::{MediaKind, MediaSource};
-use dioxus::prelude::Signal;
+
+use super::file_importer::open_path_zero_copy;
 
 #[derive(Clone, Debug)]
 pub struct ExplorerEntry {
@@ -173,8 +174,8 @@ pub fn discover_explorer_entries() -> Vec<ExplorerEntry> {
     }
     find_files_with_ext(
         Path::new(r"C:\Users\Public\Videos"),
-        &["mp4", "webm"],
-        1,
+        &["mp4", "mkv", "webm"],
+        2,
         &mut sys_vids,
     );
 
@@ -323,135 +324,22 @@ pub fn discover_explorer_entries() -> Vec<ExplorerEntry> {
         disk_path: None,
     });
 
+    // 5. Binary HxD Sample (Zero-copy PE executable or synthetic binary header)
+    let notepad_bin = Path::new(r"C:\Windows\notepad.exe");
+    if let Some(bin_ent) = open_path_zero_copy(notepad_bin, "binary", "PE64 Executable (Zero-Copy HxD)") {
+        entries.push(bin_ent);
+    } else {
+        let mut hdr = b"\x7FELF\x02\x01\x01\x00ConnectWidgets Binary Stream\x00\xFF\xFE\xAA\x55".to_vec();
+        hdr.resize(256, 0x00);
+        entries.push(ExplorerEntry {
+            folder_id: "binary",
+            source: MediaSource::new("bin-demo", "firmware_dump.bin", MediaKind::Binary, "")
+                .with_subtitle("Binary Image (HxD Inspector)")
+                .with_meta("256 B · BIN")
+                .with_hex_window(hdr, 0, 256),
+            disk_path: None,
+        });
+    }
+
     entries
 }
-
-#[cfg(feature = "desktop")]
-fn mime_for_path(path: &Path) -> &'static str {
-    match path
-        .extension()
-        .and_then(|e| e.to_str())
-        .map(|s| s.to_ascii_lowercase())
-        .as_deref()
-    {
-        Some("mp4") => "video/mp4",
-        Some("webm") => "video/webm",
-        Some("wav") => "audio/wav",
-        Some("mp3") => "audio/mpeg",
-        Some("png") => "image/png",
-        Some("svg") => "image/svg+xml",
-        Some("jpg" | "jpeg") => "image/jpeg",
-        _ => "application/octet-stream",
-    }
-}
-
-#[cfg(feature = "desktop")]
-pub fn use_sample_media_server(entries: Signal<Vec<ExplorerEntry>>) {
-    use dioxus::prelude::{use_hook, Readable};
-    use std::cell::RefCell;
-    use std::collections::HashMap;
-    use std::io::{Read, Seek, SeekFrom};
-    use std::rc::Rc;
-
-    if cfg!(test) {
-        return;
-    }
-
-    let shared_map: Rc<RefCell<HashMap<String, PathBuf>>> =
-        use_hook(|| Rc::new(RefCell::new(HashMap::new())));
-
-    {
-        let mut map = shared_map.borrow_mut();
-        for e in entries.read().iter() {
-            if let Some(p) = &e.disk_path {
-                map.insert(e.source.id.clone(), p.clone());
-            }
-        }
-    }
-
-    let map_for_handler = shared_map.clone();
-    dioxus::desktop::use_asset_handler("cwmedia", move |request, responder| {
-        use dioxus::desktop::wry::http::{Response, StatusCode};
-
-        let key = request
-            .uri()
-            .path()
-            .trim_start_matches('/')
-            .strip_prefix("cwmedia/")
-            .unwrap_or_default();
-
-        let file_path = map_for_handler.borrow().get(key).cloned();
-        let Some(ref file_path) = file_path else {
-            if let Ok(resp) = Response::builder()
-                .status(StatusCode::NOT_FOUND)
-                .body(Vec::new())
-            {
-                responder.respond(resp);
-            }
-            return;
-        };
-
-        let Ok(mut file) = std::fs::File::open(file_path) else {
-            if let Ok(resp) = Response::builder()
-                .status(StatusCode::NOT_FOUND)
-                .body(Vec::new())
-            {
-                responder.respond(resp);
-            }
-            return;
-        };
-
-        let total_len = file.metadata().map(|m| m.len()).unwrap_or(0);
-        let mime = mime_for_path(file_path);
-        let range_hdr = request
-            .headers()
-            .get("range")
-            .or_else(|| request.headers().get("Range"))
-            .and_then(|v| v.to_str().ok());
-
-        if let Some(r_str) = range_hdr.and_then(|s| s.strip_prefix("bytes=")) {
-            if total_len > 0 {
-                let (s_part, e_part) = r_str.split_once('-').unwrap_or((r_str, ""));
-                let start = s_part.parse::<u64>().unwrap_or(0).min(total_len - 1);
-                let end = e_part
-                    .parse::<u64>()
-                    .unwrap_or(total_len - 1)
-                    .min(total_len - 1)
-                    .max(start);
-                let chunk_len = (end - start + 1) as usize;
-                let mut buf = vec![0_u8; chunk_len];
-                if file.seek(SeekFrom::Start(start)).is_ok() && file.read_exact(&mut buf).is_ok() {
-                    if let Ok(resp) = Response::builder()
-                        .status(StatusCode::PARTIAL_CONTENT)
-                        .header("Content-Type", mime)
-                        .header("Accept-Ranges", "bytes")
-                        .header("Content-Length", chunk_len.to_string())
-                        .header(
-                            "Content-Range",
-                            format!("bytes {start}-{end}/{total_len}"),
-                        )
-                        .body(buf)
-                    {
-                        responder.respond(resp);
-                        return;
-                    }
-                }
-            }
-        }
-
-        let mut all = Vec::new();
-        let _ = file.read_to_end(&mut all);
-        if let Ok(resp) = Response::builder()
-            .status(StatusCode::OK)
-            .header("Content-Type", mime)
-            .header("Accept-Ranges", "bytes")
-            .header("Content-Length", all.len().to_string())
-            .body(all)
-        {
-            responder.respond(resp);
-        }
-    });
-}
-
-#[cfg(not(feature = "desktop"))]
-pub fn use_sample_media_server(_entries: Signal<Vec<ExplorerEntry>>) {}

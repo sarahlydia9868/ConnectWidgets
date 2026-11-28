@@ -89,12 +89,14 @@ pub fn VideoPlayer(
     let mut muted = use_signal(|| false);
     let mut rate = use_signal(|| 1.0_f64);
     let mut looping = use_signal(|| false);
+    let mut codec_err = use_signal(|| false);
 
     if *prev_src.peek() != src {
         prev_src.set(src.clone());
         playing.set(false);
         current_sec.set(0.0);
         duration_sec.set(0.0);
+        codec_err.set(false);
     }
 
     let toggle_play = {
@@ -170,8 +172,18 @@ pub fn VideoPlayer(
                         playing.set(false);
                         poll_media_dom(id_end.clone(), current_sec, duration_sec, playing);
                     },
+                    onerror: move |_| {
+                        playing.set(false);
+                        codec_err.set(true);
+                    },
                 }
-                if !is_playing {
+                if codec_err() {
+                    div {
+                        class: "cw-flyout cw-text-xs cw-text-fg",
+                        style: "position:absolute;inset:auto 16px 16px 16px;padding:10px 14px;border-radius:12px;text-align:center;",
+                        "Video stream opened — codec unsupported by system WebView. Switch to Hex (HxD) to inspect container bytes."
+                    }
+                } else if !is_playing {
                     span {
                         aria_hidden: "true",
                         class: "cw-video-play-badge cw-flyout cw-anim-pop",

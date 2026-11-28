@@ -1,15 +1,19 @@
+use std::path::Path;
 use std::sync::Arc;
 
 use connect_widgets::{
-    use_toast, BadgeSeverity, FileDropzone, FlyoutMenuItem, IconName, ListItem, ListView,
-    ListViewLayout, MediaKind, MediaPreviewer, ModalDialog, PropertyEntry, PropertyList,
-    ResizableSplitPane, StatusSeverity, TreeNode, TreeView,
+    use_toast, BadgeSeverity, Button, ButtonVariant, ControlSize, FileDropzone, FlyoutMenuItem,
+    Icon, IconName, ListItem, ListView, ListViewLayout, MediaKind, MediaPreviewer, ModalDialog,
+    PropertyEntry, PropertyList, ResizableSplitPane, StatusSeverity, TreeNode, TreeView,
 };
 use dioxus::html::FileEngine;
 use dioxus::prelude::*;
 
-use super::file_importer::import_files_from_engine;
-use super::media_samples::{discover_explorer_entries, use_sample_media_server, ExplorerEntry};
+use super::file_importer::{
+    import_files_from_engine, open_path_zero_copy, scan_directory_zero_copy, seek_entry_window,
+};
+use super::media_samples::{discover_explorer_entries, ExplorerEntry};
+use super::media_server::use_sample_media_server;
 use crate::sample_card::{ControlSampleCard, SampleGrid};
 
 pub(super) fn severity_for_kind(kind: &MediaKind) -> BadgeSeverity {
@@ -24,11 +28,12 @@ pub(super) fn severity_for_kind(kind: &MediaKind) -> BadgeSeverity {
 
 pub(super) fn build_folder_tree(entries: &[ExplorerEntry]) -> Vec<TreeNode> {
     let groups = [
-        ("imported", "Imported Files", IconName::Upload),
+        ("direct", "Direct Path", IconName::Folder),
         ("images", "Images", IconName::Palette),
         ("videos", "Videos", IconName::Film),
         ("audio", "Audio", IconName::Volume),
         ("docs", "Data & Docs", IconName::FileCode),
+        ("binary", "Binary & HxD", IconName::Terminal),
     ];
 
     let mut folder_nodes = Vec::new();
@@ -79,6 +84,7 @@ pub fn ExplorerAndMediaSection() -> Element {
     let mut selected_file_id = use_signal(|| default_file_id.clone());
     let mut multi_ids = use_signal(|| vec![default_file_id]);
     let mut props_target_id: Signal<Option<String>> = use_signal(|| None);
+    let mut path_input = use_signal(String::new);
 
     let snapshot = entries.read().clone();
     let tree_nodes = build_folder_tree(&snapshot);
@@ -245,6 +251,54 @@ pub fn ExplorerAndMediaSection() -> Element {
     let handle_ctx_tree = handle_ctx;
     let handle_ctx_list = handle_ctx;
 
+    let mut open_direct_path = move || {
+        let raw = path_input()
+            .trim()
+            .trim_matches('"')
+            .trim_matches('\'')
+            .to_string();
+        if raw.is_empty() {
+            return;
+        }
+        let target = Path::new(&raw);
+        if target.is_file() {
+            if let Some(ent) = open_path_zero_copy(target, "direct", &target.display().to_string()) {
+                let fid = ent.source.id.clone();
+                let fname = ent.source.name.clone();
+                entries.write().insert(0, ent);
+                active_folder.set("direct".to_string());
+                selected_file_id.set(fid);
+                toast.push("Opened path", Some(fname), StatusSeverity::Success);
+            } else {
+                toast.push("Cannot read file", Some(raw), StatusSeverity::Error);
+            }
+        } else if target.is_dir() {
+            let found = scan_directory_zero_copy(target);
+            if let Some(first) = found.first() {
+                let fid = first.source.id.clone();
+                let count = found.len();
+                {
+                    let mut list = entries.write();
+                    list.retain(|e| e.folder_id != "direct");
+                    for item in found.into_iter().rev() {
+                        list.insert(0, item);
+                    }
+                }
+                active_folder.set("direct".to_string());
+                selected_file_id.set(fid);
+                toast.push(
+                    "Linked folder",
+                    Some(format!("{count} files from {raw}")),
+                    StatusSeverity::Success,
+                );
+            } else {
+                toast.push("No readable files", Some(raw), StatusSeverity::Warning);
+            }
+        } else {
+            toast.push("Path not found", Some(raw), StatusSeverity::Warning);
+        }
+    };
+
     let handle_import = move |engine: Arc<dyn FileEngine>| {
         spawn(async move {
             let added = import_files_from_engine(engine).await;
@@ -261,7 +315,7 @@ pub fn ExplorerAndMediaSection() -> Element {
                 let msg = if count == 1 {
                     first_name
                 } else {
-                    format!("{count} files imported")
+                    format!("{count} files opened")
                 };
                 toast.push("Opened media", Some(msg), StatusSeverity::Success);
             }
@@ -274,16 +328,44 @@ pub fn ExplorerAndMediaSection() -> Element {
             ControlSampleCard {
                 full_span: true,
                 title: "TreeView, ListView & MediaPreviewer".to_string(),
-                code: "FileDropzone { compact: true, multiple: true, on_files_engine: Some(EventHandler::new(handle_import)) }\nResizableSplitPane {\n    first: rsx! { TreeView { searchable: true, context_items, on_context_action, nodes, on_select_node } },\n    second: rsx! { ListView { searchable: true, show_layout_switcher: true, context_items, items, on_select } },\n}\nMediaPreviewer { source: active_source, on_drop_files: Some(EventHandler::new(handle_import)) }".to_string(),
+                code: "ResizableSplitPane {\n    first: rsx! { TreeView { searchable: true, context_items, on_context_action, nodes, on_select_node } },\n    second: rsx! { ListView { searchable: true, sortable: true, multi_select: true, show_layout_switcher: true, items, on_select } },\n}\nMediaPreviewer { source: active_source, on_seek_offset: Some(EventHandler::new(seek_window)), on_drop_files }".to_string(),
                 div {
                     class: "cw-stack-md cw-w-full",
+                    div {
+                        class: "cw-row",
+                        style: "gap:8px;flex-wrap:wrap;",
+                        div {
+                            class: "cw-explorer-search",
+                            style: "height:34px;",
+                            Icon { name: IconName::Folder, size: 14, class: "cw-text-muted".to_string() }
+                            input {
+                                r#type: "text",
+                                placeholder: "Open file or folder path directly without copying (e.g. D:\\Workspace or C:\\Windows\\notepad.exe)...",
+                                value: "{path_input}",
+                                oninput: move |evt| path_input.set(evt.value()),
+                                onkeydown: move |evt| {
+                                    if evt.key() == Key::Enter {
+                                        evt.prevent_default();
+                                        open_direct_path();
+                                    }
+                                },
+                            }
+                        }
+                        Button {
+                            size: ControlSize::Sm,
+                            variant: ButtonVariant::Accent,
+                            left_icon: Some(IconName::FolderTree),
+                            onclick: move |_| open_direct_path(),
+                            "Open Path"
+                        }
+                    }
                     FileDropzone {
                         compact: true,
                         multiple: true,
-                        accept: ".png,.jpg,.jpeg,.webp,.gif,.svg,.mp4,.webm,.wav,.mp3,.ogg,.txt,.csv,.tsv,.json,.md,.toml,.rs,.log".to_string(),
+                        accept: ".png,.jpg,.jpeg,.webp,.gif,.svg,.mp4,.mkv,.webm,.mov,.wav,.mp3,.flac,.ogg,.txt,.csv,.tsv,.json,.md,.toml,.rs,.log,.exe,.dll,.bin,.dat".to_string(),
                         prompt_prefix: "Drop local files or".to_string(),
                         browse_label: "open from computer".to_string(),
-                        hint: "Images · Video · Audio · TXT / CSV / JSON / MD".to_string(),
+                        hint: "Zero-Copy · 2 GB+ HxD · 100 MB+ JSON · MKV / MP4 · Images · Audio".to_string(),
                         on_files_engine: Some(EventHandler::new(handle_import)),
                     }
                     ResizableSplitPane {
@@ -299,11 +381,12 @@ pub fn ExplorerAndMediaSection() -> Element {
                                 on_context_action: Some(EventHandler::new(handle_ctx_tree)),
                                 default_expanded_ids: vec![
                                     "folder:all".to_string(),
-                                    "folder:imported".to_string(),
+                                    "folder:direct".to_string(),
                                     "folder:images".to_string(),
                                     "folder:videos".to_string(),
                                     "folder:audio".to_string(),
                                     "folder:docs".to_string(),
+                                    "folder:binary".to_string(),
                                 ],
                                 selected_id: tree_selected,
                                 nodes: tree_nodes,
@@ -355,6 +438,12 @@ pub fn ExplorerAndMediaSection() -> Element {
                         on_next: Some(EventHandler::new(move |_| {
                             if let Some(ref nid) = next_id {
                                 selected_file_id.set(nid.clone());
+                            }
+                        })),
+                        on_seek_offset: Some(EventHandler::new(move |new_off: u64| {
+                            let cid = selected_file_id();
+                            if let Some(ent) = entries.write().iter_mut().find(|e| e.source.id == cid) {
+                                seek_entry_window(ent, new_off);
                             }
                         })),
                         on_drop_files: Some(EventHandler::new(handle_drop_preview)),

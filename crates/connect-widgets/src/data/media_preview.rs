@@ -23,7 +23,7 @@ impl MediaKind {
             Self::Video => IconName::Film,
             Self::Audio => IconName::Volume,
             Self::Text { .. } => IconName::FileCode,
-            Self::Binary => IconName::Folder,
+            Self::Binary => IconName::Terminal,
         }
     }
 

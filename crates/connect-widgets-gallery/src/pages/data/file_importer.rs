@@ -1,4 +1,5 @@
-use std::path::Path;
+use std::io::{Read, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
@@ -8,6 +9,9 @@ use dioxus::html::FileEngine;
 use super::media_samples::ExplorerEntry;
 
 static NEXT_IMPORT_ID: AtomicUsize = AtomicUsize::new(1);
+
+pub const HEX_WINDOW_BYTES: usize = 4096;
+pub const TEXT_WINDOW_BYTES: usize = 64 * 1024;
 
 const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
@@ -34,14 +38,133 @@ fn to_base64(bytes: &[u8]) -> String {
     out
 }
 
-fn format_bytes(len: u64) -> String {
+pub fn format_bytes(len: u64) -> String {
     if len < 1024 {
         format!("{len} B")
     } else if len < 1024 * 1024 {
         format!("{:.1} KB", len as f64 / 1024.0)
-    } else {
+    } else if len < 1024 * 1024 * 1024 {
         format!("{:.2} MB", len as f64 / (1024.0 * 1024.0))
+    } else {
+        format!("{:.2} GB", len as f64 / (1024.0 * 1024.0 * 1024.0))
     }
+}
+
+pub fn read_slice_at(path: &Path, offset: u64, max_bytes: usize) -> Option<(Vec<u8>, u64)> {
+    let mut file = std::fs::File::open(path).ok()?;
+    let total = file.metadata().ok()?.len();
+    let safe_off = if total > 0 {
+        offset.min(total.saturating_sub(1))
+    } else {
+        0
+    };
+    if safe_off > 0 {
+        file.seek(SeekFrom::Start(safe_off)).ok()?;
+    }
+    let mut buf = Vec::with_capacity(max_bytes.min(total as usize));
+    (&mut file)
+        .take(max_bytes as u64)
+        .read_to_end(&mut buf)
+        .ok()?;
+    Some((buf, total))
+}
+
+fn looks_binary(sample: &[u8]) -> bool {
+    if sample.is_empty() {
+        return false;
+    }
+    let check = &sample[..sample.len().min(1024)];
+    if check.contains(&0) {
+        return true;
+    }
+    std::str::from_utf8(check).is_err()
+        && check.iter().filter(|&&b| b < 0x09 || (b > 0x0D && b < 0x20)).count() * 8 > check.len()
+}
+
+/// Zero-copy path opener: never copies files, reads at most a 4 KB / 64 KB window!
+pub fn open_path_zero_copy(path: &Path, folder_id: &'static str, subtitle: &str) -> Option<ExplorerEntry> {
+    if !path.is_file() {
+        return None;
+    }
+    let n = NEXT_IMPORT_ID.fetch_add(1, Ordering::Relaxed);
+    let id = format!("path-{n}");
+    let name = path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("file.bin")
+        .to_string();
+    let mut kind = detect_media_kind(&name);
+    let (head_hex, total) = read_slice_at(path, 0, HEX_WINDOW_BYTES)?;
+
+    // Auto-fallback to HxD Binary HexViewer if text file contains binary bytes!
+    if matches!(kind, MediaKind::Text { .. }) && looks_binary(&head_hex) {
+        kind = MediaKind::Binary;
+    }
+
+    let badge = kind.badge_label();
+    let meta = format!("{} · {badge}", format_bytes(total));
+
+    let source = match &kind {
+        MediaKind::Text { .. } => {
+            let (txt_bytes, _) = read_slice_at(path, 0, TEXT_WINDOW_BYTES)?;
+            let txt = String::from_utf8_lossy(&txt_bytes).into_owned();
+            MediaSource::new(&id, name, kind, txt)
+                .with_subtitle(subtitle)
+                .with_meta(meta)
+                .with_hex_window(head_hex, 0, total)
+        }
+        MediaKind::Binary => MediaSource::new(&id, name, kind, String::new())
+            .with_subtitle(subtitle)
+            .with_meta(meta)
+            .with_hex_window(head_hex, 0, total),
+        _ => MediaSource::new(&id, name, kind, format!("/cwmedia/{id}"))
+            .with_subtitle(subtitle)
+            .with_meta(meta)
+            .with_hex_window(head_hex, 0, total),
+    };
+
+    Some(ExplorerEntry {
+        folder_id,
+        source,
+        disk_path: Some(path.to_path_buf()),
+    })
+}
+
+/// Seeks a disk-backed ExplorerEntry to a new 64-bit byte offset in < 1ms without loading whole file.
+pub fn seek_entry_window(entry: &mut ExplorerEntry, new_offset: u64) {
+    let Some(ref path) = entry.disk_path else {
+        return;
+    };
+    if let MediaKind::Text { .. } = &entry.source.kind {
+        if let Some((txt_bytes, total)) = read_slice_at(path, new_offset, TEXT_WINDOW_BYTES) {
+            entry.source.src = String::from_utf8_lossy(&txt_bytes).into_owned();
+            entry.source.base_offset = new_offset;
+            entry.source.total_bytes = Some(total);
+        }
+    }
+    if let Some((hex_bytes, total)) = read_slice_at(path, new_offset, HEX_WINDOW_BYTES) {
+        entry.source.raw_bytes = Some(hex_bytes);
+        entry.source.base_offset = new_offset;
+        entry.source.total_bytes = Some(total);
+    }
+}
+
+/// Scans a folder path directly on disk (zero copy, up to 160 files) so projects/media folders open instantly.
+pub fn scan_directory_zero_copy(dir: &Path) -> Vec<ExplorerEntry> {
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut paths: Vec<PathBuf> = rd
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_file())
+        .take(160)
+        .collect();
+    paths.sort();
+    paths
+        .into_iter()
+        .filter_map(|p| open_path_zero_copy(&p, "direct", &dir.display().to_string()))
+        .collect()
 }
 
 fn web_mime_for_name(name: &str, kind: &MediaKind) -> &'static str {
@@ -56,6 +179,7 @@ fn web_mime_for_name(name: &str, kind: &MediaKind) -> &'static str {
         (MediaKind::Image, "gif") => "image/gif",
         (MediaKind::Image, _) => "image/jpeg",
         (MediaKind::Video, "webm") => "video/webm",
+        (MediaKind::Video, "mkv") => "video/x-matroska",
         (MediaKind::Video, _) => "video/mp4",
         (MediaKind::Audio, "mp3") => "audio/mpeg",
         (MediaKind::Audio, "ogg") => "audio/ogg",
@@ -65,11 +189,18 @@ fn web_mime_for_name(name: &str, kind: &MediaKind) -> &'static str {
 }
 
 pub async fn import_files_from_engine(engine: Arc<dyn FileEngine>) -> Vec<ExplorerEntry> {
-    let mut imported = Vec::new();
+    let mut opened = Vec::new();
     for raw in engine.files() {
-        let n = NEXT_IMPORT_ID.fetch_add(1, Ordering::Relaxed);
-        let id = format!("imp-{n}");
         let p = Path::new(&raw);
+        if p.exists() {
+            if let Some(ent) = open_path_zero_copy(p, "direct", &p.display().to_string()) {
+                opened.push(ent);
+            }
+            continue;
+        }
+
+        let n = NEXT_IMPORT_ID.fetch_add(1, Ordering::Relaxed);
+        let id = format!("web-{n}");
         let name = p
             .file_name()
             .and_then(|s| s.to_str())
@@ -78,59 +209,42 @@ pub async fn import_files_from_engine(engine: Arc<dyn FileEngine>) -> Vec<Explor
         let kind = detect_media_kind(&name);
         let badge = kind.badge_label();
 
-        if p.exists() {
-            let sz = std::fs::metadata(p).map(|m| m.len()).unwrap_or(0);
-            let meta = format!("{} · {badge}", format_bytes(sz));
-            match &kind {
-                MediaKind::Text { .. } => {
-                    let bytes = std::fs::read(p).unwrap_or_default();
-                    let capped = if bytes.len() > 512 * 1024 {
-                        &bytes[..512 * 1024]
-                    } else {
-                        &bytes[..]
-                    };
-                    let txt = String::from_utf8_lossy(capped).into_owned();
-                    imported.push(ExplorerEntry {
-                        folder_id: "imported",
-                        source: MediaSource::new(&id, name, kind, txt)
-                            .with_subtitle("Imported Local File")
-                            .with_meta(meta),
-                        disk_path: Some(p.to_path_buf()),
-                    });
-                }
-                _ => {
-                    imported.push(ExplorerEntry {
-                        folder_id: "imported",
-                        source: MediaSource::new(&id, name, kind, format!("/cwmedia/{id}"))
-                            .with_subtitle("Imported Local File")
-                            .with_meta(meta),
-                        disk_path: Some(p.to_path_buf()),
-                    });
-                }
-            }
-        } else if let MediaKind::Text { .. } = &kind {
+        if let MediaKind::Text { .. } = &kind {
             if let Some(txt) = engine.read_file_to_string(&raw).await {
                 let meta = format!("{} · {badge}", format_bytes(txt.len() as u64));
-                imported.push(ExplorerEntry {
-                    folder_id: "imported",
+                opened.push(ExplorerEntry {
+                    folder_id: "direct",
                     source: MediaSource::new(&id, name, kind, txt)
-                        .with_subtitle("Imported Browser File")
+                        .with_subtitle("Browser File")
                         .with_meta(meta),
                     disk_path: None,
                 });
             }
         } else if let Some(bytes) = engine.read_file(&raw).await {
-            let mime = web_mime_for_name(&name, &kind);
-            let meta = format!("{} · {badge}", format_bytes(bytes.len() as u64));
-            let data_uri = format!("data:{mime};base64,{}", to_base64(&bytes));
-            imported.push(ExplorerEntry {
-                folder_id: "imported",
-                source: MediaSource::new(&id, name, kind, data_uri)
-                    .with_subtitle("Imported Browser File")
-                    .with_meta(meta),
-                disk_path: None,
-            });
+            let total = bytes.len() as u64;
+            let meta = format!("{} · {badge}", format_bytes(total));
+            if kind == MediaKind::Binary {
+                let slice = bytes[..bytes.len().min(HEX_WINDOW_BYTES)].to_vec();
+                opened.push(ExplorerEntry {
+                    folder_id: "direct",
+                    source: MediaSource::new(&id, name, kind, String::new())
+                        .with_subtitle("Browser Binary")
+                        .with_meta(meta)
+                        .with_hex_window(slice, 0, total),
+                    disk_path: None,
+                });
+            } else {
+                let mime = web_mime_for_name(&name, &kind);
+                let data_uri = format!("data:{mime};base64,{}", to_base64(&bytes));
+                opened.push(ExplorerEntry {
+                    folder_id: "direct",
+                    source: MediaSource::new(&id, name, kind, data_uri)
+                        .with_subtitle("Browser File")
+                        .with_meta(meta),
+                    disk_path: None,
+                });
+            }
         }
     }
-    imported
+    opened
 }
