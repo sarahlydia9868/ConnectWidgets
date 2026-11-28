@@ -220,6 +220,21 @@ fn format_byte_size(bytes: usize) -> String {
     }
 }
 
+#[cfg(feature = "code")]
+fn render_markdown_rich(content: &str) -> Element {
+    rsx! {
+        div {
+            style: "padding:6px 14px;",
+            crate::code::MarkdownPreview { markdown: content.to_string() }
+        }
+    }
+}
+
+#[cfg(not(feature = "code"))]
+fn render_markdown_rich(_content: &str) -> Element {
+    rsx! {}
+}
+
 #[component]
 pub fn TextDataViewer(
     content: String,
@@ -229,7 +244,11 @@ pub fn TextDataViewer(
 ) -> Element {
     let fmt_low = format.trim().trim_start_matches('.').to_ascii_lowercase();
     let is_tabular = fmt_low == "csv" || fmt_low == "tsv";
-    let mut table_view = use_signal(|| is_tabular);
+    let is_json = fmt_low == "json";
+    let is_markdown = cfg!(feature = "code") && (fmt_low == "md" || fmt_low == "markdown");
+    let has_rich_mode = is_tabular || is_json || is_markdown;
+
+    let mut rich_view = use_signal(|| has_rich_mode);
     let mut prev_fmt = use_signal(|| fmt_low.clone());
     let mut show_lines = use_signal(|| true);
     let mut wrap_lines = use_signal(|| true);
@@ -238,8 +257,19 @@ pub fn TextDataViewer(
 
     if *prev_fmt.peek() != fmt_low {
         prev_fmt.set(fmt_low.clone());
-        table_view.set(is_tabular);
+        rich_view.set(has_rich_mode);
     }
+
+    let rich_active = has_rich_mode && rich_view();
+    let rich_toggle_label = if !rich_active {
+        "Raw"
+    } else if is_tabular {
+        "Table"
+    } else if is_json {
+        "Tree"
+    } else {
+        "Rendered"
+    };
 
     let total_lines = content.lines().count().max(1);
     let size_lbl = format_byte_size(content.len());
@@ -247,6 +277,7 @@ pub fn TextDataViewer(
     let q_low = q.trim().to_ascii_lowercase();
     let safe_h = max_height_px.max(160.0);
     let copy_buf = content.clone();
+    let json_title = title.clone().unwrap_or_else(|| "JSON Document".to_string());
 
     let filtered_lines: Vec<(usize, &str)> = content
         .lines()
@@ -274,27 +305,30 @@ pub fn TextDataViewer(
                 div {
                     class: "cw-row-wrap",
                     style: "gap:5px;",
-                    div {
-                        class: "cw-explorer-search",
-                        style: "width:150px;flex:0 1 150px;height:26px;",
-                        Icon { name: IconName::Search, size: 12, class: "cw-text-muted cw-shrink-0".to_string() }
-                        input {
-                            r#type: "text",
-                            placeholder: "Find line...",
-                            aria_label: "Filter text lines",
-                            value: "{q}",
-                            oninput: move |evt| filter_q.set(evt.value()),
+                    if !rich_active || is_tabular {
+                        div {
+                            class: "cw-explorer-search",
+                            style: "width:150px;flex:0 1 150px;height:26px;",
+                            Icon { name: IconName::Search, size: 12, class: "cw-text-muted cw-shrink-0".to_string() }
+                            input {
+                                r#type: "text",
+                                placeholder: "Find line...",
+                                aria_label: "Filter text lines",
+                                value: "{q}",
+                                oninput: move |evt| filter_q.set(evt.value()),
+                            }
                         }
                     }
-                    if is_tabular {
+                    if has_rich_mode {
                         button {
                             r#type: "button",
-                            class: if table_view() { "cw-btn-accent cw-text-xs" } else { "cw-btn-subtle cw-text-xs" },
+                            class: if rich_active { "cw-btn-accent cw-text-xs" } else { "cw-btn-subtle cw-text-xs" },
                             style: "height:26px;padding:0 9px;border-radius:7px;font-weight:600;cursor:pointer;",
-                            onclick: move |_| table_view.set(!table_view()),
-                            if table_view() { "Table" } else { "Raw" }
+                            onclick: move |_| rich_view.set(!rich_view()),
+                            "{rich_toggle_label}"
                         }
-                    } else {
+                    }
+                    if !rich_active {
                         button {
                             r#type: "button",
                             class: if show_lines() { "cw-btn-accent cw-text-xs" } else { "cw-btn-subtle cw-text-xs" },
@@ -327,7 +361,7 @@ pub fn TextDataViewer(
                 }
             }
 
-            if is_tabular && table_view() {
+            if rich_active && is_tabular {
                 {
                     let delim = if fmt_low == "tsv" { '\t' } else { ',' };
                     let (headers, rows) = parse_delimited_table(&content, delim);
@@ -359,6 +393,21 @@ pub fn TextDataViewer(
                             }
                         }
                     }
+                }
+            } else if rich_active && is_json {
+                div {
+                    class: "cw-data-text-scroll",
+                    style: "max-height:{safe_h:.0}px;padding:10px;",
+                    super::json_inspector::JsonTreeInspector {
+                        title: json_title,
+                        json_source: content,
+                    }
+                }
+            } else if rich_active && is_markdown {
+                div {
+                    class: "cw-data-text-scroll",
+                    style: "max-height:{safe_h:.0}px;",
+                    {render_markdown_rich(&content)}
                 }
             } else {
                 div {

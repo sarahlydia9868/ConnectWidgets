@@ -252,6 +252,22 @@ pub fn discover_explorer_entries() -> Vec<ExplorerEntry> {
         disk_path: None,
     });
 
+    let json_sample = "{\n  \"engine\": \"ConnectWidgets\",\n  \"version\": \"0.74.0\",\n  \"surface\": { \"opacityPct\": 54, \"blurPx\": 26, \"density\": \"comfortable\" },\n  \"backdrop\": { \"style\": \"aurora\", \"mouseEffect\": \"spotlight\", \"pauseOnBlur\": true },\n  \"targets\": [\"windows\", \"macos\", \"linux\", \"web\", \"android\", \"ios\"]\n}";
+    entries.push(ExplorerEntry {
+        folder_id: "docs",
+        source: MediaSource::new(
+            "doc-json",
+            "theme_config.json",
+            MediaKind::Text {
+                format: "json".to_string(),
+            },
+            json_sample,
+        )
+        .with_subtitle("Theme Configuration Tree")
+        .with_meta("296 B · JSON"),
+        disk_path: None,
+    });
+
     let readme_txt = std::fs::read_to_string("README.md")
         .unwrap_or_else(|_| "# ConnectWidgets\nCross-platform Dioxus 0.6 UI library.".to_string());
     entries.push(ExplorerEntry {
