@@ -13,7 +13,7 @@ pub fn Panel(
     rsx! {
         div {
             class: "cw-panel {class}",
-            style: "border-radius: 20px; {style}",
+            style: "border-radius: var(--cw-radius-lg, 20px); {style}",
             {children}
         }
     }
@@ -39,7 +39,7 @@ pub fn Card(
     rsx! {
         div {
             class: "{base} {class}",
-            style: "border-radius: 20px; {style}",
+            style: "border-radius: var(--cw-radius-lg, 20px); {style}",
             onclick: move |evt| {
                 if let Some(handler) = &onclick {
                     handler.call(evt);

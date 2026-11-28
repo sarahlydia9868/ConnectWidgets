@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 use super::backdrop_model::{BackdropStyle, MouseEffect};
 use super::provider::use_connect_theme;
+use super::theme_presets::{apply_theme_profile, THEME_PROFILES};
 use crate::icons::{Icon, IconName};
 use crate::inputs::ToggleSwitch;
 
@@ -144,7 +145,7 @@ pub fn AppearancePanel() -> Element {
             }
 
             div {
-                class: "cw-grid-3",
+                class: "cw-grid-2",
                 div {
                     class: "cw-stack-xs",
                     div {
@@ -195,6 +196,29 @@ pub fn AppearancePanel() -> Element {
                     class: "cw-stack-xs",
                     div {
                         class: "cw-row-between cw-text-xs",
+                        span { class: "cw-text-muted", style: "font-weight:600;", "Corner Radius" }
+                        span { class: "cw-mono cw-text-accent", "{(s.radius_scale * 100.0):.0}%" }
+                    }
+                    input {
+                        r#type: "range",
+                        min: "50",
+                        max: "150",
+                        step: "5",
+                        aria_label: "Corner radius scale percent",
+                        value: "{(s.radius_scale * 100.0):.0}",
+                        class: "cw-range",
+                        oninput: move |evt| {
+                            if let Ok(v) = evt.value().parse::<f64>() {
+                                theme.surface.write().radius_scale = (v / 100.0).clamp(0.5, 1.5);
+                            }
+                        },
+                    }
+                }
+
+                div {
+                    class: "cw-stack-xs",
+                    div {
+                        class: "cw-row-between cw-text-xs",
                         span { class: "cw-text-muted", style: "font-weight:600;", "UI Density" }
                         span { class: "cw-mono cw-text-accent", "{s.density.as_str()}" }
                     }
@@ -214,6 +238,28 @@ pub fn AppearancePanel() -> Element {
                                 onclick: move |_| theme.surface.write().density = d,
                                 "{lbl}"
                             }
+                        }
+                    }
+                }
+            }
+
+            div {
+                class: "cw-stack-xs",
+                style: "padding-top:4px;",
+                span { class: "cw-text-xs cw-text-muted", style: "font-weight:600;", "Theme Presets" }
+                div {
+                    class: "cw-preset-grid",
+                    for p in THEME_PROFILES {
+                        button {
+                            key: "{p.id}",
+                            r#type: "button",
+                            class: "cw-btn-standard cw-row cw-text-xs",
+                            style: "height:28px;padding:0 11px;border-radius:9px;font-weight:600;cursor:pointer;gap:6px;",
+                            onclick: move |_| apply_theme_profile(&mut theme, &p),
+                            span {
+                                style: "width:8px;height:8px;border-radius:999px;background:{p.accent_hex};flex-shrink:0;",
+                            }
+                            span { "{p.label}" }
                         }
                     }
                 }
