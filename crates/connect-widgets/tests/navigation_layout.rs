@@ -1,11 +1,12 @@
 use connect_widgets::{
-    compute_relative_spot, compute_split_ratio, resolve_viewport_dimensions, wrap_carousel_index,
-    Accordion, AccordionItem, AnimatedBackdrop, AnnouncementBar, AspectRatioBox, BackdropSettings,
-    BackdropStyle, BentoGrid, BentoTile, BreadcrumbBar, BreadcrumbEntry, Card, Carousel,
-    CarouselSlide, CommandAction, CommandBar, ConnectThemeProvider, DevicePreset, Divider,
-    Expander, IconName, MouseEffect, NavGroup, NavItem, NavigationView, Pagination, Panel,
-    PivotTabs, ResizableSplitPane, ResponsiveViewportFrame, SectionHeader, SegmentedControl,
-    SplitDirection, SplitView, StepItem, Stepper, TabOption, TabView, TabViewItem,
+    compute_dock_item_scale, compute_relative_spot, compute_split_ratio, resolve_carousel_swipe,
+    resolve_viewport_dimensions, wrap_carousel_index, Accordion, AccordionItem, AnimatedBackdrop,
+    AnnouncementBar, AspectRatioBox, BackdropSettings, BackdropStyle, BentoGrid, BentoTile,
+    BreadcrumbBar, BreadcrumbEntry, Card, Carousel, CarouselSlide, CommandAction, CommandBar,
+    ConnectThemeProvider, DevicePreset, Divider, DockAppItem, Expander, FloatingDock, IconName,
+    MouseEffect, NavGroup, NavItem, NavigationView, Pagination, Panel, PivotTabs,
+    ResizableSplitPane, ResponsiveViewportFrame, SectionHeader, SegmentedControl, SplitDirection,
+    SplitView, StepItem, Stepper, TabOption, TabView, TabViewItem,
 };
 use dioxus::prelude::*;
 
@@ -99,6 +100,14 @@ fn NavLayoutProbe() -> Element {
                     badge: Some("NEW".to_string()),
                     message: "Studio Ribbon Active".to_string(),
                 }
+                FloatingDock {
+                    items: vec![
+                        DockAppItem::new("home", "Home", IconName::Home),
+                        DockAppItem::new("alerts", "Alerts", IconName::Bell).with_badge("3"),
+                    ],
+                    active_id: "home".to_string(),
+                    on_select: move |_| {},
+                }
                 ResponsiveViewportFrame {
                     default_preset: DevicePreset::Mobile,
                     AspectRatioBox { ratio: 1.5, "Viewport Child" }
@@ -153,6 +162,14 @@ fn renders_navigation_and_layout_components() {
     assert!(html.contains("Slide Alpha"));
     assert!(html.contains("Bento Metric"));
     assert!(html.contains("Studio Ribbon Active"));
+    assert!(html.contains("cw-floating-dock"));
+    assert!(html.contains("Alerts"));
+    assert_eq!(compute_dock_item_scale(2, Some(2)), (1.22, -7.0));
+    assert_eq!(compute_dock_item_scale(1, Some(2)), (1.10, -3.0));
+    assert_eq!(compute_dock_item_scale(5, None), (1.0, 0.0));
+    assert_eq!(resolve_carousel_swipe(-60.0, 44.0), 1);
+    assert_eq!(resolve_carousel_swipe(60.0, 44.0), -1);
+    assert_eq!(resolve_carousel_swipe(20.0, 44.0), 0);
     assert_eq!(wrap_carousel_index(0, -1, 3), 2);
     assert_eq!(wrap_carousel_index(2, 1, 3), 0);
     assert_eq!(

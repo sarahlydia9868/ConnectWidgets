@@ -42,6 +42,17 @@ pub fn wrap_carousel_index(current: usize, delta: isize, len: usize) -> usize {
     (((current as isize) + delta).rem_euclid(n)) as usize
 }
 
+pub fn resolve_carousel_swipe(dx: f64, threshold: f64) -> isize {
+    let limit = threshold.abs().max(12.0);
+    if dx <= -limit {
+        1
+    } else if dx >= limit {
+        -1
+    } else {
+        0
+    }
+}
+
 #[component]
 pub fn Carousel(
     slides: Vec<CarouselSlide>,
@@ -49,6 +60,8 @@ pub fn Carousel(
     #[props(default)] on_change: Option<EventHandler<usize>>,
 ) -> Element {
     let active = use_signal(|| default_index);
+    let mut drag_start_x: Signal<Option<f64>> = use_signal(|| None);
+    let mut drag_dx = use_signal(|| 0.0_f64);
 
     if slides.is_empty() {
         return rsx! {};
@@ -57,12 +70,35 @@ pub fn Carousel(
     let len = slides.len();
     let idx = active().min(len - 1);
     let offset_pct = -(idx as f64) * 100.0;
+    let is_dragging = drag_start_x().is_some();
+    let dx = drag_dx();
 
     let step_to = move |mut sig: Signal<usize>, next: usize| {
         sig.set(next);
         if let Some(cb) = &on_change {
             cb.call(next);
         }
+    };
+
+    let mut finish_drag = move || {
+        if drag_start_x().is_some() {
+            let delta = resolve_carousel_swipe(drag_dx(), 44.0);
+            drag_start_x.set(None);
+            drag_dx.set(0.0);
+            if delta != 0 {
+                let cur = active().min(len - 1);
+                step_to(active, wrap_carousel_index(cur, delta, len));
+            }
+        }
+    };
+
+    let track_style = if is_dragging {
+        format!(
+            "transform:translate3d(calc({offset_pct:.1}% + {dx:.1}px), 0, 0);\
+             transition:none;cursor:grabbing;user-select:none;"
+        )
+    } else {
+        format!("transform:translate3d({offset_pct:.1}%, 0, 0);cursor:grab;user-select:none;")
     };
 
     rsx! {
@@ -88,7 +124,38 @@ pub fn Carousel(
 
             div {
                 class: "cw-carousel-track",
-                style: "transform:translate3d({offset_pct:.1}%, 0, 0);",
+                style: "{track_style}",
+                onmousedown: move |evt| {
+                    drag_start_x.set(Some(evt.data().client_coordinates().x));
+                    drag_dx.set(0.0);
+                },
+                onmousemove: move |evt| {
+                    if let Some(sx) = drag_start_x() {
+                        if evt.data().held_buttons().is_empty() {
+                            finish_drag();
+                        } else {
+                            drag_dx.set(evt.data().client_coordinates().x - sx);
+                        }
+                    }
+                },
+                onmouseup: move |_| finish_drag(),
+                onmouseleave: move |_| finish_drag(),
+                ontouchstart: move |evt| {
+                    if let Some(t) = evt.data().touches().first() {
+                        drag_start_x.set(Some(t.client_coordinates().x));
+                        drag_dx.set(0.0);
+                    }
+                },
+                ontouchmove: move |evt| {
+                    if let (Some(sx), Some(t)) = (drag_start_x(), evt.data().touches().first()) {
+                        drag_dx.set(t.client_coordinates().x - sx);
+                    }
+                },
+                ontouchend: move |_| finish_drag(),
+                ontouchcancel: move |_| {
+                    drag_start_x.set(None);
+                    drag_dx.set(0.0);
+                },
                 for slide in slides.iter() {
                     div {
                         key: "{slide.id}",

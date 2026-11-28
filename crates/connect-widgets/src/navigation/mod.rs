@@ -1,5 +1,6 @@
 pub mod announcement_bar;
 pub mod bars;
+pub mod floating_dock;
 pub mod menubar_status;
 pub mod nav_view;
 pub mod stepper;
@@ -7,6 +8,7 @@ pub mod tabs;
 
 pub use announcement_bar::AnnouncementBar;
 pub use bars::{BreadcrumbBar, BreadcrumbEntry, CommandAction, CommandBar, Pagination};
+pub use floating_dock::{compute_dock_item_scale, DockAppItem, FloatingDock};
 pub use menubar_status::{
     AppMenuBar, AppMenuEntry, AppTopMenu, StatusSegment, StudioStatusBar,
 };

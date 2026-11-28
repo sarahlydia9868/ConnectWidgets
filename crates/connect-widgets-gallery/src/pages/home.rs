@@ -99,9 +99,9 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 9] = [
         title: "Navigation",
         icon: IconName::Compass,
         controls: &[
-            "NavigationView", "AppMenuBar", "StudioStatusBar", "AnnouncementBar",
-            "SegmentedControl", "PivotTabs", "TabView", "Stepper",
-            "BreadcrumbBar", "CommandBar", "Pagination",
+            "NavigationView", "FloatingDock", "AppMenuBar", "StudioStatusBar",
+            "AnnouncementBar", "SegmentedControl", "PivotTabs", "TabView",
+            "Stepper", "BreadcrumbBar", "CommandBar", "Pagination",
         ],
     },
     CategoryMeta {
@@ -160,9 +160,9 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 9] = [
         icon: IconName::Palette,
         controls: &[
             "ConnectThemeProvider", "AppearancePanel", "AppearancePopover",
-            "BackdropPanel", "BackdropSettings", "BackdropStyle", "MouseEffect",
-            "SurfaceSettings", "ViewTransition", "ThemePreference", "use_connect_theme",
-            "detect_system_accent_hex", "compute_accent_palette",
+            "ThemeProfile", "BackdropPanel", "BackdropSettings", "BackdropStyle",
+            "MouseEffect", "SurfaceSettings", "ViewTransition", "ThemePreference",
+            "use_connect_theme", "detect_system_accent_hex", "compute_accent_palette",
         ],
     },
 ];

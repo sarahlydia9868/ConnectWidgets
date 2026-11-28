@@ -10,7 +10,7 @@ pub mod viewport_frame;
 
 pub use animated_backdrop::AnimatedBackdrop;
 pub use bento_grid::{BentoGrid, BentoTile};
-pub use carousel::{wrap_carousel_index, Carousel, CarouselSlide};
+pub use carousel::{resolve_carousel_swipe, wrap_carousel_index, Carousel, CarouselSlide};
 pub use dock_workspace::{relocate_dock_tab, DockPanelTab, DockZone, DockableWorkspace};
 pub use expander_split::{Accordion, AccordionItem, Expander, SplitView};
 pub use resizable_split::{compute_split_ratio, ResizableSplitPane, SplitDirection};

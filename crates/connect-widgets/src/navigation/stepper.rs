@@ -64,16 +64,13 @@ pub fn Stepper(
                         let circle_style = if active {
                             "width:30px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;\
                              font-weight:800;flex-shrink:0;border:2px solid var(--cw-accent-primary);\
-                             background:rgba(var(--cw-accent-rgb),0.18);box-shadow:0 0 0 4px rgba(var(--cw-accent-rgb),0.2);"
+                             background:rgba(var(--cw-accent-rgb),0.18);box-shadow:0 0 0 4px rgba(var(--cw-accent-rgb),0.2);\
+                             transition:all 0.24s cubic-bezier(0.22,1,0.36,1);"
                         } else {
                             "width:30px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;\
-                             font-weight:800;flex-shrink:0;"
+                             font-weight:800;flex-shrink:0;transition:all 0.24s cubic-bezier(0.22,1,0.36,1);"
                         };
-                        let rail_bg = if completed {
-                            "var(--cw-accent-primary)"
-                        } else {
-                            "var(--cw-border)"
-                        };
+                        let fill_h = if completed { "100%" } else { "0%" };
                         rsx! {
                             li {
                                 key: "{step_id}",
@@ -96,7 +93,11 @@ pub fn Stepper(
                                             }
                                         },
                                         if completed {
-                                            Icon { name: IconName::Check, size: 14 }
+                                            span {
+                                                class: "cw-anim-pop",
+                                                style: "display:inline-flex;",
+                                                Icon { name: IconName::Check, size: 14 }
+                                            }
                                         } else if let Some(ic) = icon {
                                             Icon { name: ic, size: 14, class: if active { "cw-text-accent".to_string() } else { "cw-text-muted".to_string() } }
                                         } else {
@@ -105,8 +106,13 @@ pub fn Stepper(
                                     }
                                     if !is_last {
                                         span {
-                                            style: "width:2px;flex:1 1 0%;min-height:20px;margin:4px 0;border-radius:999px;background:{rail_bg};\
-                                                    transition:background-color 0.22s ease;",
+                                            style: "width:2px;flex:1 1 0%;min-height:20px;margin:4px 0;border-radius:999px;\
+                                                    background:var(--cw-border);overflow:hidden;display:block;",
+                                            span {
+                                                style: "display:block;width:100%;height:{fill_h};border-radius:999px;\
+                                                        background:var(--cw-accent-primary);\
+                                                        transition:height 0.34s cubic-bezier(0.22,1,0.36,1);",
+                                            }
                                         }
                                     }
                                 }
@@ -151,16 +157,13 @@ pub fn Stepper(
                     let circle_style = if active {
                         "width:30px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;\
                          font-weight:800;flex-shrink:0;border:2px solid var(--cw-accent-primary);\
-                         background:rgba(var(--cw-accent-rgb),0.18);box-shadow:0 0 0 4px rgba(var(--cw-accent-rgb),0.2);"
+                         background:rgba(var(--cw-accent-rgb),0.18);box-shadow:0 0 0 4px rgba(var(--cw-accent-rgb),0.2);\
+                         transition:all 0.24s cubic-bezier(0.22,1,0.36,1);"
                     } else {
                         "width:30px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;\
-                         font-weight:800;flex-shrink:0;"
+                         font-weight:800;flex-shrink:0;transition:all 0.24s cubic-bezier(0.22,1,0.36,1);"
                     };
-                    let line_bg = if completed {
-                        "var(--cw-accent-primary)"
-                    } else {
-                        "var(--cw-border)"
-                    };
+                    let fill_w = if completed { "100%" } else { "0%" };
                     rsx! {
                         li {
                             key: "{step_id}",
@@ -187,7 +190,11 @@ pub fn Stepper(
                                         }
                                     },
                                     if completed {
-                                        Icon { name: IconName::Check, size: 14 }
+                                        span {
+                                            class: "cw-anim-pop",
+                                            style: "display:inline-flex;",
+                                            Icon { name: IconName::Check, size: 14 }
+                                        }
                                     } else if let Some(ic) = icon {
                                         Icon { name: ic, size: 14, class: if active { "cw-text-accent".to_string() } else { "cw-text-muted".to_string() } }
                                     } else {
@@ -196,8 +203,13 @@ pub fn Stepper(
                                 }
                                 if !is_last {
                                     span {
-                                        style: "height:2px;flex:1 1 0%;border-radius:999px;background:{line_bg};\
-                                                transition:background-color 0.22s ease;",
+                                        style: "height:2px;flex:1 1 0%;border-radius:999px;background:var(--cw-border);\
+                                                overflow:hidden;display:block;",
+                                        span {
+                                            style: "display:block;height:100%;width:{fill_w};border-radius:999px;\
+                                                    background:var(--cw-accent-primary);\
+                                                    transition:width 0.34s cubic-bezier(0.22,1,0.36,1);",
+                                        }
                                     }
                                 }
                             }

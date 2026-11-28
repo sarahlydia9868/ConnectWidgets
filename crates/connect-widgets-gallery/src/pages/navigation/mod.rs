@@ -1,8 +1,8 @@
 use connect_widgets::{
     AnnouncementBar, AppMenuBar, AppMenuEntry, AppTopMenu, BreadcrumbBar, BreadcrumbEntry, Button,
-    ButtonVariant, CommandAction, CommandBar, ControlSize, IconName, Pagination, PivotTabs,
-    SectionHeader, SegmentedControl, StatusSegment, StepItem, Stepper, StudioStatusBar, TabOption,
-    TabView, TabViewItem, ToggleSwitch,
+    ButtonVariant, CommandAction, CommandBar, ControlSize, DockAppItem, FloatingDock, IconName,
+    Pagination, PivotTabs, SectionHeader, SegmentedControl, StatusSegment, StepItem, Stepper,
+    StudioStatusBar, TabOption, TabView, TabViewItem, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -27,6 +27,7 @@ pub fn NavigationPage() -> Element {
     let mut announce_open = use_signal(|| true);
     let mut last_cmd = use_signal(|| "Ready".to_string());
     let mut snap_checked = use_signal(|| true);
+    let mut dock_active = use_signal(|| "code".to_string());
 
     let current_buf = tabs
         .read()
@@ -290,6 +291,27 @@ pub fn NavigationPage() -> Element {
                             page: page(),
                             total_pages: 10,
                             on_page_change: move |p| page.set(p),
+                        }
+                    }
+                }
+
+                ControlSampleCard {
+                    full_span: true,
+                    title: "FloatingDock".to_string(),
+                    code: "FloatingDock {\n    items,\n    active_id: dock_active(),\n    on_select: move |id| dock_active.set(id),\n}".to_string(),
+                    div {
+                        style: "display:flex;justify-content:center;padding:12px 0 4px;width:100%;",
+                        FloatingDock {
+                            items: vec![
+                                DockAppItem::new("home", "Home", IconName::Home),
+                                DockAppItem::new("files", "Explorer", IconName::Folder),
+                                DockAppItem::new("code", "Editor", IconName::Code),
+                                DockAppItem::new("canvas", "Studio", IconName::Sparkles),
+                                DockAppItem::new("alerts", "Inbox", IconName::Bell).with_badge("4"),
+                                DockAppItem::new("prefs", "Settings", IconName::Sliders),
+                            ],
+                            active_id: dock_active(),
+                            on_select: move |id| dock_active.set(id),
                         }
                     }
                 }
