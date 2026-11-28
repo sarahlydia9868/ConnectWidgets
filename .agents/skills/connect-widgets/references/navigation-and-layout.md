@@ -29,8 +29,9 @@
 - `CommandBar`: Primary action bar (`primary_actions: Vec<CommandBarAction>`, `on_action: EventHandler<String>`).
 - `Pagination`: Page selector (`current_page: usize`, `total_pages: usize`, `on_page_change: EventHandler<usize>`).
 
-## Surfaces, Split Panes & Grids (`layout`)
+## Surfaces, Animated Backdrop, Split Panes & Grids (`layout`)
 
+- `AnimatedBackdrop`: GPU CSS + HiDPI Canvas2D background stage (`settings: Option<BackdropSettings>` — omit to track `use_connect_theme().backdrop`, `fullscreen: bool`, `class: String`, `style: String`). Automatically mounted inside `NavigationView` and also usable inside standalone containers (`position: relative; overflow: hidden;`).
 - `Panel`: Primary container surface (`padded: bool`, `class: Option<String>`, `children`).
 - `Card`: Interactive card with optional pointer spotlight (`interactive: bool`, `onclick`, `children`).
 - `SectionHeader`: Clean section title (`title: String`, `subtitle: Option<String>`, `trailing: Option<Element>`).

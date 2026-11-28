@@ -73,7 +73,7 @@ pub fn App() -> Element {
 - **Imports**: All public components and data types are re-exported at the crate root (`use connect_widgets::*;`) and organized by domain module (`theme`, `inputs`, `datetime`, `windows`, `overlays`, `navigation`, `layout`, `data`, `feedback`, `code`, `studio`, `icons`).
 - **Controlled State**: Pass reactive state via Dioxus `Signal<T>` values and update inside `on_change` / `on_select` / `on_toggle` handlers. Optional callbacks take `Option<EventHandler<T>>` (`Some(EventHandler::new(move |val| ...))`).
 - **Context Hooks**:
-  - `let mut theme = use_connect_theme();` — switch `ThemePreference` (`Dark`, `Light`, `Auto`), set custom accent hex (`theme.set_custom_accent("#38bdf8".into())`), or tune `theme.surface` (`SurfaceSettings`).
+  - `let mut theme = use_connect_theme();` — switch `ThemePreference` (`Dark`, `Light`, `Auto`), set custom accent hex (`theme.set_custom_accent("#38bdf8")`), tune `theme.surface` (`SurfaceSettings`), or switch `theme.backdrop` (`BackdropSettings` / `BackdropStyle`).
   - `let mut toast = use_toast();` — dispatch stacked notifications (`toast.push("Saved", None, StatusSeverity::Success)`).
 - **Minimal UI Copy**: Keep titles, button labels, and headers concise. Avoid verbose subtitles, multi-sentence descriptions inside cards, or decorative style-marketing labels.
 
@@ -81,9 +81,9 @@ pub fn App() -> Element {
 
 Load only the reference file matching the components you need:
 
-- [theming-and-tokens.md](./references/theming-and-tokens.md) — `ConnectThemeProvider`, `use_connect_theme`, `SurfaceSettings`, `AppearancePanel`, `AppearancePopover`, CSS `--cw-*` tokens, and layout utility classes.
+- [theming-and-tokens.md](./references/theming-and-tokens.md) — `ConnectThemeProvider`, `use_connect_theme`, `SurfaceSettings`, `BackdropSettings`, `BackdropStyle`, `AppearancePanel`, `BackdropPanel`, `AppearancePopover`, CSS `--cw-*` tokens, and layout utility classes.
 - [inputs-and-pickers.md](./references/inputs-and-pickers.md) — Buttons, toggles, checkboxes, selects, sliders, text/tag/PIN fields, date/time pickers, color pickers, knobs, and hotkey recorders.
 - [windows-and-overlays.md](./references/windows-and-overlays.md) — `ResizableWindow`, `FloatingWindow`, `MinimizedWindowShelf`, `PipMiniPlayer`, `DrawerShell`, dialogs, `CommandPalette`, context/radial menus, and flyouts.
-- [navigation-and-layout.md](./references/navigation-and-layout.md) — `NavigationView`, `AppMenuBar`, `StudioStatusBar`, tabs, steppers, `Panel`, `Card`, split panes, `DockableWorkspace`, `BentoGrid`, and `Carousel`.
+- [navigation-and-layout.md](./references/navigation-and-layout.md) — `NavigationView`, `AppMenuBar`, `StudioStatusBar`, tabs, steppers, `AnimatedBackdrop`, `Panel`, `Card`, split panes, `DockableWorkspace`, `BentoGrid`, and `Carousel`.
 - [data-and-feedback.md](./references/data-and-feedback.md) — `DataTable`, `PropertyGridEditor`, `FilterPillBar`, `MasterDetailView`, `KanbanBoard`, `TreeView`, virtual logs, SVG charts/meters, toasts, and status controls.
 - [code-and-studio.md](./references/code-and-studio.md) — `SyntaxCodeEditor`, `DiffViewer`, `MarkdownPreview`, `CommandTerminal`, `InteractiveCanvas`, node/curve editors, IK, physics, `StudioTimeline`, and audio/EQ decks.

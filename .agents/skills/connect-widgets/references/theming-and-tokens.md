@@ -17,7 +17,7 @@ ConnectThemeProvider {
 
 ## Persistence Utilities (`theme::persistence`)
 
-- `PersistedThemeConfig`: Stores `mode_preference`, `auto_accent`, `accent_hex`, `reduced_motion`, and `surface: SurfaceSettings` (`load_theme_config(key)`, `save_theme_config(key, &cfg)`).
+- `PersistedThemeConfig`: Stores `mode_preference`, `auto_accent`, `accent_hex`, `reduced_motion`, `surface: SurfaceSettings`, and `backdrop: BackdropSettings` (`load_theme_config(key)`, `save_theme_config(key, &cfg)`).
 - `PersistedWindowState`: Stores desktop window `width`, `height`, `x`, `y`, and `maximized` (`load_window_state(key)`, `save_window_state(key, &state)`).
 
 Access and mutate theme state from any descendant with `use_connect_theme()`:
@@ -26,31 +26,36 @@ Access and mutate theme state from any descendant with `use_connect_theme()`:
 let mut theme = use_connect_theme();
 
 // Switch color scheme
-theme.preference.set(ThemePreference::Dark);
+theme.set_mode_preference(ThemePreference::Dark);
 
 // Apply custom hex accent (disables auto OS accent)
-theme.set_custom_accent("#6366f1".to_string());
+theme.set_custom_accent("#6366f1");
 
 // Re-enable OS system accent synchronization
-theme.enable_auto_accent();
+theme.set_auto_accent(true);
 
-// Update surface parameters
-theme.surface.set(SurfaceSettings::preset_crisp());
+// Update animated background preset & parameters
+theme.backdrop.write().style = BackdropStyle::Constellation;
 ```
 
-## SurfaceSettings & Appearance Controls
+## Surface & Animated Background Controls
 
 `SurfaceSettings` controls surface blur, panel/window opacity, and layout density:
+- `opacity_pct: f64` (`25.0..=92.0`, default `54.0`)
+- `blur_px: f64` (`6.0..=44.0`, default `26.0`)
+- `radius_scale: f64` (`0.5..=1.5`, default `1.0`)
+- `density: UiDensity` (`Comfortable` | `Compact`)
 
-- `blur_px: u8` (`0..=48`, default `24`)
-- `surface_alpha_pct: u8` (`35..=98`, default `74`)
-- `window_alpha_pct: u8` (`45..=98`, default `78`)
-- `compact_density: bool`
-- Presets: `SurfaceSettings::preset_balanced()`, `preset_airy()`, `preset_crisp()`, `preset_high_contrast()`
+`BackdropSettings` controls the animated stage rendered behind `NavigationView` or any `AnimatedBackdrop`:
+- `style: BackdropStyle` — `Ambient` (default), `Particles`, `Constellation`, `DotMatrix`, `WaveFlow`, `Meteor`, `Solid`
+- `intensity_pct: f64` (`10.0..=100.0`, default `65.0`)
+- `speed_pct: f64` (`20.0..=200.0`, default `100.0`)
+- `mouse_reactive: bool` (default `true`)
 
 Built-in user-facing appearance controls:
-- `AppearancePanel {}` — Full settings card with presets, sliders, and density toggle.
-- `AppearancePopover { is_open, on_close }` — Anchored top-bar popover for live tuning.
+- `AppearancePanel {}` — Surface opacity, blur, and density controls.
+- `BackdropPanel {}` — Animated background preset picker, intensity/speed sliders, and mouse reactivity toggle.
+- `AppearancePopover {}` — Anchored top-bar popover with opacity, blur, and quick background preset pills.
 
 ## Palette & Contrast Utilities
 
