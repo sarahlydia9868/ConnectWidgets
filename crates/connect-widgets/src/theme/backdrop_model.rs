@@ -13,10 +13,13 @@ pub enum BackdropStyle {
     Constellation,
     Meteors,
     Rain,
+    Waves,
+    Embers,
+    Prism,
 }
 
 impl BackdropStyle {
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 15] = [
         Self::None,
         Self::Particles,
         Self::Stars,
@@ -29,6 +32,9 @@ impl BackdropStyle {
         Self::Constellation,
         Self::Meteors,
         Self::Rain,
+        Self::Waves,
+        Self::Embers,
+        Self::Prism,
     ];
 
     pub const fn as_id(self) -> &'static str {
@@ -45,6 +51,9 @@ impl BackdropStyle {
             Self::Constellation => "constellation",
             Self::Meteors => "meteors",
             Self::Rain => "rain",
+            Self::Waves => "waves",
+            Self::Embers => "embers",
+            Self::Prism => "prism",
         }
     }
 
@@ -62,6 +71,9 @@ impl BackdropStyle {
             Self::Constellation => "Constellation",
             Self::Meteors => "Meteors",
             Self::Rain => "Rain",
+            Self::Waves => "Waves",
+            Self::Embers => "Embers",
+            Self::Prism => "Prism",
         }
     }
 
@@ -79,6 +91,9 @@ impl BackdropStyle {
             "constellation" => Self::Constellation,
             "meteors" => Self::Meteors,
             "rain" => Self::Rain,
+            "waves" => Self::Waves,
+            "embers" => Self::Embers,
+            "prism" => Self::Prism,
             _ => Self::Particles,
         }
     }
@@ -92,16 +107,24 @@ pub enum MouseEffect {
     Ripples,
     Sparkles,
     Orbit,
+    Swarm,
+    Vortex,
+    Bloom,
+    Halo,
     Field,
 }
 
 impl MouseEffect {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 10] = [
         Self::Spotlight,
         Self::Trail,
         Self::Ripples,
         Self::Sparkles,
         Self::Orbit,
+        Self::Swarm,
+        Self::Vortex,
+        Self::Bloom,
+        Self::Halo,
         Self::Field,
     ];
 
@@ -112,6 +135,10 @@ impl MouseEffect {
             Self::Ripples => "ripples",
             Self::Sparkles => "sparkles",
             Self::Orbit => "orbit",
+            Self::Swarm => "swarm",
+            Self::Vortex => "vortex",
+            Self::Bloom => "bloom",
+            Self::Halo => "halo",
             Self::Field => "field",
         }
     }
@@ -123,6 +150,10 @@ impl MouseEffect {
             Self::Ripples => "Ripples",
             Self::Sparkles => "Sparkles",
             Self::Orbit => "Orbit",
+            Self::Swarm => "Swarm",
+            Self::Vortex => "Vortex",
+            Self::Bloom => "Bloom",
+            Self::Halo => "Halo",
             Self::Field => "Field",
         }
     }
@@ -134,6 +165,10 @@ impl MouseEffect {
             "ripples" | "ripple" => Self::Ripples,
             "sparkles" | "sparkle" => Self::Sparkles,
             "orbit" => Self::Orbit,
+            "swarm" | "boids" => Self::Swarm,
+            "vortex" | "spiral" => Self::Vortex,
+            "bloom" | "blossom" => Self::Bloom,
+            "halo" | "ring" => Self::Halo,
             "field" | "repel" => Self::Field,
             _ => Self::Spotlight,
         }
