@@ -1,13 +1,15 @@
 use connect_widgets::{
     build_sparkline_paths, cap_active_toasts, clamp_column_width, collect_tree_folder_ids,
     compute_gauge_arc_path, compute_radar_polygon_points, compute_radar_vertex,
-    compute_storage_fractions, detect_media_kind, filter_tree_nodes, format_media_timestamp,
-    group_property_rows, matches_filter_criteria, paginate_slice_bounds, parse_delimited_table,
-    parse_json_str, transfer_selected_ids, AudioPlayer, Avatar, AvatarGroup, BadgeSeverity,
-    BeforeAfterSlider, ColumnAlign, ConnectThemeProvider, DataTable, EmptyState, FileDropzone,
-    FilterCriterion, FilterFieldDef, FilterOperator, FilterPillBar, FlyoutMenuItem, GaugeMeter,
-    IconName, ImageViewer, InfoBadge, InfoBar, JsonTreeInspector, ListItem, ListView,
-    ListViewLayout, MasterDetailView, MasterItem, MediaKind, MediaPreviewer, MediaSource,
+    compute_storage_fractions, decode_ascii_byte, detect_media_kind, filter_tree_nodes,
+    format_hex_offset, format_media_timestamp, group_property_rows, matches_filter_criteria,
+    paginate_slice_bounds, parse_approx_bytes, parse_delimited_table, parse_hex_offset_input,
+    parse_json_str, scan_json_window_outline, transfer_selected_ids, AudioPlayer, Avatar,
+    AvatarGroup, BadgeSeverity, BeforeAfterSlider, ColumnAlign, ConnectThemeProvider, DataTable,
+    EmptyState, FileDropzone, FilterCriterion, FilterFieldDef, FilterOperator, FilterPillBar,
+    FlyoutMenuItem, GaugeMeter, HexViewer, IconName, ImageViewer, InfoBadge, InfoBar,
+    JsonPreviewKind, JsonTreeInspector, LargeJsonOutlineView, ListItem, ListView, ListViewLayout,
+    MasterDetailView, MasterItem, MediaKind, MediaPreviewer, MediaSource,
     NotificationCenterPopover, PresenceStatus, ProgressBar, ProgressRing, PropGridRow,
     PropertyEntry, PropertyGridEditor, PropertyList, RadarAxis, RadarSeries, RadarSpiderChart,
     Skeleton, SparkBarItem, SparkBarList, Sparkline, StatCard, StatusSeverity, StorageMeter,
@@ -57,6 +59,9 @@ fn CollectionsFeedbackProbe() -> Element {
                 }
                 ListView {
                     searchable: true,
+                    sortable: true,
+                    multi_select: true,
+                    selected_ids: vec!["m1".to_string()],
                     show_layout_switcher: true,
                     context_items: vec![FlyoutMenuItem::new("props", "Properties")],
                     layout: ListViewLayout::Grid,
@@ -64,8 +69,17 @@ fn CollectionsFeedbackProbe() -> Element {
                     on_select: move |_| {},
                     items: vec![ListItem::new("m1", "Sarah Lydia")
                         .with_subtitle("Design Systems Lead")
-                        .with_meta("Lead")
+                        .with_meta("12 KB")
                         .with_avatar("Sarah Lydia", PresenceStatus::Online)],
+                }
+                HexViewer {
+                    bytes: b"MZ\x90\x00Hello HxD!\x00\xFF".to_vec(),
+                    base_offset: 0_u64,
+                    total_size: 2_147_483_648_u64,
+                    title: Some("archive.bin".to_string()),
+                }
+                LargeJsonOutlineView {
+                    chunk: "{\n  \"cluster\": \"ap-southeast-1\",\n  \"shards\": 128,\n  \"healthy\": true\n}".to_string(),
                 }
                 ImageViewer {
                     src: "data:image/png;base64,iVBORw0KGgo=".to_string(),
@@ -368,6 +382,8 @@ fn renders_collections_and_feedback_controls() {
     assert_eq!(rows, vec![vec!["10".to_string(), "20".to_string()]]);
     assert_eq!(format_media_timestamp(125.9), "02:05");
     assert_eq!(detect_media_kind("clip.mp4"), MediaKind::Video);
+    assert_eq!(detect_media_kind("movie.mkv"), MediaKind::Video);
+    assert_eq!(detect_media_kind("notepad.exe"), MediaKind::Binary);
     assert_eq!(detect_media_kind("track.wav"), MediaKind::Audio);
     assert_eq!(detect_media_kind("photo.jpg"), MediaKind::Image);
     assert_eq!(
@@ -376,4 +392,28 @@ fn renders_collections_and_feedback_controls() {
             format: "csv".to_string()
         }
     );
+
+    assert!(html.contains("archive.bin"));
+    assert!(html.contains("Offset(h)"));
+    assert!(html.contains("Decoded text"));
+    assert!(html.contains("ap-southeast-1"));
+    assert_eq!(parse_hex_offset_input("0x1A2B"), Some(0x1A2B));
+    assert_eq!(parse_hex_offset_input("FF00h"), Some(0xFF00));
+    assert_eq!(parse_hex_offset_input("4096"), Some(4096));
+    assert_eq!(format_hex_offset(0x20, 4096), "00000020");
+    assert_eq!(format_hex_offset(0x1_0000_0020, 0x2_0000_0000), "0100000020");
+    assert_eq!(decode_ascii_byte(b'A'), 'A');
+    assert_eq!(decode_ascii_byte(0x00), '.');
+    assert_eq!(parse_approx_bytes("2.00 GB"), 2_u64 * 1024 * 1024 * 1024);
+
+    let outline = scan_json_window_outline(
+        "  \"service\": \"gateway\",\n  \"latency_ms\": 1.4,\n  \"active\": true,\n  \"items\": [\n",
+        64,
+    );
+    assert_eq!(outline.len(), 4);
+    assert_eq!(outline[0].key.as_deref(), Some("service"));
+    assert_eq!(outline[0].kind, JsonPreviewKind::String);
+    assert_eq!(outline[1].kind, JsonPreviewKind::Number);
+    assert_eq!(outline[2].kind, JsonPreviewKind::Bool);
+    assert_eq!(outline[3].kind, JsonPreviewKind::Array);
 }
