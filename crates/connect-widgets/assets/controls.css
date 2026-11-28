@@ -266,6 +266,43 @@
 .cw-table tbody tr:hover td { background: var(--cw-bg-subtle); }
 .cw-table tbody tr[data-selected="true"] td { background: rgba(var(--cw-accent-rgb), 0.12); }
 
+.cw-th-sticky {
+  position: sticky !important;
+  top: 0;
+  z-index: 3;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.cw-col-pin-left {
+  position: sticky !important;
+  z-index: 2;
+  background: var(--cw-bg-flyout-solid);
+  box-shadow: 1px 0 0 0 var(--cw-border);
+}
+.cw-col-pin-right {
+  position: sticky !important;
+  z-index: 2;
+  background: var(--cw-bg-flyout-solid);
+  box-shadow: -1px 0 0 0 var(--cw-border);
+}
+.cw-th-sticky.cw-col-pin-left,
+.cw-th-sticky.cw-col-pin-right {
+  z-index: 5;
+}
+.cw-col-resizer {
+  position: absolute;
+  top: 6px;
+  right: 0;
+  bottom: 6px;
+  width: 6px;
+  cursor: col-resize;
+  border-right: 2px solid transparent;
+  transition: border-color 0.15s ease;
+}
+.cw-col-resizer:hover {
+  border-right-color: var(--cw-accent-primary);
+}
+
 /* Modal, Drawer, Toast & Window Resize Handles */
 .cw-modal-overlay {
   position: fixed;

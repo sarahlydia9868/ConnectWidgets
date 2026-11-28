@@ -7,7 +7,7 @@ pub mod storage_propgrid;
 use connect_widgets::{
     BadgeSeverity, ColumnAlign, DataTable, IconName, ListItem, ListView, PivotTabs, PresenceStatus,
     PropertyEntry, PropertyList, SectionHeader, TabOption, TableCell, TableColumn, TableRow,
-    TagChip, TreeNode, TreeView,
+    TagChip, ToggleSwitch, TreeNode, TreeView,
 };
 use dioxus::prelude::*;
 
@@ -57,6 +57,7 @@ pub fn DataPage() -> Element {
 #[component]
 fn TablesAndTreesSection() -> Element {
     let mut selected_rows = use_signal(|| vec!["1".to_string()]);
+    let mut virtual_mode = use_signal(|| false);
     let mut selected_node = use_signal(|| "win".to_string());
     let mut selected_member = use_signal(|| "m1".to_string());
     let mut tags = use_signal(|| {
@@ -68,60 +69,62 @@ fn TablesAndTreesSection() -> Element {
         ]
     });
 
+    let large_rows = use_hook(|| {
+        (1..=1000)
+            .map(|i| {
+                let (mod_name, sev, st) = match i % 4 {
+                    0 => ("studio", BadgeSeverity::Accent, "Active"),
+                    1 => ("windows", BadgeSeverity::Success, "Stable"),
+                    2 => ("data", BadgeSeverity::Success, "Stable"),
+                    _ => ("overlays", BadgeSeverity::Caution, "Preview"),
+                };
+                TableRow {
+                    id: i.to_string(),
+                    cells: vec![
+                        TableCell::plain(format!("Widget_{i:04}")).bold(),
+                        TableCell::plain(mod_name),
+                        TableCell::plain(format!("{:.1}", 1.8 + (i % 37) as f64 * 0.1)).mono(),
+                        TableCell::badge(st, sev),
+                    ],
+                }
+            })
+            .collect::<Vec<_>>()
+    });
+
     rsx! {
         SampleGrid {
             ControlSampleCard {
                 full_span: true,
                 title: "DataTable".to_string(),
-                code: "DataTable {\n    selectable: true,\n    selected_row_ids: selected_rows(),\n    on_selection_change: Some(EventHandler::new(move |ids| selected_rows.set(ids))),\n    columns: cols,\n    rows: rows,\n}".to_string(),
+                options_slot: Some(rsx! {
+                    ToggleSwitch {
+                        small: true,
+                        checked: virtual_mode(),
+                        on_toggle: move |v| virtual_mode.set(v),
+                        on_label: Some("Virtual 1,000 rows".to_string()),
+                        off_label: Some("Paginated (6 / page)".to_string()),
+                    }
+                }),
+                code: "DataTable {\n    selectable: true,\n    resizable_columns: true,\n    page_size: Some(6),\n    columns: vec![TableColumn::new(\"name\", \"Component\", true).pinned_left()],\n    rows,\n}".to_string(),
                 DataTable {
                     selectable: true,
+                    resizable_columns: true,
+                    page_size: if virtual_mode() { None } else { Some(6) },
+                    virtual_row_height: if virtual_mode() { Some(42.0) } else { None },
+                    viewport_height_px: if virtual_mode() { Some(280.0) } else { None },
                     selected_row_ids: selected_rows(),
                     on_selection_change: Some(EventHandler::new(move |ids| selected_rows.set(ids))),
                     columns: vec![
-                        TableColumn::new("name", "Component", true),
-                        TableColumn::new("cat", "Module", true),
-                        TableColumn::new("size", "Footprint", true).with_align(ColumnAlign::Right),
-                        TableColumn::new("status", "Status", false).with_align(ColumnAlign::Center),
+                        TableColumn::new("name", "Component", true).with_width(190.0).pinned_left(),
+                        TableColumn::new("cat", "Module", true).with_width(140.0),
+                        TableColumn::new("size", "Footprint", true).with_width(120.0).with_align(ColumnAlign::Right),
+                        TableColumn::new("status", "Status", false).with_width(120.0).with_align(ColumnAlign::Center),
                     ],
-                    rows: vec![
-                        TableRow {
-                            id: "1".into(),
-                            cells: vec![
-                                TableCell::plain("ResizableWindow").bold(),
-                                TableCell::plain("windows"),
-                                TableCell::plain("4.4").mono(),
-                                TableCell::badge("Stable", BadgeSeverity::Success),
-                            ],
-                        },
-                        TableRow {
-                            id: "2".into(),
-                            cells: vec![
-                                TableCell::plain("NavigationView").bold(),
-                                TableCell::plain("navigation"),
-                                TableCell::plain("4.2").mono(),
-                                TableCell::badge("Stable", BadgeSeverity::Success),
-                            ],
-                        },
-                        TableRow {
-                            id: "3".into(),
-                            cells: vec![
-                                TableCell::plain("DataTable").bold(),
-                                TableCell::plain("data"),
-                                TableCell::plain("3.8").mono(),
-                                TableCell::badge("Stable", BadgeSeverity::Success),
-                            ],
-                        },
-                        TableRow {
-                            id: "4".into(),
-                            cells: vec![
-                                TableCell::plain("CommandPalette").bold(),
-                                TableCell::plain("overlays"),
-                                TableCell::plain("3.1").mono(),
-                                TableCell::badge("Stable", BadgeSeverity::Success),
-                            ],
-                        },
-                    ],
+                    rows: if virtual_mode() {
+                        large_rows.clone()
+                    } else {
+                        large_rows[..18].to_vec()
+                    },
                 }
             }
 

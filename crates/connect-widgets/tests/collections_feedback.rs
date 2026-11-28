@@ -1,8 +1,8 @@
 use connect_widgets::{
-    build_sparkline_paths, cap_active_toasts, compute_gauge_arc_path, compute_radar_polygon_points,
-    compute_radar_vertex, compute_storage_fractions, group_property_rows, matches_filter_criteria,
-    parse_json_str, transfer_selected_ids, Avatar, AvatarGroup, BadgeSeverity, BeforeAfterSlider,
-    ColumnAlign, ConnectThemeProvider, DataTable, EmptyState, FileDropzone, FilterCriterion,
+    build_sparkline_paths, cap_active_toasts, clamp_column_width, compute_gauge_arc_path,
+    compute_radar_polygon_points, compute_radar_vertex, compute_storage_fractions,
+    group_property_rows, matches_filter_criteria, paginate_slice_bounds, parse_json_str,
+    transfer_selected_ids, Avatar, AvatarGroup, BadgeSeverity, BeforeAfterSlider, ColumnAlign, ConnectThemeProvider, DataTable, EmptyState, FileDropzone, FilterCriterion,
     FilterFieldDef, FilterOperator, FilterPillBar, GaugeMeter, IconName, InfoBadge, InfoBar,
     JsonTreeInspector, ListItem, ListView, MasterDetailView, MasterItem, NotificationCenterPopover,
     PresenceStatus, ProgressBar, ProgressRing, PropGridRow, PropertyEntry, PropertyGridEditor,
@@ -20,9 +20,11 @@ fn CollectionsFeedbackProbe() -> Element {
             ToastProvider {
                 DataTable {
                     selectable: true,
+                    resizable_columns: true,
+                    page_size: Some(5),
                     selected_row_ids: vec!["1".to_string()],
                     columns: vec![
-                        TableColumn::new("name", "Component", true),
+                        TableColumn::new("name", "Component", true).with_width(180.0).pinned_left(),
                         TableColumn::new("size", "Gzip Size", true).with_align(ColumnAlign::Right),
                         TableColumn::new("status", "Channel", false).with_align(ColumnAlign::Center),
                     ],
@@ -224,6 +226,12 @@ fn renders_collections_and_feedback_controls() {
     vdom.rebuild_in_place();
     let html = dioxus_ssr::render(&vdom);
     assert!(html.contains("ResizableWindow"));
+    assert!(html.contains("cw-col-resizer"));
+    assert!(html.contains("cw-col-pin-left"));
+    assert!(html.contains("1–1 of 1"));
+    assert_eq!(clamp_column_width(160.0, -200.0, 84.0), 84.0);
+    assert_eq!(paginate_slice_bounds(25, 2, 10), (10, 20, 3));
+    assert_eq!(paginate_slice_bounds(25, 9, 10), (20, 25, 3));
     assert!(html.contains("windows.rs"));
     assert!(html.contains("Sarah Lydia"));
     assert!(html.contains("Verification Passed"));

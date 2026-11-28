@@ -1,5 +1,6 @@
 pub mod charts;
 pub mod data_table;
+pub mod data_table_model;
 pub mod filter_bar;
 pub mod gauge_meter;
 pub mod json_inspector;
@@ -18,7 +19,10 @@ pub use charts::{
     build_area_chart_geometry, compute_donut_arcs, BarChart, ChartPoint, DonutChart, DonutSlice,
     LineAreaChart,
 };
-pub use data_table::{ColumnAlign, DataTable, TableCell, TableColumn, TableRow};
+pub use data_table::{
+    clamp_column_width, paginate_slice_bounds, ColumnAlign, ColumnPin, DataTable, TableCell,
+    TableColumn, TableRow,
+};
 pub use filter_bar::{
     matches_filter_criteria, FilterCriterion, FilterFieldDef, FilterOperator, FilterPillBar,
 };
