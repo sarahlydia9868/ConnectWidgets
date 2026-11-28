@@ -200,6 +200,9 @@ pub fn MediaPreviewer(
                     title: Some(item.name),
                     format,
                     max_height_px: height_px,
+                    base_offset: item.base_offset,
+                    total_bytes: item.total_bytes,
+                    on_seek_offset,
                 }
             },
             MediaKind::Binary => unreachable!(),

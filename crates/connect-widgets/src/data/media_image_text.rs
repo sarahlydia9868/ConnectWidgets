@@ -210,13 +210,15 @@ pub fn parse_delimited_table(text: &str, delimiter: char) -> (Vec<String>, Vec<V
     (headers, rows)
 }
 
-fn format_byte_size(bytes: usize) -> String {
+fn format_byte_size(bytes: u64) -> String {
     if bytes < 1024 {
         format!("{bytes} B")
     } else if bytes < 1024 * 1024 {
         format!("{:.1} KB", bytes as f64 / 1024.0)
-    } else {
+    } else if bytes < 1024 * 1024 * 1024 {
         format!("{:.2} MB", bytes as f64 / (1024.0 * 1024.0))
+    } else {
+        format!("{:.2} GB", bytes as f64 / (1024.0 * 1024.0 * 1024.0))
     }
 }
 
@@ -241,11 +243,18 @@ pub fn TextDataViewer(
     #[props(default)] title: Option<String>,
     #[props(default = "txt".to_string())] format: String,
     #[props(default = 320.0)] max_height_px: f64,
+    #[props(default = 0)] base_offset: u64,
+    #[props(default)] total_bytes: Option<u64>,
+    #[props(default)] on_seek_offset: Option<EventHandler<u64>>,
 ) -> Element {
     let fmt_low = format.trim().trim_start_matches('.').to_ascii_lowercase();
+    let eff_total = total_bytes.unwrap_or(content.len() as u64);
+    let is_streamed = eff_total > content.len() as u64 || base_offset > 0;
     let is_tabular = fmt_low == "csv" || fmt_low == "tsv";
     let is_json = fmt_low == "json";
-    let is_markdown = cfg!(feature = "code") && (fmt_low == "md" || fmt_low == "markdown");
+    let is_large_json = is_json && (is_streamed || content.len() > 256 * 1024);
+    let is_markdown =
+        cfg!(feature = "code") && !is_streamed && (fmt_low == "md" || fmt_low == "markdown");
     let has_rich_mode = is_tabular || is_json || is_markdown;
 
     let mut rich_view = use_signal(|| has_rich_mode);
@@ -265,6 +274,8 @@ pub fn TextDataViewer(
         "Raw"
     } else if is_tabular {
         "Table"
+    } else if is_large_json {
+        "Outline"
     } else if is_json {
         "Tree"
     } else {
@@ -272,17 +283,20 @@ pub fn TextDataViewer(
     };
 
     let total_lines = content.lines().count().max(1);
-    let size_lbl = format_byte_size(content.len());
+    let size_lbl = format_byte_size(eff_total);
     let q = filter_q();
     let q_low = q.trim().to_ascii_lowercase();
     let safe_h = max_height_px.max(160.0);
     let copy_buf = content.clone();
     let json_title = title.clone().unwrap_or_else(|| "JSON Document".to_string());
+    let win_len = (content.len() as u64).max(4096);
+    let max_seek = eff_total.saturating_sub(win_len);
 
     let filtered_lines: Vec<(usize, &str)> = content
         .lines()
         .enumerate()
         .filter(|(_, l)| q_low.is_empty() || l.to_ascii_lowercase().contains(&q_low))
+        .take(350)
         .collect();
 
     rsx! {
@@ -305,7 +319,7 @@ pub fn TextDataViewer(
                 div {
                     class: "cw-row-wrap",
                     style: "gap:5px;",
-                    if !rich_active || is_tabular {
+                    if !rich_active || is_tabular || is_large_json {
                         div {
                             class: "cw-explorer-search",
                             style: "width:150px;flex:0 1 150px;height:26px;",
@@ -361,6 +375,57 @@ pub fn TextDataViewer(
                 }
             }
 
+            if is_streamed && on_seek_offset.is_some() {
+                div {
+                    class: "cw-row",
+                    style: "padding:6px 14px;gap:8px;border-bottom:1px solid var(--cw-border);background:var(--cw-bg-subtle);",
+                    span {
+                        class: "cw-mono cw-text-xs cw-text-muted cw-shrink-0",
+                        "Window 0x{base_offset:X}"
+                    }
+                    button {
+                        r#type: "button",
+                        disabled: base_offset == 0,
+                        class: "cw-icon-btn cw-icon-btn-sm cw-btn-subtle",
+                        onclick: move |_| {
+                            if let Some(cb) = &on_seek_offset {
+                                cb.call(base_offset.saturating_sub(win_len));
+                            }
+                        },
+                        Icon { name: IconName::ChevronLeft, size: 13 }
+                    }
+                    input {
+                        r#type: "range",
+                        min: "0",
+                        max: "{max_seek}",
+                        step: "4096",
+                        value: "{base_offset.min(max_seek)}",
+                        aria_label: "Seek large file window",
+                        class: "cw-range cw-flex-1",
+                        oninput: move |evt| {
+                            if let (Ok(v), Some(cb)) = (evt.value().parse::<u64>(), &on_seek_offset) {
+                                cb.call(v);
+                            }
+                        },
+                    }
+                    button {
+                        r#type: "button",
+                        disabled: base_offset >= max_seek,
+                        class: "cw-icon-btn cw-icon-btn-sm cw-btn-subtle",
+                        onclick: move |_| {
+                            if let Some(cb) = &on_seek_offset {
+                                cb.call((base_offset + win_len).min(max_seek));
+                            }
+                        },
+                        Icon { name: IconName::ChevronRight, size: 13 }
+                    }
+                    span {
+                        class: "cw-mono cw-text-xs cw-tabular cw-text-accent cw-shrink-0",
+                        "{((base_offset as f64 / eff_total.max(1) as f64) * 100.0):.1}%"
+                    }
+                }
+            }
+
             if rich_active && is_tabular {
                 {
                     let delim = if fmt_low == "tsv" { '\t' } else { ',' };
@@ -392,6 +457,15 @@ pub fn TextDataViewer(
                                 }
                             }
                         }
+                    }
+                }
+            } else if rich_active && is_large_json {
+                div {
+                    class: "cw-data-text-scroll",
+                    style: "max-height:{safe_h:.0}px;",
+                    super::large_json::LargeJsonOutlineView {
+                        chunk: content,
+                        filter_query: q,
                     }
                 }
             } else if rich_active && is_json {

@@ -6,6 +6,7 @@ pub mod gauge_meter;
 pub mod hex_viewer;
 pub mod json_inspector;
 pub mod kanban;
+pub mod large_json;
 pub mod list_view;
 pub mod master_detail;
 pub mod media_av;
@@ -37,6 +38,9 @@ pub use hex_viewer::{
 };
 pub use json_inspector::{parse_json_str, JsonTreeInspector, JsonValue};
 pub use kanban::{move_kanban_card, KanbanBoard, KanbanCard, KanbanColumn};
+pub use large_json::{
+    scan_json_window_outline, JsonOutlineEntry, JsonPreviewKind, LargeJsonOutlineView,
+};
 pub use master_detail::{MasterDetailView, MasterItem};
 pub use media_av::{format_media_timestamp, AudioPlayer, VideoPlayer};
 pub use media_image_text::{
