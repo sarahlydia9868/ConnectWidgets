@@ -1,6 +1,6 @@
 use connect_widgets::{
-    use_connect_theme, AppearancePanel, Card, HsvColorPicker, HsvaColor, IconName, SectionHeader,
-    SegmentedControl, TabOption, ThemePreference, ToggleSwitchRow,
+    use_connect_theme, AppearancePanel, BackdropPanel, Card, HsvColorPicker, HsvaColor, IconName,
+    SectionHeader, SegmentedControl, TabOption, ThemePreference, ToggleSwitchRow,
 };
 use dioxus::prelude::*;
 
@@ -52,6 +52,8 @@ pub fn AppearancePage() -> Element {
                     }
 
                     AppearancePanel {}
+
+                    BackdropPanel {}
 
                     div {
                         class: "cw-card cw-stack-md",

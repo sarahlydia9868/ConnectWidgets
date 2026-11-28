@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use connect_widgets::{
     compute_accent_palette, detect_system_accent_hex, embedded_stylesheet, is_light_hex,
     normalize_hex, parse_android_hex_token, parse_android_overlay_accent_hex,
-    parse_css_color_to_hex, BackdropSettings, BackdropStyle, ColorSwatchPicker,
+    parse_css_color_to_hex, BackdropPanel, BackdropSettings, BackdropStyle, ColorSwatchPicker,
     ConnectThemeProvider, Icon, IconName, PersistedThemeConfig, PersistedWindowState,
     SurfaceSettings, ThemeMode, ThemePreference, UiDensity, ACCENT_PRESETS, DEFAULT_ACCENT_HEX,
 };
@@ -109,6 +109,7 @@ fn ProbeApp() -> Element {
                 Icon { name: IconName::Sparkles, size: 18 }
                 span { "Theme Ready" }
             }
+            BackdropPanel {}
         }
     }
 }
@@ -122,6 +123,8 @@ fn renders_theme_provider_and_embedded_css() {
     assert!(html.contains("data-cw-reduced-motion=\"true\""));
     assert!(html.contains("--cw-accent-primary:#6366f1;"));
     assert!(html.contains("Theme Ready"));
+    assert!(html.contains("Animated Background"));
+    assert!(html.contains("Constellation"));
     assert!(html.contains(".cw-panel"));
 
     let css = embedded_stylesheet();

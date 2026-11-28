@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use super::backdrop_model::BackdropStyle;
 use super::provider::use_connect_theme;
 use crate::icons::{Icon, IconName};
 
@@ -172,6 +173,7 @@ pub fn AppearancePopover() -> Element {
     let mut open = use_signal(|| false);
     let mut theme = use_connect_theme();
     let s = *theme.surface.read();
+    let b = *theme.backdrop.read();
 
     rsx! {
         div {
@@ -193,7 +195,7 @@ pub fn AppearancePopover() -> Element {
                 div {
                     class: "cw-flyout cw-dropdown-panel cw-anim-flyout",
                     "data-align": "end",
-                    style: "width:248px;padding:14px;gap:10px;",
+                    style: "width:276px;padding:14px;gap:11px;",
                     div {
                         class: "cw-row-between",
                         span { class: "cw-text-xs cw-text-fg", style: "font-weight:700;", "Appearance" }
@@ -231,6 +233,33 @@ pub fn AppearancePopover() -> Element {
                                     theme.surface.write().blur_px = v.clamp(6.0, 44.0);
                                 }
                             },
+                        }
+                    }
+                    div {
+                        class: "cw-stack-xs",
+                        style: "padding-top:6px;border-top:1px solid var(--cw-border);",
+                        div {
+                            class: "cw-row-between cw-text-xs",
+                            span { class: "cw-text-muted", "Background" }
+                            span { class: "cw-mono cw-text-accent", "{b.style.label()}" }
+                        }
+                        div {
+                            class: "cw-preset-grid",
+                            for preset in BackdropStyle::ALL {
+                                button {
+                                    key: "{preset.as_id()}",
+                                    r#type: "button",
+                                    aria_pressed: "{b.style == preset}",
+                                    class: if b.style == preset {
+                                        "cw-btn-accent cw-text-xs"
+                                    } else {
+                                        "cw-btn-standard cw-text-xs"
+                                    },
+                                    style: "height:25px;padding:0 8px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;",
+                                    onclick: move |_| theme.backdrop.write().style = preset,
+                                    "{preset.label()}"
+                                }
+                            }
                         }
                     }
                 }

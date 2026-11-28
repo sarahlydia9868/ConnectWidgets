@@ -1,8 +1,9 @@
 pub mod bento_carousel;
 
 use connect_widgets::{
-    Accordion, AccordionItem, Button, ButtonVariant, Card, Divider, Expander, IconName, Panel,
-    ResizableSplitPane, SectionHeader, SplitDirection, SplitView, ToggleSwitch,
+    Accordion, AccordionItem, AnimatedBackdrop, BackdropSettings, BackdropStyle, Button,
+    ButtonVariant, Card, Divider, Expander, IconName, Panel, ResizableSplitPane, SectionHeader,
+    SplitDirection, SplitView, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -14,6 +15,7 @@ pub fn LayoutPage() -> Element {
     let mut pane_open = use_signal(|| true);
     let mut split_vert = use_signal(|| false);
     let mut selected_card = use_signal(|| "a");
+    let mut demo_backdrop = use_signal(|| BackdropStyle::Particles);
 
     let split_btn_lbl = if pane_open() { "Hide Pane" } else { "Show Pane" };
 
@@ -23,6 +25,54 @@ pub fn LayoutPage() -> Element {
             SectionHeader { title: "Layout & Surfaces".to_string() }
 
             SampleGrid {
+                ControlSampleCard {
+                    full_span: true,
+                    title: "AnimatedBackdrop".to_string(),
+                    code: "AnimatedBackdrop {\n    settings: Some(BackdropSettings {\n        style: BackdropStyle::Particles,\n        ..Default::default()\n    }),\n}".to_string(),
+                    div {
+                        class: "cw-stack-md cw-w-full",
+                        div {
+                            class: "cw-preset-grid",
+                            for preset in BackdropStyle::ALL {
+                                button {
+                                    key: "{preset.as_id()}",
+                                    r#type: "button",
+                                    aria_pressed: "{demo_backdrop() == preset}",
+                                    class: if demo_backdrop() == preset {
+                                        "cw-btn-accent cw-text-xs"
+                                    } else {
+                                        "cw-btn-standard cw-text-xs"
+                                    },
+                                    style: "height:28px;padding:0 11px;border-radius:8px;font-weight:600;cursor:pointer;",
+                                    onclick: move |_| demo_backdrop.set(preset),
+                                    "{preset.label()}"
+                                }
+                            }
+                        }
+                        div {
+                            style: "position:relative;height:210px;border-radius:18px;overflow:hidden;\
+                                    border:1px solid var(--cw-border);display:flex;align-items:center;\
+                                    justify-content:center;padding:20px;",
+                            AnimatedBackdrop {
+                                settings: Some(BackdropSettings {
+                                    style: demo_backdrop(),
+                                    intensity_pct: 82.0,
+                                    speed_pct: 100.0,
+                                    mouse_reactive: true,
+                                }),
+                            }
+                            Panel {
+                                style: "padding:14px 22px;border-radius:14px;".to_string(),
+                                span {
+                                    class: "cw-text-sm cw-text-fg",
+                                    style: "font-weight:700;",
+                                    "{demo_backdrop().label()}"
+                                }
+                            }
+                        }
+                    }
+                }
+
                 ControlSampleCard {
                     title: "Panel & Card".to_string(),
                     code: "Panel { \"Elevated Panel\" }\nCard { interactive: true, active: selected, \"Interactive Card\" }".to_string(),

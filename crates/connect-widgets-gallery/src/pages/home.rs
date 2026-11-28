@@ -109,8 +109,8 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 9] = [
         title: "Layout & Surfaces",
         icon: IconName::Layers,
         controls: &[
-            "Panel", "Card", "SectionHeader", "Divider", "Expander", "Accordion",
-            "SplitView", "ResizableSplitPane", "Carousel", "BentoGrid",
+            "AnimatedBackdrop", "Panel", "Card", "SectionHeader", "Divider", "Expander",
+            "Accordion", "SplitView", "ResizableSplitPane", "Carousel", "BentoGrid",
             "BentoTile", "ResponsiveViewportFrame", "AspectRatioBox",
         ],
     },
@@ -160,6 +160,7 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 9] = [
         icon: IconName::Palette,
         controls: &[
             "ConnectThemeProvider", "AppearancePanel", "AppearancePopover",
+            "BackdropPanel", "BackdropSettings", "BackdropStyle",
             "SurfaceSettings", "ThemePreference", "use_connect_theme",
             "detect_system_accent_hex", "compute_accent_palette",
         ],

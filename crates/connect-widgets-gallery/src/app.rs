@@ -334,5 +334,7 @@ mod tests {
         assert!(html.contains("Minimize window"));
         assert!(html.contains("Maximize window"));
         assert!(html.contains("Close window"));
+        assert!(html.contains("cw-backdrop-stage"));
+        assert!(html.contains("AnimatedBackdrop"));
     }
 }

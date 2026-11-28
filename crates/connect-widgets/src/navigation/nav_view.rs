@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::icons::{Icon, IconName};
+use crate::layout::AnimatedBackdrop;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct NavItem {
@@ -144,7 +145,8 @@ pub fn NavigationView(
 
     rsx! {
         div {
-            class: "cw-shell cw-ambient-canvas",
+            class: "cw-shell",
+            AnimatedBackdrop {}
             aside {
                 "data-collapsed": "{is_collapsed}",
                 class: "cw-panel cw-sidebar",

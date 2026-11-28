@@ -1,0 +1,116 @@
+use dioxus::prelude::*;
+
+use super::backdrop_model::{BackdropSettings, BackdropStyle};
+use super::provider::use_connect_theme;
+use crate::icons::{Icon, IconName};
+use crate::inputs::ToggleSwitch;
+
+#[component]
+pub fn BackdropPanel() -> Element {
+    let mut theme = use_connect_theme();
+    let b = *theme.backdrop.read();
+    let is_solid = b.style == BackdropStyle::Solid;
+
+    rsx! {
+        div {
+            class: "cw-card cw-stack-md",
+            style: "border-radius:18px;padding:16px 18px;",
+            div {
+                class: "cw-row-between",
+                span { class: "cw-text-sm cw-text-fg", style: "font-weight:700;", "Animated Background" }
+                div {
+                    class: "cw-row",
+                    style: "gap:12px;",
+                    ToggleSwitch {
+                        small: true,
+                        checked: b.mouse_reactive,
+                        disabled: is_solid,
+                        on_label: Some("Mouse".to_string()),
+                        off_label: Some("Mouse".to_string()),
+                        aria_label: Some("Mouse reactive background".to_string()),
+                        on_toggle: move |next| theme.backdrop.write().mouse_reactive = next,
+                    }
+                    button {
+                        r#type: "button",
+                        class: "cw-btn-subtle cw-row cw-text-xs cw-text-accent",
+                        style: "padding:4px 9px;border-radius:8px;font-weight:600;cursor:pointer;gap:4px;",
+                        onclick: move |_| theme.backdrop.set(BackdropSettings::default()),
+                        Icon { name: IconName::RotateCcw, size: 12 }
+                        span { "Reset" }
+                    }
+                }
+            }
+
+            div {
+                class: "cw-preset-grid",
+                for preset in BackdropStyle::ALL {
+                    button {
+                        key: "{preset.as_id()}",
+                        r#type: "button",
+                        aria_pressed: "{b.style == preset}",
+                        class: if b.style == preset {
+                            "cw-btn-accent cw-text-xs"
+                        } else {
+                            "cw-btn-standard cw-text-xs"
+                        },
+                        style: "height:29px;padding:0 11px;border-radius:9px;font-weight:600;cursor:pointer;",
+                        onclick: move |_| theme.backdrop.write().style = preset,
+                        "{preset.label()}"
+                    }
+                }
+            }
+
+            div {
+                class: "cw-grid-2",
+                style: if is_solid { "opacity:0.45;pointer-events:none;" } else { "" },
+                div {
+                    class: "cw-stack-xs",
+                    div {
+                        class: "cw-row-between cw-text-xs",
+                        span { class: "cw-text-muted", style: "font-weight:600;", "Intensity" }
+                        span { class: "cw-mono cw-text-accent", "{b.intensity_pct:.0}%" }
+                    }
+                    input {
+                        r#type: "range",
+                        min: "10",
+                        max: "100",
+                        step: "1",
+                        disabled: is_solid,
+                        aria_label: "Background intensity percent",
+                        value: "{b.intensity_pct:.0}",
+                        class: "cw-range",
+                        oninput: move |evt| {
+                            if let Ok(v) = evt.value().parse::<f64>() {
+                                theme.backdrop.write().intensity_pct = v.clamp(10.0, 100.0);
+                            }
+                        },
+                    }
+                }
+
+                div {
+                    class: "cw-stack-xs",
+                    div {
+                        class: "cw-row-between cw-text-xs",
+                        span { class: "cw-text-muted", style: "font-weight:600;", "Speed" }
+                        span { class: "cw-mono cw-text-accent", "{b.speed_pct:.0}%" }
+                    }
+                    input {
+                        r#type: "range",
+                        min: "20",
+                        max: "200",
+                        step: "5",
+                        disabled: is_solid,
+                        aria_label: "Background animation speed percent",
+                        value: "{b.speed_pct:.0}",
+                        class: "cw-range",
+                        oninput: move |evt| {
+                            if let Ok(v) = evt.value().parse::<f64>() {
+                                theme.backdrop.write().speed_pct = v.clamp(20.0, 200.0);
+                            }
+                        },
+                    }
+                }
+            }
+        }
+    }
+}
