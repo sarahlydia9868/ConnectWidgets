@@ -208,8 +208,8 @@
   position: absolute;
   border-radius: 14px;
   background: var(--cw-bg-window);
-  backdrop-filter: blur(var(--cw-glass-blur)) saturate(195%);
-  -webkit-backdrop-filter: blur(var(--cw-glass-blur)) saturate(195%);
+  backdrop-filter: blur(var(--cw-surface-blur)) saturate(195%);
+  -webkit-backdrop-filter: blur(var(--cw-surface-blur)) saturate(195%);
   border: 1.5px solid var(--cw-border-strong);
   box-shadow: var(--cw-shadow-window);
   cursor: move;

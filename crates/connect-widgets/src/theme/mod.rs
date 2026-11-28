@@ -1,11 +1,9 @@
-pub mod glass_customizer;
+pub mod appearance;
 pub mod palette;
 pub mod provider;
 pub mod system_accent;
 
-pub use glass_customizer::{
-    GlassCustomizerPanel, GlassCustomizerPopover, GlassMaterialSettings, UiDensity,
-};
+pub use appearance::{AppearancePanel, AppearancePopover, SurfaceSettings, UiDensity};
 
 pub use palette::{
     compute_accent_palette, is_light_hex, normalize_hex, normalize_hex_with_fallback,

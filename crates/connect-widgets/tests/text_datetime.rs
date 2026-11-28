@@ -60,7 +60,7 @@ fn TextAndDateProbe() -> Element {
             }
             TextArea {
                 label: Some("Release Notes".to_string()),
-                value: "Glass controls".to_string(),
+                value: "Field controls".to_string(),
                 max_length: Some(240),
                 show_count: true,
                 on_change: move |_| {},
@@ -92,7 +92,7 @@ fn TextAndDateProbe() -> Element {
                 default_mode: DiffViewMode::Split,
             }
             MarkdownPreview {
-                markdown: "# Heading\n> [!NOTE] Frosted callout\n- **Bold** item".to_string(),
+                markdown: "# Heading\n> [!NOTE] Important callout\n- **Bold** item".to_string(),
             }
             DateRangePicker {
                 value: DateRangeValue::new("2026-12-05", "2026-12-12"),
@@ -125,7 +125,7 @@ fn renders_text_and_datetime_controls() {
     assert!(html.contains("December 2026"));
     assert!(html.contains("02:30 PM"));
     assert!(html.contains("lib.rs"));
-    assert!(html.contains("Frosted callout"));
+    assert!(html.contains("Important callout"));
 
     let diff = compute_line_diff("a\nb\nc", "a\nx\nc\nd");
     assert_eq!(diff_summary_counts(&diff), (2, 1));
@@ -141,14 +141,14 @@ fn renders_text_and_datetime_controls() {
     assert!(html.contains("Studio REPL"));
     assert!(html.contains("CW_MODE"));
 
-    let toks = parse_repl_tokens("echo \"liquid glass\" v1");
-    assert_eq!(toks, vec!["echo", "liquid glass", "v1"]);
+    let toks = parse_repl_tokens("echo \"hello world\" v1");
+    assert_eq!(toks, vec!["echo", "hello world", "v1"]);
     assert!(execute_builtin_repl_command("version").is_some());
     assert_eq!(mask_secret_value("abc"), "••••••");
 
-    let code_toks = tokenize_code_line("pub fn demo() -> GlassCard { format!(\"ok\") } // note");
+    let code_toks = tokenize_code_line("pub fn demo() -> SurfaceSettings { format!(\"ok\") } // note");
     assert!(code_toks.iter().any(|t| t.kind == CodeTokenKind::Keyword && t.text == "fn"));
-    assert!(code_toks.iter().any(|t| t.kind == CodeTokenKind::TypeIdent && t.text == "GlassCard"));
+    assert!(code_toks.iter().any(|t| t.kind == CodeTokenKind::TypeIdent && t.text == "SurfaceSettings"));
     assert!(code_toks.iter().any(|t| t.kind == CodeTokenKind::MacroCall && t.text == "format!"));
     assert!(code_toks.iter().any(|t| t.kind == CodeTokenKind::Comment));
     assert!(html.contains("pass.rs"));

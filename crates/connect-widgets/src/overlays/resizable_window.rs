@@ -160,7 +160,7 @@ pub fn ResizableWindow(
     };
     let min_label = if is_min { "Expand window" } else { "Minimize window" };
     let max_label = if is_max { "Restore window" } else { "Maximize window" };
-    let ghost_label = if is_ghost { "Disable ghost see-through" } else { "Enable ghost see-through" };
+    let ghost_label = if is_ghost { "Disable peek mode" } else { "Enable peek mode" };
     let resize_dirs: &[ResizeDirection] = if inline_mode {
         &ResizeDirection::INLINE
     } else {

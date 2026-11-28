@@ -79,12 +79,12 @@ input[type="number"] {
   --cw-accent-hover-bottom-rgb: 185, 113, 91;
   --cw-accent-glow: rgba(201, 123, 99, 0.42);
 
-  --cw-glass-alpha-panel: 0.56;
-  --cw-glass-alpha-window-top: 0.52;
-  --cw-glass-alpha-window-bottom: 0.64;
-  --cw-glass-alpha-flyout-top: 0.52;
-  --cw-glass-alpha-flyout-bottom: 0.64;
-  --cw-glass-blur: 26px;
+  --cw-surface-alpha-panel: 0.56;
+  --cw-surface-alpha-window-top: 0.52;
+  --cw-surface-alpha-window-bottom: 0.64;
+  --cw-surface-alpha-flyout-top: 0.52;
+  --cw-surface-alpha-flyout-bottom: 0.64;
+  --cw-surface-blur: 26px;
   --cw-radius-sm: 8px;
   --cw-radius-md: 12px;
   --cw-radius-lg: 18px;
@@ -96,18 +96,18 @@ input[type="number"] {
   --cw-status-danger: #fb7185;
 
   --cw-bg-app: #090a10;
-  --cw-bg-panel: rgba(16, 18, 27, var(--cw-glass-alpha-panel));
+  --cw-bg-panel: rgba(16, 18, 27, var(--cw-surface-alpha-panel));
   --cw-bg-window: linear-gradient(
     145deg,
-    rgba(24, 27, 40, var(--cw-glass-alpha-window-top)) 0%,
-    rgba(12, 14, 22, var(--cw-glass-alpha-window-bottom)) 100%
+    rgba(24, 27, 40, var(--cw-surface-alpha-window-top)) 0%,
+    rgba(12, 14, 22, var(--cw-surface-alpha-window-bottom)) 100%
   );
   --cw-bg-flyout: linear-gradient(
     145deg,
-    rgba(24, 27, 40, var(--cw-glass-alpha-flyout-top)) 0%,
-    rgba(12, 14, 22, var(--cw-glass-alpha-flyout-bottom)) 100%
+    rgba(24, 27, 40, var(--cw-surface-alpha-flyout-top)) 0%,
+    rgba(12, 14, 22, var(--cw-surface-alpha-flyout-bottom)) 100%
   );
-  --cw-radial-wedge-fill: rgba(18, 21, 32, var(--cw-glass-alpha-window-bottom));
+  --cw-radial-wedge-fill: rgba(18, 21, 32, var(--cw-surface-alpha-window-bottom));
   --cw-radial-shadow: drop-shadow(0 18px 38px rgba(0, 0, 0, 0.52));
   --cw-bg-card: rgba(255, 255, 255, 0.048);
   --cw-bg-card-hover: rgba(255, 255, 255, 0.085);
@@ -145,18 +145,18 @@ input[type="number"] {
   --cw-status-danger: #e11d48;
 
   --cw-bg-app: #eef2f7;
-  --cw-bg-panel: rgba(255, 255, 255, var(--cw-glass-alpha-panel));
+  --cw-bg-panel: rgba(255, 255, 255, var(--cw-surface-alpha-panel));
   --cw-bg-window: linear-gradient(
     145deg,
-    rgba(255, 255, 255, var(--cw-glass-alpha-window-top)) 0%,
-    rgba(240, 245, 253, var(--cw-glass-alpha-window-bottom)) 100%
+    rgba(255, 255, 255, var(--cw-surface-alpha-window-top)) 0%,
+    rgba(240, 245, 253, var(--cw-surface-alpha-window-bottom)) 100%
   );
   --cw-bg-flyout: linear-gradient(
     145deg,
-    rgba(255, 255, 255, var(--cw-glass-alpha-flyout-top)) 0%,
-    rgba(240, 245, 253, var(--cw-glass-alpha-flyout-bottom)) 100%
+    rgba(255, 255, 255, var(--cw-surface-alpha-flyout-top)) 0%,
+    rgba(240, 245, 253, var(--cw-surface-alpha-flyout-bottom)) 100%
   );
-  --cw-radial-wedge-fill: rgba(255, 255, 255, var(--cw-glass-alpha-window-bottom));
+  --cw-radial-wedge-fill: rgba(255, 255, 255, var(--cw-surface-alpha-window-bottom));
   --cw-radial-shadow: drop-shadow(0 14px 30px rgba(15, 23, 42, 0.16));
   --cw-bg-card: rgba(255, 255, 255, 0.58);
   --cw-bg-card-hover: rgba(255, 255, 255, 0.84);

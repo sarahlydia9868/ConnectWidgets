@@ -1,5 +1,5 @@
 use connect_widgets::{
-    AspectRatioBox, BentoGrid, BentoTile, Carousel, CarouselSlide, DevicePreset, GlassCard,
+    AspectRatioBox, BentoGrid, BentoTile, Carousel, CarouselSlide, DevicePreset, Card,
     IconName, ProgressBar, ResponsiveViewportFrame, Sparkline,
 };
 use dioxus::prelude::*;
@@ -74,7 +74,7 @@ pub fn LayoutBentoDemoSection() -> Element {
                 default_preset: DevicePreset::Tablet,
                 div {
                     class: "cw-stack-sm",
-                    GlassCard {
+                    Card {
                         style: "padding:12px;border-radius:14px;".to_string(),
                         div { class: "cw-text-sm cw-text-fg", style: "font-weight:700;", "Adaptive Liquid Glass Preview" }
                         p { class: "cw-text-xs cw-text-muted", "Resize or rotate the device bezel above to verify responsive card reflow." }

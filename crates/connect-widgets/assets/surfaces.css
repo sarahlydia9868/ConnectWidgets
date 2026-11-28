@@ -20,8 +20,8 @@
   z-index: -1;
   border-radius: inherit;
   background: var(--cw-bg-panel);
-  backdrop-filter: blur(var(--cw-glass-blur)) saturate(190%);
-  -webkit-backdrop-filter: blur(var(--cw-glass-blur)) saturate(190%);
+  backdrop-filter: blur(var(--cw-surface-blur)) saturate(190%);
+  -webkit-backdrop-filter: blur(var(--cw-surface-blur)) saturate(190%);
   box-shadow: inset 1px 1px 0 0 var(--cw-specular);
   pointer-events: none;
 }
@@ -41,8 +41,8 @@
   z-index: -1;
   border-radius: inherit;
   background: var(--cw-bg-window);
-  backdrop-filter: blur(var(--cw-glass-blur)) saturate(195%);
-  -webkit-backdrop-filter: blur(var(--cw-glass-blur)) saturate(195%);
+  backdrop-filter: blur(var(--cw-surface-blur)) saturate(195%);
+  -webkit-backdrop-filter: blur(var(--cw-surface-blur)) saturate(195%);
   box-shadow: inset 1px 1px 0 0 var(--cw-specular);
   pointer-events: none;
   transition:
@@ -53,8 +53,8 @@
 
 .cw-flyout {
   background: var(--cw-bg-window);
-  backdrop-filter: blur(var(--cw-glass-blur)) saturate(195%);
-  -webkit-backdrop-filter: blur(var(--cw-glass-blur)) saturate(195%);
+  backdrop-filter: blur(var(--cw-surface-blur)) saturate(195%);
+  -webkit-backdrop-filter: blur(var(--cw-surface-blur)) saturate(195%);
   border: 1px solid var(--cw-border-strong);
   box-shadow: var(--cw-shadow-window), inset 1px 1px 0 0 var(--cw-specular);
   color: var(--cw-text-primary);
@@ -252,7 +252,7 @@ button.cw-card:hover:not(:disabled)::before {
   background: rgba(244, 63, 94, 0.28);
 }
 
-/* Keyboard focus-visible rings across interactive frosted surfaces */
+/* Keyboard focus-visible rings across interactive surfaces */
 .cw-btn:focus-visible,
 .cw-icon-btn:focus-visible,
 .cw-dock-btn:focus-visible,

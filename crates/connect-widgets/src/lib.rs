@@ -28,7 +28,7 @@ pub use theme::{
     compute_accent_palette, detect_system_accent_hex, detect_system_theme_mode,
     embedded_stylesheet, is_light_hex, normalize_hex, normalize_hex_with_fallback,
     parse_android_hex_token, parse_android_overlay_accent_hex, parse_css_color_to_hex,
-    use_connect_theme, AccentPalette, AccentPreset, ConnectThemeContext, ConnectThemeProvider,
-    GlassCustomizerPanel, GlassCustomizerPopover, GlassMaterialSettings, ThemeMode,
-    ThemePreference, UiDensity, ACCENT_PRESETS, DEFAULT_ACCENT_HEX,
+    use_connect_theme, AccentPalette, AccentPreset, AppearancePanel, AppearancePopover,
+    ConnectThemeContext, ConnectThemeProvider, SurfaceSettings, ThemeMode, ThemePreference,
+    UiDensity, ACCENT_PRESETS, DEFAULT_ACCENT_HEX,
 };

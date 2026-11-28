@@ -1,9 +1,9 @@
 use connect_widgets::{
     compute_split_ratio, resolve_viewport_dimensions, wrap_carousel_index, Accordion,
     AccordionItem, AnnouncementBar, AspectRatioBox, BentoGrid, BentoTile, BreadcrumbBar,
-    BreadcrumbEntry, Carousel, CarouselSlide, CommandAction, CommandBar, ConnectThemeProvider,
-    DevicePreset, Divider, Expander, GlassCard, GlassPanel, IconName, NavGroup, NavItem,
-    NavigationView, Pagination, PivotTabs, ResizableSplitPane, ResponsiveViewportFrame,
+    BreadcrumbEntry, Card, Carousel, CarouselSlide, CommandAction, CommandBar,
+    ConnectThemeProvider, DevicePreset, Divider, Expander, IconName, NavGroup, NavItem,
+    NavigationView, Pagination, Panel, PivotTabs, ResizableSplitPane, ResponsiveViewportFrame,
     SectionHeader, SegmentedControl, SplitDirection, SplitView, StepItem, Stepper, TabOption,
     TabView, TabViewItem,
 };
@@ -31,7 +31,7 @@ fn NavLayoutProbe() -> Element {
                 }),
                 SectionHeader {
                     title: "Navigation & Layout".to_string(),
-                    subtitle: Some("Shells and glass surfaces".to_string()),
+                    subtitle: Some("Shells and surfaces".to_string()),
                 }
                 SegmentedControl {
                     options: vec![TabOption::new("day", "Day"), TabOption::new("week", "Week")],
@@ -55,11 +55,11 @@ fn NavLayoutProbe() -> Element {
                     on_command: move |_| {},
                 }
                 Pagination { page: 3, total_pages: 10, on_page_change: move |_| {} }
-                GlassPanel { "Elevated GlassPanel" }
-                GlassCard { active: true, "Selected GlassCard" }
+                Panel { "Elevated Panel" }
+                Card { active: true, "Selected Card" }
                 Divider { label: Some("Section Break".to_string()) }
                 Expander {
-                    title: "Acrylic Surface Elevation".to_string(),
+                    title: "Surface Elevation".to_string(),
                     default_expanded: true,
                     "Expanded body"
                 }
@@ -125,7 +125,7 @@ fn renders_navigation_and_layout_components() {
     assert!(html.contains("cw-seg-glider"));
     assert!(html.contains("cw-pivot-glider"));
     assert!(html.contains("Buffer Ready"));
-    assert!(html.contains("Acrylic Surface Elevation"));
+    assert!(html.contains("Surface Elevation"));
     assert!(html.contains("Explorer Pane"));
     assert!(html.contains("Embed stylesheet"));
     assert!(html.contains("Draggable Left"));

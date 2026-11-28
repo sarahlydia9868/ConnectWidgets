@@ -1,4 +1,4 @@
-use connect_widgets::{CodeBlock, Expander, GlassCard, IconName};
+use connect_widgets::{CodeBlock, Expander, Card, IconName};
 use dioxus::prelude::*;
 
 #[component]
@@ -39,7 +39,7 @@ pub fn ControlSampleCard(
                 }
             }
 
-            GlassCard {
+            Card {
                 style: "border-radius:24px;".to_string(),
                 div {
                     "data-has-props": "{has_props}",

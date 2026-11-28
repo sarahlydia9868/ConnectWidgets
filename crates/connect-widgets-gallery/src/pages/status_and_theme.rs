@@ -1,7 +1,7 @@
 use connect_widgets::{
     use_connect_theme, use_toast, Avatar, AvatarGroup, BadgeSeverity, Button, ButtonVariant,
-    CodeBlock, ColorSwatchPicker, ControlSize, EmptyState, FileDropzone, GlassCard,
-    GlassCustomizerPanel, IconName, InfoBadge, InfoBar, PresenceStatus, ProgressBar, ProgressRing,
+    CodeBlock, ColorSwatchPicker, ControlSize, EmptyState, FileDropzone, Card,
+    AppearancePanel, IconName, InfoBadge, InfoBar, PresenceStatus, ProgressBar, ProgressRing,
     SectionHeader, SegmentedControl, Skeleton, Slider, StatCard, StatusSeverity, TabOption,
     ThemePreference, Timeline, TimelineItem, ToggleSwitchRow, TrendDirection,
 };
@@ -290,7 +290,7 @@ pub fn ThemingPage() -> Element {
                 subtitle: Some("Switch dark and light frosted glass modes, sync Windows & Android system accent colors, and inspect synthesized CSS custom properties.".to_string()),
             }
 
-            GlassCard {
+            Card {
                 style: "border-radius:26px;padding:26px 28px;".to_string(),
                 div {
                     class: "cw-stack-lg",
@@ -335,7 +335,7 @@ pub fn ThemingPage() -> Element {
                         }
                     }
 
-                    GlassCustomizerPanel {}
+                    AppearancePanel {}
 
                     ColorSwatchPicker {
                         label: "Accent Color Palette".to_string(),

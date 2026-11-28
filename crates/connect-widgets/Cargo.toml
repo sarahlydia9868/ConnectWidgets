@@ -1,6 +1,6 @@
 [package]
 name = "connect-widgets"
-description = "Reusable cross-platform Dioxus UI component library with tactile frosted glass surfaces"
+description = "Cross-platform Dioxus UI and studio component library"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

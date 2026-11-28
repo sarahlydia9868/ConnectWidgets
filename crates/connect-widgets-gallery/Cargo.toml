@@ -1,6 +1,6 @@
 [package]
 name = "connect-widgets-gallery"
-description = "Interactive cross-platform component gallery for ConnectWidgets"
+description = "Interactive component gallery for ConnectWidgets"
 publish = false
 version.workspace = true
 edition.workspace = true

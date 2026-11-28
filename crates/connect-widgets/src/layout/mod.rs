@@ -11,7 +11,7 @@ pub use carousel::{wrap_carousel_index, Carousel, CarouselSlide};
 pub use dock_workspace::{relocate_dock_tab, DockPanelTab, DockZone, DockableWorkspace};
 pub use expander_split::{Accordion, AccordionItem, Expander, SplitView};
 pub use resizable_split::{compute_split_ratio, ResizableSplitPane, SplitDirection};
-pub use surfaces::{Divider, GlassCard, GlassPanel, SectionHeader};
+pub use surfaces::{Card, Divider, Panel, SectionHeader};
 pub use viewport_frame::{
     resolve_viewport_dimensions, AspectRatioBox, DevicePreset, ResponsiveViewportFrame,
 };

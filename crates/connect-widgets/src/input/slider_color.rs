@@ -253,7 +253,7 @@ pub fn ColorSwatchPicker(
                 ColorSwatchPopover {
                     value_hex: norm,
                     rainbow_trigger: true,
-                    label: "Custom frosted color picker".to_string(),
+                    label: "Custom color picker".to_string(),
                     size_px: 30,
                     on_change: move |hex| on_change.call(hex),
                 }

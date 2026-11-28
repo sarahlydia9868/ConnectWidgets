@@ -151,7 +151,7 @@ pub fn PipMiniPlayer(
                     ontouchstart: move |evt| evt.stop_propagation(),
                     button {
                         r#type: "button",
-                        aria_label: "Toggle PiP ghost mode",
+                        aria_label: "Toggle PiP peek mode",
                         class: if is_ghost { "cw-btn-accent" } else { "cw-btn-subtle" },
                         style: "width:24px;height:24px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;",
                         onclick: move |_| ghost.set(!is_ghost),

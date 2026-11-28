@@ -1,7 +1,7 @@
 use connect_widgets::{
     use_connect_theme, AutoSuggestBox, BadgeSeverity, BreadcrumbBar, BreadcrumbEntry, Button,
     ButtonVariant, CommandPalette, CommandPaletteItem, ConnectThemeProvider, ControlSize,
-    GlassCustomizerPopover, IconButton, IconName, InfoBadge, Kbd, NavGroup, NavItem,
+    AppearancePopover, IconButton, IconName, InfoBadge, Kbd, NavGroup, NavItem,
     NavigationView, NotificationCenterPopover, ShortcutBinding, ShortcutGroup, ShortcutSheetModal,
     SuggestionItem, ThemeMode, ToastProvider, ACCENT_PRESETS, CONNECT_WIDGETS_VERSION,
 };
@@ -269,7 +269,7 @@ fn GalleryShell() -> Element {
 
                             NotificationCenterPopover {}
 
-                            GlassCustomizerPopover {}
+                            AppearancePopover {}
 
                             Button {
                                 size: ControlSize::Sm,

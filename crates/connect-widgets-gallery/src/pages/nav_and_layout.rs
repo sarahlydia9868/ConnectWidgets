@@ -1,7 +1,7 @@
 use connect_widgets::{
     Accordion, AccordionItem, AnnouncementBar, BreadcrumbBar, BreadcrumbEntry, Button,
-    ButtonVariant, CommandAction, CommandBar, ControlSize, Divider, Expander, GlassCard,
-    GlassPanel, IconName, Pagination, PivotTabs, ResizableSplitPane, SectionHeader,
+    ButtonVariant, CommandAction, CommandBar, ControlSize, Divider, Expander, Card,
+    Panel, IconName, Pagination, PivotTabs, ResizableSplitPane, SectionHeader,
     SegmentedControl, SplitDirection, SplitView, StepItem, Stepper, TabOption, TabView,
     TabViewItem, ToggleSwitch,
 };
@@ -266,19 +266,19 @@ pub fn LayoutPage() -> Element {
 
             SampleGrid {
                 ControlSampleCard {
-                    title: "GlassPanel & GlassCard".to_string(),
+                    title: "Panel & Card".to_string(),
                     description: "Elevated frosted glass containers with hover lift and active accent border states.".to_string(),
-                    code: "GlassPanel { \"Elevated Panel\" }\nGlassCard { interactive: true, active: selected, \"Interactive Card\" }".to_string(),
+                    code: "Panel { \"Elevated Panel\" }\nCard { interactive: true, active: selected, \"Interactive Card\" }".to_string(),
                     div {
                         class: "cw-stack-md cw-w-full",
-                        GlassPanel {
+                        Panel {
                             style: "padding:16px;".to_string(),
-                            span { class: "cw-text-sm cw-text-fg", style: "font-weight:700;", "GlassPanel: " }
+                            span { class: "cw-text-sm cw-text-fg", style: "font-weight:700;", "Panel: " }
                             span { class: "cw-text-sm cw-text-muted", "Deep 28px backdrop blur with subtle top-edge specular luminance." }
                         }
                         div {
                             class: "cw-grid-2",
-                            GlassCard {
+                            Card {
                                 interactive: true,
                                 active: selected_card() == "a",
                                 style: "padding:16px;".to_string(),
@@ -286,7 +286,7 @@ pub fn LayoutPage() -> Element {
                                 div { class: "cw-text-sm cw-text-fg", style: "font-weight:700;", "Selected Card State" }
                                 p { class: "cw-text-xs cw-text-muted", style: "margin-top:4px;", "Tinted accent glass + border glow" }
                             }
-                            GlassCard {
+                            Card {
                                 interactive: true,
                                 active: selected_card() == "b",
                                 style: "padding:16px;".to_string(),
@@ -354,8 +354,8 @@ pub fn LayoutPage() -> Element {
                                     class: "cw-stack-sm cw-text-xs",
                                     div { class: "cw-text-fg", style: "font-weight:700;", "Explorer Pane" }
                                     Divider {}
-                                    GlassCard { style: "padding:10px;border-radius:12px;".to_string(), "Crate A" }
-                                    GlassCard { style: "padding:10px;border-radius:12px;".to_string(), "Crate B" }
+                                    Card { style: "padding:10px;border-radius:12px;".to_string(), "Crate A" }
+                                    Card { style: "padding:10px;border-radius:12px;".to_string(), "Crate B" }
                                 }
                             },
                             div {

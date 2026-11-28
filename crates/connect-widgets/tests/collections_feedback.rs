@@ -50,7 +50,7 @@ fn CollectionsFeedbackProbe() -> Element {
                         .with_subtitle("Design Systems Lead")
                         .with_avatar("Sarah Lydia", PresenceStatus::Online)],
                 }
-                TagChip { label: "Frosted Glass".to_string(), selected: true }
+                TagChip { label: "Selected Tag".to_string(), selected: true }
                 InfoBar {
                     severity: StatusSeverity::Success,
                     title: "Verification Passed".to_string(),
@@ -105,7 +105,7 @@ fn CollectionsFeedbackProbe() -> Element {
                 BeforeAfterSlider {
                     split_pct: 55.0,
                     before_label: "Wireframe".to_string(),
-                    after_label: "Liquid Glass".to_string(),
+                    after_label: "Rendered".to_string(),
                     before_slot: rsx! { div { "Before Layer" } },
                     after_slot: rsx! { div { "After Layer" } },
                 }

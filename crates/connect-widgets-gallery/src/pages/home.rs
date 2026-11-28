@@ -1,5 +1,5 @@
 use connect_widgets::{
-    BadgeSeverity, CodeBlock, GlassCard, GlassPanel, Icon, IconName, InfoBadge, TagChip,
+    BadgeSeverity, CodeBlock, Card, Panel, Icon, IconName, InfoBadge, TagChip,
     CONNECT_WIDGETS_VERSION,
 };
 use dioxus::prelude::*;
@@ -123,10 +123,10 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 11] = [
     CategoryMeta {
         id: GalleryPageId::Layout,
         title: "Layout & Surfaces",
-        subtitle: "Refractive panels, spotlight GlassCard, ResponsiveViewportFrame, AspectRatioBox, Carousel, BentoGrid, DockableWorkspace, and split panes.",
+        subtitle: "Refractive panels, spotlight Card, ResponsiveViewportFrame, AspectRatioBox, Carousel, BentoGrid, DockableWorkspace, and split panes.",
         icon: IconName::Layers,
         controls: &[
-            "GlassPanel", "GlassCard", "ResponsiveViewportFrame", "AspectRatioBox",
+            "Panel", "Card", "ResponsiveViewportFrame", "AspectRatioBox",
             "Carousel", "BentoGrid", "BentoTile", "DockableWorkspace",
             "SectionHeader", "Divider", "Expander", "Accordion", "SplitView", "ResizableSplitPane",
         ],
@@ -188,8 +188,8 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 11] = [
         icon: IconName::Palette,
         controls: &[
             "ConnectThemeProvider",
-            "GlassCustomizerPanel",
-            "GlassCustomizerPopover",
+            "AppearancePanel",
+            "AppearancePopover",
             "ThemePreference",
             "use_connect_theme",
             "detect_system_accent_hex",
@@ -204,7 +204,7 @@ pub fn HomeOverviewPage(on_navigate: EventHandler<GalleryPageId>) -> Element {
     rsx! {
         div {
             class: "cw-stack-lg cw-w-full cw-anim-fade",
-            GlassPanel {
+            Panel {
                 style: "border-radius:26px;padding:30px 32px;position:relative;overflow:hidden;".to_string(),
                 div {
                     aria_hidden: "true",
@@ -257,7 +257,7 @@ pub fn HomeOverviewPage(on_navigate: EventHandler<GalleryPageId>) -> Element {
                             let visible_controls: Vec<&str> = cat.controls.iter().take(4).copied().collect();
                             let extra = cat.controls.len().saturating_sub(4);
                             rsx! {
-                                GlassCard {
+                                Card {
                                     key: "{cat.id.as_id()}",
                                     interactive: true,
                                     style: "border-radius:24px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;".to_string(),

@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 
-use super::surfaces::GlassCard;
+use super::surfaces::Card;
 use crate::feedback::{BadgeSeverity, InfoBadge};
 use crate::icons::{Icon, IconName};
 
@@ -28,7 +28,7 @@ pub fn BentoTile(
     let rs = row_span.clamp(1, 2);
 
     rsx! {
-        GlassCard {
+        Card {
             interactive: true,
             class: "cw-bento-tile".to_string(),
             style: if cs == 2 && rs == 2 {

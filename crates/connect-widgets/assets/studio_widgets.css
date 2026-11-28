@@ -8,7 +8,7 @@
   border-radius: 18px;
   background: var(--cw-bg-elevated, rgba(255, 255, 255, 0.04));
   border: 1px solid var(--cw-border-subtle, rgba(255, 255, 255, 0.1));
-  backdrop-filter: blur(var(--cw-glass-blur, 18px));
+  backdrop-filter: blur(var(--cw-surface-blur, 18px));
 }
 
 .cw-radar-svg-wrap {
@@ -54,7 +54,7 @@
   border-radius: 18px;
   background: var(--cw-bg-elevated, rgba(255, 255, 255, 0.04));
   border: 1px solid var(--cw-border-subtle, rgba(255, 255, 255, 0.1));
-  backdrop-filter: blur(var(--cw-glass-blur, 18px));
+  backdrop-filter: blur(var(--cw-surface-blur, 18px));
 }
 
 .cw-sparkbar-row {
@@ -103,7 +103,7 @@
   overflow: hidden;
   background: rgba(11, 14, 23, 0.78);
   border: 1px solid var(--cw-border-subtle, rgba(255, 255, 255, 0.12));
-  backdrop-filter: blur(var(--cw-glass-blur, 18px));
+  backdrop-filter: blur(var(--cw-surface-blur, 18px));
 }
 
 [data-cw-mode="light"] .cw-repl-shell {
@@ -190,7 +190,7 @@
   border-radius: 18px;
   background: var(--cw-bg-elevated, rgba(255, 255, 255, 0.04));
   border: 1px solid var(--cw-border-subtle, rgba(255, 255, 255, 0.1));
-  backdrop-filter: blur(var(--cw-glass-blur, 18px));
+  backdrop-filter: blur(var(--cw-surface-blur, 18px));
 }
 
 .cw-env-row {
@@ -230,7 +230,7 @@
   border-radius: 18px;
   background: var(--cw-bg-elevated, rgba(255, 255, 255, 0.04));
   border: 1px solid var(--cw-border-subtle, rgba(255, 255, 255, 0.1));
-  backdrop-filter: blur(var(--cw-glass-blur, 18px));
+  backdrop-filter: blur(var(--cw-surface-blur, 18px));
 }
 
 .cw-spring-stage {
@@ -264,7 +264,7 @@
   border-radius: 18px;
   background: var(--cw-bg-elevated, rgba(255, 255, 255, 0.04));
   border: 1px solid var(--cw-border-subtle, rgba(255, 255, 255, 0.1));
-  backdrop-filter: blur(var(--cw-glass-blur, 18px));
+  backdrop-filter: blur(var(--cw-surface-blur, 18px));
 }
 
 .cw-marker-track {
@@ -342,7 +342,7 @@
   border-radius: 18px;
   background: var(--cw-bg-elevated, rgba(255, 255, 255, 0.04));
   border: 1px solid var(--cw-border-subtle, rgba(255, 255, 255, 0.1));
-  backdrop-filter: blur(var(--cw-glass-blur, 18px));
+  backdrop-filter: blur(var(--cw-surface-blur, 18px));
 }
 
 .cw-storage-bar {
@@ -404,7 +404,7 @@
   overflow: hidden;
   background: rgba(11, 14, 23, 0.82);
   border: 1px solid var(--cw-border-subtle, rgba(255, 255, 255, 0.12));
-  backdrop-filter: blur(var(--cw-glass-blur, 18px));
+  backdrop-filter: blur(var(--cw-surface-blur, 18px));
 }
 
 [data-cw-mode="light"] .cw-code-ide {
@@ -482,7 +482,7 @@
   border-radius: 18px;
   background: var(--cw-bg-elevated, rgba(255, 255, 255, 0.04));
   border: 1px solid var(--cw-border-subtle, rgba(255, 255, 255, 0.1));
-  backdrop-filter: blur(var(--cw-glass-blur, 18px));
+  backdrop-filter: blur(var(--cw-surface-blur, 18px));
 }
 
 .cw-undo-row {

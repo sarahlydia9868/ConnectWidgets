@@ -104,7 +104,7 @@ fn InputsShowcase() -> Element {
             }
             ColorSwatchPopover {
                 value_hex: "#6366f1".to_string(),
-                label: "Frosted Stop Swatch".to_string(),
+                label: "Stop Swatch".to_string(),
                 on_change: move |_| {},
             }
             RotaryKnob {
@@ -163,7 +163,7 @@ fn renders_all_basic_input_controls() {
     assert!(html.contains("Verification PIN"));
     assert!(html.contains("Release Ready"));
     assert!(html.contains("data-state=\"success\""));
-    assert!(html.contains("Frosted Stop Swatch"));
+    assert!(html.contains("Stop Swatch"));
     assert!(!html.contains("type=\"color\""));
     assert!(html.contains("Bloom Gain"));
     assert!(html.contains("64.0%"));

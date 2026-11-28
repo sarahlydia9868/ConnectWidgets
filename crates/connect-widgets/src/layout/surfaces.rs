@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 #[component]
-pub fn GlassPanel(
+pub fn Panel(
     #[props(default)] class: String,
     #[props(default)] style: String,
     children: Element,
@@ -16,7 +16,7 @@ pub fn GlassPanel(
 }
 
 #[component]
-pub fn GlassCard(
+pub fn Card(
     #[props(default = false)] active: bool,
     #[props(default = false)] interactive: bool,
     #[props(default)] class: String,

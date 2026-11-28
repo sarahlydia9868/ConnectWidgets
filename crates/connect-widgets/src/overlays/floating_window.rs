@@ -194,8 +194,8 @@ pub fn FloatingWindow(
                     if allow_ghost {
                         button {
                             r#type: "button",
-                            aria_label: "Toggle ghost see-through",
-                            title: "Toggle ghost see-through glass",
+                            aria_label: "Toggle peek mode",
+                            title: "Toggle peek mode",
                             class: if is_ghost { "cw-btn-accent" } else { "cw-btn-subtle" },
                             style: "width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;cursor:pointer;",
                             onclick: move |_| ghost_mode.set(!is_ghost),

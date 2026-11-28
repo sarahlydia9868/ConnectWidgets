@@ -106,8 +106,8 @@
   padding: 10px 14px;
   border-radius: 16px;
   background: var(--cw-bg-window);
-  backdrop-filter: blur(var(--cw-glass-blur)) saturate(195%);
-  -webkit-backdrop-filter: blur(var(--cw-glass-blur)) saturate(195%);
+  backdrop-filter: blur(var(--cw-surface-blur)) saturate(195%);
+  -webkit-backdrop-filter: blur(var(--cw-surface-blur)) saturate(195%);
   border: 1px solid var(--cw-border-strong);
   box-shadow: var(--cw-shadow-window), inset 1px 1px 0 0 var(--cw-specular);
 }
@@ -259,7 +259,7 @@
   color: var(--cw-accent-light);
 }
 
-/* Ghost Window Peek-Through, Aero-Snap Preview & Minimized Window Shelf */
+/* Window Peek Mode, Aero-Snap Preview & Minimized Window Shelf */
 .cw-window {
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
@@ -271,9 +271,9 @@
 }
 
 .cw-window[data-ghost="true"] {
-  --cw-glass-alpha-window-top: 0.20;
-  --cw-glass-alpha-window-bottom: 0.28;
-  --cw-glass-blur: 10px;
+  --cw-surface-alpha-window-top: 0.20;
+  --cw-surface-alpha-window-bottom: 0.28;
+  --cw-surface-blur: 10px;
 }
 
 .cw-snap-preview {
@@ -330,8 +330,8 @@
   position: absolute;
   inset: 10px;
   border-radius: 999px;
-  backdrop-filter: blur(var(--cw-glass-blur)) saturate(195%);
-  -webkit-backdrop-filter: blur(var(--cw-glass-blur)) saturate(195%);
+  backdrop-filter: blur(var(--cw-surface-blur)) saturate(195%);
+  -webkit-backdrop-filter: blur(var(--cw-surface-blur)) saturate(195%);
   -webkit-mask-image: radial-gradient(circle, transparent 41px, #000 42px);
   mask-image: radial-gradient(circle, transparent 41px, #000 42px);
   pointer-events: none;

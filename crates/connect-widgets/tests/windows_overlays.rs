@@ -117,7 +117,7 @@ fn WindowsOverlaysProbe() -> Element {
                 on_close: move |_| {},
                 icon: Some(IconName::Lightbulb),
                 title: "Pro Tip".to_string(),
-                subtitle: "Cross-platform glass surfaces.".to_string(),
+                subtitle: "Cross-platform UI surfaces.".to_string(),
                 action_label: Some("Acknowledge".to_string()),
             }
             CommandPalette {
@@ -186,7 +186,7 @@ fn renders_resizable_window_floating_window_dialogs_and_flyouts() {
     assert!(html.contains("Build Release"));
     assert!(html.contains("Right-Click Target"));
     assert!(html.contains("data-ghost=\"false\""));
-    assert!(html.contains("Enable ghost see-through"));
+    assert!(html.contains("Enable peek mode"));
 }
 
 #[test]
@@ -236,7 +236,7 @@ fn ShelfDockProbe() -> Element {
                 )],
             }
             TourSpotlightCard {
-                steps: vec![TourStep::new("t1", "Welcome Tour", "Translucent studio guide")],
+                steps: vec![TourStep::new("t1", "Welcome Tour", "Interactive workspace guide")],
             }
             PipMiniPlayer {
                 is_open: true,
