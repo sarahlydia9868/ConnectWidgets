@@ -2,9 +2,9 @@ use connect_widgets::{
     build_sparkline_paths, cap_active_toasts, clamp_column_width, collect_tree_folder_ids,
     compute_gauge_arc_path, compute_radar_polygon_points, compute_radar_vertex,
     compute_diff_mask, compute_match_mask, compute_storage_fractions, decode_ascii_byte,
-    detect_media_kind, filter_tree_nodes, find_pattern_in_slice, format_hex_offset,
-    format_media_timestamp, group_property_rows, matches_filter_criteria, paginate_slice_bounds,
-    parse_approx_bytes, parse_delimited_table, parse_hex_offset_input, parse_hex_or_ascii_pattern,
+    detect_magic_signature, detect_media_kind, filter_tree_nodes, find_pattern_in_slice,
+    format_hex_offset, format_media_timestamp, group_property_rows, inspect_bytes_at,
+    matches_filter_criteria, paginate_slice_bounds, parse_approx_bytes, parse_delimited_table, parse_hex_offset_input, parse_hex_or_ascii_pattern,
     parse_json_str, scan_json_window_outline, transfer_selected_ids, AudioPlayer, Avatar,
     AvatarGroup, BadgeSeverity, BeforeAfterSlider, ColumnAlign, ConnectThemeProvider, DataTable,
     EmptyState, FileDropzone, FilterCriterion, FilterFieldDef, FilterOperator, FilterPillBar,
@@ -429,4 +429,11 @@ fn renders_collections_and_feedback_controls() {
     let (dmask, dcnt) = compute_diff_mask(&[0x10, 0x20, 0x30], &[0x10, 0x99, 0x30]);
     assert_eq!(dcnt, 1);
     assert_eq!(dmask, vec![false, true, false]);
+    assert_eq!(detect_magic_signature(b"\x89PNG\r\n\x1a\n"), Some("PNG"));
+    assert_eq!(detect_magic_signature(b"MZ\x90\x00"), Some("PE/EXE"));
+    assert_eq!(detect_magic_signature(b"\x1A\x45\xDF\xA3"), Some("MKV/EBML"));
+    let le = inspect_bytes_at(&[0x01, 0x02, 0x03, 0x04], 0, false).expect("le");
+    let be = inspect_bytes_at(&[0x01, 0x02, 0x03, 0x04], 0, true).expect("be");
+    assert_eq!(le.i32_val, Some(0x0403_0201));
+    assert_eq!(be.i32_val, Some(0x0102_0304));
 }
