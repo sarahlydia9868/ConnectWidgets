@@ -1,10 +1,44 @@
-use connect_widgets::{Icon, IconName};
+use connect_widgets::{
+    load_window_state, save_window_state, Icon, IconName, PersistedWindowState,
+};
 use dioxus::html::input_data::MouseButton;
 use dioxus::prelude::*;
+
+pub const GALLERY_STORAGE_KEY: &str = "connect-widgets-gallery";
 
 #[cfg(feature = "desktop")]
 fn desktop_ctx() -> Option<dioxus::desktop::DesktopContext> {
     try_consume_context::<dioxus::desktop::DesktopContext>()
+}
+
+#[cfg(feature = "desktop")]
+pub fn persist_live_window(ctx: &dioxus::desktop::DesktopContext) {
+    if cfg!(test) {
+        return;
+    }
+    let scale = ctx.window.scale_factor().max(1.0);
+    let inner = ctx.window.inner_size();
+    let (x, y) = match ctx.window.outer_position() {
+        Ok(pos) => (Some(pos.x), Some(pos.y)),
+        Err(_) => (None, None),
+    };
+    let prev = load_window_state(GALLERY_STORAGE_KEY).unwrap_or_default();
+    let maxed = ctx.window.is_maximized();
+    let (width, height) = if maxed {
+        (prev.width, prev.height)
+    } else {
+        (inner.width as f64 / scale, inner.height as f64 / scale)
+    };
+    save_window_state(
+        GALLERY_STORAGE_KEY,
+        &PersistedWindowState {
+            width,
+            height,
+            x: if maxed { prev.x } else { x },
+            y: if maxed { prev.y } else { y },
+            maximized: maxed,
+        },
+    );
 }
 
 #[cfg(feature = "desktop")]
@@ -26,8 +60,12 @@ pub fn start_header_drag(_evt: &MouseEvent) {
 pub fn toggle_header_maximize(mut max_sig: Signal<bool>) {
     if let Some(desktop) = desktop_ctx() {
         let next = !desktop.window.is_maximized();
+        if next {
+            persist_live_window(&desktop);
+        }
         desktop.window.set_maximized(next);
         max_sig.set(next);
+        persist_live_window(&desktop);
     }
 }
 
@@ -69,8 +107,12 @@ pub fn DesktopWindowControls(is_maximized: Signal<bool>) -> Element {
                     #[cfg(feature = "desktop")]
                     if let Some(ctx) = desktop_ctx() {
                         let next = !ctx.window.is_maximized();
+                        if next {
+                            persist_live_window(&ctx);
+                        }
                         ctx.window.set_maximized(next);
                         is_maximized.set(next);
+                        persist_live_window(&ctx);
                         return;
                     }
                     is_maximized.set(!maxed);
@@ -88,6 +130,7 @@ pub fn DesktopWindowControls(is_maximized: Signal<bool>) -> Element {
                 onclick: move |_| {
                     #[cfg(feature = "desktop")]
                     if let Some(ctx) = desktop_ctx() {
+                        persist_live_window(&ctx);
                         ctx.close();
                     }
                 },

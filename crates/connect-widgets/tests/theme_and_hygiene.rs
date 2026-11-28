@@ -4,8 +4,9 @@ use std::path::{Path, PathBuf};
 use connect_widgets::{
     compute_accent_palette, detect_system_accent_hex, embedded_stylesheet, is_light_hex,
     normalize_hex, parse_android_hex_token, parse_android_overlay_accent_hex,
-    parse_css_color_to_hex, ColorSwatchPicker, ConnectThemeProvider, Icon, IconName, ThemeMode,
-    ACCENT_PRESETS, DEFAULT_ACCENT_HEX,
+    parse_css_color_to_hex, ColorSwatchPicker, ConnectThemeProvider, Icon, IconName,
+    PersistedThemeConfig, PersistedWindowState, SurfaceSettings, ThemeMode, ThemePreference,
+    UiDensity, ACCENT_PRESETS, DEFAULT_ACCENT_HEX,
 };
 use dioxus::prelude::*;
 
@@ -133,6 +134,35 @@ fn renders_theme_provider_and_embedded_css() {
     assert!(auto_html.contains("data-cw-auto-accent=\"true\""));
     assert!(auto_html.contains("Auto (System)"));
     assert!(auto_html.contains("aria-pressed=\"true\""));
+
+    let cfg = PersistedThemeConfig {
+        mode_preference: ThemePreference::Light,
+        auto_accent: false,
+        accent_hex: "#10b981".to_string(),
+        reduced_motion: true,
+        surface: SurfaceSettings {
+            opacity_pct: 68.0,
+            blur_px: 18.0,
+            radius_scale: 1.1,
+            density: UiDensity::Compact,
+        },
+    };
+    let roundtrip = PersistedThemeConfig::from_kv_str(&cfg.to_kv_string()).expect("theme config");
+    assert_eq!(roundtrip.mode_preference, ThemePreference::Light);
+    assert!(!roundtrip.auto_accent);
+    assert_eq!(roundtrip.accent_hex, "#10b981");
+    assert!(roundtrip.reduced_motion);
+    assert_eq!(roundtrip.surface.density, UiDensity::Compact);
+
+    let win = PersistedWindowState {
+        width: 1440.0,
+        height: 900.0,
+        x: Some(80),
+        y: Some(60),
+        maximized: true,
+    };
+    let win_rt = PersistedWindowState::from_kv_str(&win.to_kv_string()).expect("window state");
+    assert_eq!(win_rt, win);
 }
 
 #[test]

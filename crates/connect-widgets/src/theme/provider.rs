@@ -7,6 +7,7 @@ use super::palette::{
     compute_accent_palette, normalize_hex, AccentPalette, ThemeMode, ThemePreference,
     DEFAULT_ACCENT_HEX,
 };
+use super::persistence::{load_theme_config, save_theme_config, PersistedThemeConfig};
 use super::system_accent::{
     detect_system_accent_hex, detect_system_theme_mode, parse_css_color_to_hex,
 };
@@ -111,12 +112,15 @@ pub fn ConnectThemeProvider(
     #[props(default = DEFAULT_ACCENT_HEX.to_string())] default_accent_hex: String,
     #[props(default = false)] default_auto_accent: bool,
     #[props(default = false)] reduced_motion: bool,
+    #[props(default)] storage_key: Option<String>,
     #[props(default)] class: String,
     children: Element,
 ) -> Element {
     let initial_sys_accent = use_hook(detect_system_accent_hex);
     let initial_sys_mode = use_hook(detect_system_theme_mode);
-    let mode_preference = use_signal(|| {
+    let persisted = use_hook(|| storage_key.as_deref().and_then(load_theme_config));
+
+    let init_pref = persisted.as_ref().map(|p| p.mode_preference).unwrap_or_else(|| {
         if default_auto_mode {
             ThemePreference::Auto
         } else {
@@ -126,28 +130,45 @@ pub fn ConnectThemeProvider(
             }
         }
     });
-    let mut mode = use_signal(|| {
-        if default_auto_mode {
-            initial_sys_mode.unwrap_or(default_mode)
-        } else {
-            default_mode
-        }
+    let init_auto_acc = persisted
+        .as_ref()
+        .map(|p| p.auto_accent)
+        .unwrap_or(default_auto_accent);
+    let init_custom_hex = persisted
+        .as_ref()
+        .map(|p| p.accent_hex.clone())
+        .unwrap_or_else(|| normalize_hex(&default_accent_hex));
+    let init_reduced = persisted
+        .as_ref()
+        .map(|p| p.reduced_motion)
+        .unwrap_or(reduced_motion);
+    let init_surface = persisted
+        .as_ref()
+        .map(|p| p.surface)
+        .unwrap_or_default();
+
+    let mode_preference = use_signal(|| init_pref);
+    let mut mode = use_signal(|| match init_pref {
+        ThemePreference::Dark => ThemeMode::Dark,
+        ThemePreference::Light => ThemeMode::Light,
+        ThemePreference::Auto => initial_sys_mode.unwrap_or(default_mode),
     });
     let mut system_accent_hex = use_signal(|| initial_sys_accent.clone());
-    let auto_accent = use_signal(|| default_auto_accent);
+    let auto_accent = use_signal(|| init_auto_acc);
     let mut accent_hex = use_signal(|| {
-        if default_auto_accent {
+        if init_auto_acc {
             initial_sys_accent
                 .clone()
-                .unwrap_or_else(|| normalize_hex(&default_accent_hex))
+                .unwrap_or_else(|| init_custom_hex.clone())
         } else {
-            normalize_hex(&default_accent_hex)
+            init_custom_hex
         }
     });
-    let reduced = use_signal(|| reduced_motion);
-    let surface = use_signal(SurfaceSettings::default);
+    let reduced = use_signal(|| init_reduced);
+    let surface = use_signal(|| init_surface);
     let mut viewport_el: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let mut watcher_gen = use_signal(|| 0_u64);
+    let persist_slot = use_signal(|| storage_key.clone());
 
     let ctx = ConnectThemeContext {
         mode,
@@ -160,6 +181,26 @@ pub fn ConnectThemeProvider(
         viewport_el,
     };
     use_context_provider(|| ctx);
+
+    use_effect(move || {
+        let pref = mode_preference();
+        let is_auto = auto_accent();
+        let hex = accent_hex();
+        let red = reduced();
+        let surf = surface();
+        if let Some(key) = persist_slot.read().as_deref() {
+            save_theme_config(
+                key,
+                &PersistedThemeConfig {
+                    mode_preference: pref,
+                    auto_accent: is_auto,
+                    accent_hex: hex,
+                    reduced_motion: red,
+                    surface: surf,
+                },
+            );
+        }
+    });
 
     use_effect(move || {
         let is_auto_acc = auto_accent();

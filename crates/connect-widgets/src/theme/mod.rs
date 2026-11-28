@@ -1,9 +1,14 @@
 pub mod appearance;
 pub mod palette;
+pub mod persistence;
 pub mod provider;
 pub mod system_accent;
 
 pub use appearance::{AppearancePanel, AppearancePopover, SurfaceSettings, UiDensity};
+pub use persistence::{
+    load_theme_config, load_window_state, save_theme_config, save_window_state,
+    PersistedThemeConfig, PersistedWindowState,
+};
 
 pub use palette::{
     compute_accent_palette, is_light_hex, normalize_hex, normalize_hex_with_fallback,

@@ -22,10 +22,16 @@ use crate::pages::{
 
 #[component]
 pub fn PlaygroundApp() -> Element {
+    let storage_key = if cfg!(test) {
+        None
+    } else {
+        Some(crate::window_chrome::GALLERY_STORAGE_KEY.to_string())
+    };
     rsx! {
         ConnectThemeProvider {
             default_auto_mode: true,
             default_auto_accent: true,
+            storage_key: storage_key,
             ToastProvider {
                 GalleryShell {}
             }
@@ -40,7 +46,15 @@ fn GalleryShell() -> Element {
     let mut search_query = use_signal(String::new);
     let mut palette_open = use_signal(|| false);
     let mut shortcuts_open = use_signal(|| false);
-    let win_maximized = use_signal(|| false);
+    let win_maximized = use_signal(|| {
+        if cfg!(test) {
+            false
+        } else {
+            connect_widgets::load_window_state(crate::window_chrome::GALLERY_STORAGE_KEY)
+                .map(|s| s.maximized)
+                .unwrap_or(false)
+        }
+    });
 
     let shortcut_groups = vec![
         ShortcutGroup::new(
