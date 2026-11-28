@@ -49,7 +49,8 @@ theme.backdrop.write().style = BackdropStyle::Snow;
 
 `BackdropSettings` controls the animated stage rendered behind `NavigationView` or any `AnimatedBackdrop`:
 - `ambient_enabled: bool` (default `true` — toggles the drifting radial ambient layer independently of particles)
-- `style: BackdropStyle` — `None`, `Particles` (default), `Stars`, `Snow`, `Fireflies`, `Bokeh`, `Bubbles`, `Petals`
+- `style: BackdropStyle` — `None`, `Particles` (default), `Stars`, `Snow`, `Fireflies`, `Bokeh`, `Bubbles`, `Petals`, `Aurora`, `Constellation`, `Meteors`, `Rain`
+- `mouse_effect: MouseEffect` — `Spotlight` (default), `Trail`, `Ripples`, `Sparkles`, `Orbit`, `Field`
 - `intensity_pct: f64` (`10.0..=100.0`, default `78.0`)
 - `speed_pct: f64` (`20.0..=200.0`, default `100.0`)
 - `mouse_reactive: bool` (default `true`)
