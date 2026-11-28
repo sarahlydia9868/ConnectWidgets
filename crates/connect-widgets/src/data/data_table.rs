@@ -268,7 +268,7 @@ pub fn DataTable(
                             }
                             for row in visible_rows.iter() {
                                 {
-                                    let row_id = row.id.clone();
+                                    let (row_id, key_id) = (row.id.clone(), row.id.clone());
                                     let selected = selected_row_ids.contains(&row_id);
                                     let current_sel = selected_row_ids.clone();
                                     let row_h_style = virtual_row_height
@@ -276,7 +276,7 @@ pub fn DataTable(
                                         .unwrap_or_default();
                                     rsx! {
                                         tr {
-                                            key: "{row_id}",
+                                            key: "{key_id}",
                                             "data-selected": "{selected}",
                                             style: "{row_h_style}",
                                             if selectable {

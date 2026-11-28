@@ -176,7 +176,7 @@ pub fn RadialPieMenu(
                         let sid = sl.id.clone();
                         rsx! {
                             path {
-                                key: "wedge-{sid}",
+                                key: "wedge-{sl.id}",
                                 d: "{d}",
                                 "data-hovered": "{is_hov}",
                                 "data-danger": "{sl.danger}",
@@ -200,7 +200,7 @@ pub fn RadialPieMenu(
                     let sid = sl.id.clone();
                     rsx! {
                         button {
-                            key: "lbl-{sid}",
+                            key: "lbl-{sl.id}",
                             r#type: "button",
                             role: "menuitem",
                             aria_label: "{sl.label}",

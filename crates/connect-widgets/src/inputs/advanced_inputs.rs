@@ -216,7 +216,7 @@ pub fn TagInput(
                         let current_list = tags.clone();
                         rsx! {
                             TagChip {
-                                key: "{tag_lbl}-{idx}",
+                                key: "{tag}-{idx}",
                                 label: tag_lbl,
                                 on_remove: if disabled {
                                     None

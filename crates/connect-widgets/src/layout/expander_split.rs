@@ -114,7 +114,7 @@ pub fn Accordion(
             class: "cw-stack-sm cw-w-full",
             for item in items.iter() {
                 {
-                    let id = item.id.clone();
+                    let (id, key_id) = (item.id.clone(), item.id.clone());
                     let is_open = open_id().as_deref() == Some(id.as_str());
                     let title = item.title.clone();
                     let subtitle = item.subtitle.clone();
@@ -122,7 +122,7 @@ pub fn Accordion(
                     let content = item.content.clone();
                     rsx! {
                         div {
-                            key: "{id}",
+                            key: "{key_id}",
                             class: "cw-card cw-w-full",
                             style: "border-radius:16px;overflow:hidden;",
                             button {

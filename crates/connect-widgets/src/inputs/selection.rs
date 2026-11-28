@@ -193,7 +193,7 @@ pub fn RadioGroup(
                 for opt in options.iter() {
                     {
                         let selected = opt.value == value;
-                        let opt_val = opt.value.clone();
+                        let (opt_val, key_val) = (opt.value.clone(), opt.value.clone());
                         let opt_lbl = opt.label.clone();
                         let opt_desc = opt.description.clone();
                         let opt_disabled = opt.disabled;
@@ -204,7 +204,7 @@ pub fn RadioGroup(
                         };
                         rsx! {
                             label {
-                                key: "{opt_val}",
+                                key: "{key_val}",
                                 class: "cw-row",
                                 style: if opt_disabled {
                                     "align-items:flex-start;opacity:0.45;cursor:not-allowed;"

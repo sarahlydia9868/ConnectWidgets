@@ -147,7 +147,7 @@ pub fn SegmentedControl(
                     };
                     rsx! {
                         button {
-                            key: "{opt_id}",
+                            key: "{opt.id}",
                             r#type: "button",
                             role: "tab",
                             aria_selected: "{active}",
@@ -205,7 +205,7 @@ pub fn PivotTabs(
                     };
                     rsx! {
                         button {
-                            key: "{tab_id}",
+                            key: "{tab.id}",
                             r#type: "button",
                             role: "tab",
                             aria_selected: "{active}",
@@ -314,7 +314,7 @@ pub fn TabView(
                         let tab_icon = tab.icon;
                         rsx! {
                             div {
-                                key: "{tab_id}",
+                                key: "{tab.id}",
                                 role: "tab",
                                 aria_selected: "{active}",
                                 "data-active": "{active}",

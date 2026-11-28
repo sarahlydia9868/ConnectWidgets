@@ -222,7 +222,7 @@ pub fn CommandPalette(
                                 let highlighted = idx == active_hi;
                                 rsx! {
                                     div {
-                                        key: "{item_id}",
+                                        key: "{item.id}",
                                         if show_group {
                                             div {
                                                 class: "cw-label-caps",

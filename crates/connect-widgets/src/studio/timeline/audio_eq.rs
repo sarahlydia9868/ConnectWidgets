@@ -241,7 +241,7 @@ pub fn ParametricEqGraph(
                         let num = idx + 1;
                         rsx! {
                             button {
-                                key: "{bid}",
+                                key: "{band.id}",
                                 r#type: "button",
                                 aria_label: "EQ band {num}",
                                 title: "Drag to tune frequency & gain (Double-click resets to 0 dB)",

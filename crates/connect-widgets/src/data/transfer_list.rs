@@ -84,11 +84,11 @@ pub fn TransferList(
                     class: "cw-transfer-list",
                     for item in available.iter() {
                         {
-                            let iid = item.id.clone();
+                            let (iid, key_id) = (item.id.clone(), item.id.clone());
                             let is_chk = checked_ids.read().iter().any(|x| x == &iid);
                             rsx! {
                                 div {
-                                    key: "av-{iid}",
+                                    key: "av-{key_id}",
                                     class: "cw-transfer-row",
                                     Checkbox {
                                         checked: is_chk,
@@ -177,11 +177,11 @@ pub fn TransferList(
                     class: "cw-transfer-list",
                     for item in assigned.iter() {
                         {
-                            let iid = item.id.clone();
+                            let (iid, key_id) = (item.id.clone(), item.id.clone());
                             let is_chk = checked_ids.read().iter().any(|x| x == &iid);
                             rsx! {
                                 div {
-                                    key: "as-{iid}",
+                                    key: "as-{key_id}",
                                     class: "cw-transfer-row",
                                     Checkbox {
                                         checked: is_chk,

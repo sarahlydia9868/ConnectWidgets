@@ -347,7 +347,7 @@ pub fn ListView(
                     class: "cw-listview-body",
                     for item in visible {
                         {
-                            let id = item.id.clone();
+                            let (id, key_id) = (item.id.clone(), item.id.clone());
                             let ctx_id = item.id.clone();
                             let ctx_sel_id = item.id.clone();
                             let more_id = item.id.clone();
@@ -366,7 +366,7 @@ pub fn ListView(
                             let vis_snapshot = visible_ids.clone();
                             rsx! {
                                 div {
-                                    key: "{id}",
+                                    key: "{key_id}",
                                     role: "option",
                                     tabindex: "0",
                                     aria_selected: "{active}",

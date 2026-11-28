@@ -346,7 +346,7 @@ pub fn NodeGraphEditor(
                                     let stroke_hex = src_n.accent_hex.clone();
                                     rsx! {
                                         path {
-                                            key: "{eid}",
+                                            key: "{edge.id}",
                                             d: "{d_str}",
                                             class: "cw-nodegraph-wire",
                                             stroke: "{stroke_hex}",

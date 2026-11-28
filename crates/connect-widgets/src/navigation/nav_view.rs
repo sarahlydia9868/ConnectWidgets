@@ -61,7 +61,7 @@ fn render_nav_button(
     on_pick: EventHandler<String>,
 ) -> Element {
     let active = item.id == active_id;
-    let item_id = item.id.clone();
+    let (item_id, key_id) = (item.id.clone(), item.id.clone());
     let item_label = item.label.clone();
     let item_icon = item.icon;
     let item_badge = item.badge.clone();
@@ -79,7 +79,7 @@ fn render_nav_button(
 
     rsx! {
         button {
-            key: "{item_id}",
+            key: "{key_id}",
             r#type: "button",
             title: "{title_attr}",
             "data-active": "{active}",

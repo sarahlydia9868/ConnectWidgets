@@ -157,11 +157,11 @@ pub fn FilterPillBar(
             class: "cw-filter-bar",
             for crit in criteria.iter() {
                 {
-                    let cid = crit.id.clone();
+                    let (cid, key_id) = (crit.id.clone(), crit.id.clone());
                     let snapshot = criteria.clone();
                     rsx! {
                         div {
-                            key: "{cid}",
+                            key: "{key_id}",
                             class: "cw-filter-pill cw-anim-pop",
                             span { class: "cw-text-muted", "{crit.field_label}" }
                             span { class: "cw-mono cw-text-accent", style: "font-size:10.5px;", "{crit.operator.label()}" }
@@ -231,10 +231,10 @@ pub fn FilterPillBar(
                                     style: "gap:5px;",
                                     for sug in fd.suggestions.iter() {
                                         {
-                                            let s_val = sug.clone();
+                                            let (s_val, key_val) = (sug.clone(), sug.clone());
                                             rsx! {
                                                 button {
-                                                    key: "{s_val}",
+                                                    key: "{key_val}",
                                                     r#type: "button",
                                                     class: "cw-btn-standard cw-mono",
                                                     style: "height:22px;padding:0 8px;border-radius:999px;font-size:10.5px;cursor:pointer;",

@@ -88,10 +88,10 @@ pub fn StorageMeter(
                         };
                         let dim_attr = if dimmed { "true" } else { "false" };
                         let seg_style = format!("width:{pct:.2}%;background:{};", seg.color_hex);
-                        let sid = seg.id.clone();
+                        let (sid, key_id) = (seg.id.clone(), seg.id.clone());
                         rsx! {
                             div {
-                                key: "{sid}",
+                                key: "{key_id}",
                                 class: "cw-storage-seg",
                                 "data-dimmed": "{dim_attr}",
                                 style: "{seg_style}",
@@ -107,11 +107,11 @@ pub fn StorageMeter(
                 style: "gap:8px;",
                 for seg in segments.iter() {
                     {
-                        let sid = seg.id.clone();
+                        let (sid, key_id) = (seg.id.clone(), seg.id.clone());
                         let val_txt = format!("{} · {}", seg.label, format_mb(seg.used_mb));
                         rsx! {
                             span {
-                                key: "leg-{sid}",
+                                key: "leg-{key_id}",
                                 class: "cw-radar-legend-pill",
                                 style: "cursor:pointer;",
                                 onmouseenter: move |_| hovered_id.set(Some(sid.clone())),

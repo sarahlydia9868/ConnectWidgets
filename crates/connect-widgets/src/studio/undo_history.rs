@@ -181,7 +181,7 @@ pub fn MacroActionStrip(
                         };
                         rsx! {
                             button {
-                                key: "{mid}",
+                                key: "{item.id}",
                                 r#type: "button",
                                 class: "cw-macro-btn",
                                 onclick: move |_| on_trigger.call(mid.clone()),

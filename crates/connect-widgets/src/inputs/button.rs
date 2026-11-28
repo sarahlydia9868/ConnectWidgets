@@ -259,12 +259,12 @@ pub fn SplitButton(
                 on_close: move |_| open.set(false),
                 for item in items.iter() {
                     {
-                        let item_id = item.id.clone();
+                        let (item_id, key_id) = (item.id.clone(), item.id.clone());
                         let item_label = item.label.clone();
                         let item_icon = item.icon;
                         rsx! {
                             button {
-                                key: "{item_id}",
+                                key: "{key_id}",
                                 r#type: "button",
                                 role: "menuitem",
                                 class: "cw-menu-item",
@@ -334,12 +334,12 @@ pub fn DropDownButton(
                 on_close: move |_| open.set(false),
                 for item in items.iter() {
                     {
-                        let item_id = item.id.clone();
+                        let (item_id, key_id) = (item.id.clone(), item.id.clone());
                         let item_label = item.label.clone();
                         let item_icon = item.icon;
                         rsx! {
                             button {
-                                key: "{item_id}",
+                                key: "{key_id}",
                                 r#type: "button",
                                 role: "menuitem",
                                 class: "cw-menu-item",

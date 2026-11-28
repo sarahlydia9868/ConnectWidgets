@@ -166,7 +166,7 @@ pub fn AssetTileGrid(
 
                         rsx! {
                             div {
-                                key: "{tid}",
+                                key: "{tile.id}",
                                 "data-selected": "{is_selected}",
                                 class: "cw-asset-card",
                                 onclick: move |_| {

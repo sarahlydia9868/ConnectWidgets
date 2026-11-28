@@ -233,7 +233,7 @@ pub fn ColorSwatchPicker(
                         let check_color = if light { "color:#0f172a;" } else { "color:#ffffff;" };
                         rsx! {
                             button {
-                                key: "{sw_hex}",
+                                key: "{sw.hex}",
                                 r#type: "button",
                                 title: "{sw_name}",
                                 aria_label: "{sw_name}",

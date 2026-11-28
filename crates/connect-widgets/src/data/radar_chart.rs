@@ -331,11 +331,11 @@ pub fn SparkBarList(
                         .unwrap_or_else(|| "var(--cw-accent-primary)".to_string());
                     let is_sel = selected_id.as_deref() == Some(item.id.as_str());
                     let sel_attr = if is_sel { "true" } else { "false" };
-                    let row_id = item.id.clone();
+                    let (row_id, key_id) = (item.id.clone(), item.id.clone());
                     let style_fill = format!("width:{pct:.1}%;background:{fill_color};");
                     rsx! {
                         button {
-                            key: "{row_id}",
+                            key: "{key_id}",
                             r#type: "button",
                             role: "listitem",
                             class: "cw-sparkbar-row",

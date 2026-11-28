@@ -128,10 +128,10 @@ pub fn MasterDetailView(
                         for item in visible {
                             {
                                 let active = selected_id.as_deref() == Some(item.id.as_str());
-                                let iid = item.id.clone();
+                                let (iid, key_id) = (item.id.clone(), item.id.clone());
                                 rsx! {
                                     button {
-                                        key: "{iid}",
+                                        key: "{key_id}",
                                         r#type: "button",
                                         role: "option",
                                         aria_selected: "{active}",

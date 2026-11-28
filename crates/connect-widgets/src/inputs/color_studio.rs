@@ -373,10 +373,10 @@ pub fn HsvColorPicker(
                     span { class: "cw-label-caps", "Recent" }
                     for hex in recent.read().iter() {
                         {
-                            let sw = hex.clone();
+                            let (sw, key_sw) = (hex.clone(), hex.clone());
                             rsx! {
                                 button {
-                                    key: "{sw}",
+                                    key: "{key_sw}",
                                     r#type: "button",
                                     title: "{sw}",
                                     aria_label: "Recent color {sw}",

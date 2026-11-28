@@ -276,7 +276,7 @@ pub fn MinimizedWindowShelf(
             for item in items {
                 ShelfPillButton {
                     key: "{item.id}",
-                    item,
+                    item: item.clone(),
                     on_restore,
                 }
             }

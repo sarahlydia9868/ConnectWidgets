@@ -135,7 +135,7 @@ pub fn ContextMenuArea(
                             let is_hi = cur_hi == Some(idx);
                             rsx! {
                                 div {
-                                    key: "{id}",
+                                    key: "{item.id}",
                                     if div_before {
                                         div { style: "height:1px;background:var(--cw-border);margin:4px 0;" }
                                     }

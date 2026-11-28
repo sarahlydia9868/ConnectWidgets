@@ -119,7 +119,7 @@ pub(crate) fn render_item_context_menu(
                     border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:2px;",
             for item in items.iter() {
                 {
-                    let act_id = item.id.clone();
+                    let (act_id, key_id) = (item.id.clone(), item.id.clone());
                     let t_id = target_id.clone();
                     let lbl = item.label.clone();
                     let ic = item.icon;
@@ -129,7 +129,7 @@ pub(crate) fn render_item_context_menu(
                     let disabled = item.disabled;
                     rsx! {
                         div {
-                            key: "{act_id}",
+                            key: "{key_id}",
                             if div_before {
                                 div { style: "height:1px;background:var(--cw-border);margin:4px 0;" }
                             }
@@ -180,7 +180,7 @@ fn render_tree_branch(
     est_menu_h: f64,
 ) -> Element {
     let theme = use_connect_theme();
-    let id = node.id.clone();
+    let (id, key_id) = (node.id.clone(), node.id.clone());
     let ctx_id = node.id.clone();
     let ctx_sel_id = node.id.clone();
     let more_id = node.id.clone();
@@ -197,7 +197,7 @@ fn render_tree_branch(
 
     rsx! {
         div {
-            key: "{id}",
+            key: "{key_id}",
             class: "cw-stack-xs",
             style: "gap:2px;",
             button {

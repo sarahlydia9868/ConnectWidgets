@@ -364,11 +364,11 @@ pub(crate) fn StageGuidesLayer(
         }
         for cg in custom_guides {
             {
-                let cid = cg.id.clone();
+                let (cid, key_id) = (cg.id.clone(), cg.id.clone());
                 match cg.axis {
                     GuideAxis::Vertical => rsx! {
                         div {
-                            key: "cgv-{cid}",
+                            key: "cgv-{key_id}",
                             title: "Double-click to remove custom guide",
                             class: "cw-canvas-custom-guide-v",
                             style: "left:{cg.position:.1}px;",
@@ -381,7 +381,7 @@ pub(crate) fn StageGuidesLayer(
                     },
                     GuideAxis::Horizontal => rsx! {
                         div {
-                            key: "cgh-{cid}",
+                            key: "cgh-{key_id}",
                             title: "Double-click to remove custom guide",
                             class: "cw-canvas-custom-guide-h",
                             style: "top:{cg.position:.1}px;",

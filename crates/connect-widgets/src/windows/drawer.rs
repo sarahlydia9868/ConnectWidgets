@@ -130,7 +130,7 @@ pub fn DrawerShell(
                                 let icon_cls = if active { "cw-text-accent" } else { "cw-text-muted" };
                                 rsx! {
                                     button {
-                                        key: "{tab_id}",
+                                        key: "{tab.id}",
                                         r#type: "button",
                                         role: "tab",
                                         aria_selected: "{active}",

@@ -208,14 +208,14 @@ pub fn ComboBox(
                         {
                             let active = opt.value == value;
                             let highlighted = idx == active_hi;
-                            let opt_val = opt.value.clone();
+                            let (opt_val, key_val) = (opt.value.clone(), opt.value.clone());
                             let opt_lbl = opt.label.clone();
                             let opt_desc = opt.description.clone();
                             let opt_icon = opt.icon;
                             let opt_disabled = opt.disabled;
                             rsx! {
                                 button {
-                                    key: "{opt_val}",
+                                    key: "{key_val}",
                                     r#type: "button",
                                     role: "option",
                                     aria_selected: "{active}",

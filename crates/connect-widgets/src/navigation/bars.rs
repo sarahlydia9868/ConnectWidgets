@@ -48,7 +48,7 @@ pub fn BreadcrumbBar(
                         };
                         rsx! {
                             li {
-                                key: "{item_id}",
+                                key: "{item.id}",
                                 class: "{li_cls}",
                                 style: if is_last { "gap:6px;min-width:0;" } else { "gap:6px;flex-shrink:0;" },
                                 if can_click {
@@ -136,7 +136,7 @@ pub fn CommandBar(
                     };
                     rsx! {
                         button {
-                            key: "{cmd_id}",
+                            key: "{cmd.id}",
                             r#type: "button",
                             disabled: cmd_disabled,
                             class: "{cls}",
@@ -178,7 +178,7 @@ pub fn CommandBar(
                                 let cmd_icon = cmd.icon;
                                 rsx! {
                                     button {
-                                        key: "{cmd_id}",
+                                        key: "{cmd.id}",
                                         r#type: "button",
                                         role: "menuitem",
                                         class: "cw-menu-item",

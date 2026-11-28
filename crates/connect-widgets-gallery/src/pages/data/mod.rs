@@ -155,7 +155,7 @@ fn TablesAndTreesSection() -> Element {
                                 let t_rm = tag.clone();
                                 rsx! {
                                     TagChip {
-                                        key: "{t_lbl}",
+                                        key: "{tag}",
                                         label: t_lbl,
                                         on_remove: Some(EventHandler::new(move |_| {
                                             tags.write().retain(|x| x != &t_rm);

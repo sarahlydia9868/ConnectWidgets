@@ -164,7 +164,7 @@ fn ToastViewport() -> Element {
             for item in list {
                 ToastItemSlot {
                     key: "{item.id}",
-                    item,
+                    item: item.clone(),
                 }
             }
         }
