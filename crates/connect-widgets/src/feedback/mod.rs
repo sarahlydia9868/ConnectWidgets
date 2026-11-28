@@ -3,6 +3,7 @@ pub mod charts;
 pub mod gauge_meter;
 pub mod media;
 pub mod notification_center;
+pub mod radar_chart;
 pub mod status;
 pub mod telemetry;
 pub mod toast;
@@ -15,6 +16,10 @@ pub use charts::{
 pub use gauge_meter::{compute_gauge_arc_path, GaugeMeter};
 pub use media::{Avatar, AvatarGroup, EmptyState, FileDropzone, PresenceStatus, Skeleton};
 pub use notification_center::NotificationCenterPopover;
+pub use radar_chart::{
+    compute_radar_polygon_points, compute_radar_vertex, RadarAxis, RadarSeries, RadarSpiderChart,
+    SparkBarItem, SparkBarList,
+};
 pub use status::{BadgeSeverity, InfoBadge, InfoBar, ProgressBar, ProgressRing, StatusSeverity};
 pub use telemetry::{
     build_sparkline_paths, Sparkline, StatCard, Timeline, TimelineItem, TrendDirection,

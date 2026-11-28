@@ -42,6 +42,8 @@ pub fn StatusInfoPage() -> Element {
 
                 crate::pages::charts_and_kanban_demo::ChartsWaveformDemoSection {}
 
+                crate::pages::radar_metrics_demo::RadarMetricsDemoSection {}
+
                 ControlSampleCard {
                     full_span: true,
                     title: "StatCard, Sparkline & Timeline".to_string(),

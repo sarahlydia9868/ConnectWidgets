@@ -1,0 +1,95 @@
+/* Wave 4 Studio & Telemetry Widgets */
+
+.cw-radar-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--cw-bg-elevated, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--cw-border-subtle, rgba(255, 255, 255, 0.1));
+  backdrop-filter: blur(var(--cw-glass-blur, 18px));
+}
+
+.cw-radar-svg-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.cw-radar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.cw-radar-legend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cw-fg-primary);
+  background: rgba(127, 134, 156, 0.1);
+  border: 1px solid var(--cw-border-subtle, rgba(255, 255, 255, 0.1));
+}
+
+.cw-radar-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.cw-sparkbar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--cw-bg-elevated, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--cw-border-subtle, rgba(255, 255, 255, 0.1));
+  backdrop-filter: blur(var(--cw-glass-blur, 18px));
+}
+
+.cw-sparkbar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  background: transparent;
+  border: 1px solid transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.cw-sparkbar-row:hover {
+  background: rgba(127, 134, 156, 0.09);
+}
+
+.cw-sparkbar-row[data-selected="true"] {
+  background: color-mix(in srgb, var(--cw-accent-primary) 12%, transparent);
+  border-color: var(--cw-accent-border, rgba(124, 105, 239, 0.45));
+}
+
+.cw-sparkbar-track {
+  position: relative;
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(127, 134, 156, 0.16);
+}
+
+.cw-sparkbar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}

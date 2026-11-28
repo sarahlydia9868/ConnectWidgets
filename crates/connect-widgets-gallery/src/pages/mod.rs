@@ -13,6 +13,7 @@ pub mod media_transport_demo;
 pub mod nav_and_layout;
 pub mod node_studio_demo;
 pub mod pixel_and_nineslice_demo;
+pub mod radar_metrics_demo;
 pub mod status_and_theme;
 pub mod studio_panels_demo;
 pub mod studio_timeline_demo;

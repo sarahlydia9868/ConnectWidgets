@@ -1,13 +1,14 @@
 use connect_widgets::{
-    build_sparkline_paths, cap_active_toasts, compute_gauge_arc_path, matches_filter_criteria,
-    parse_json_str, transfer_selected_ids, Avatar, AvatarGroup, BadgeSeverity, BeforeAfterSlider,
-    ColumnAlign, ConnectThemeProvider, DataTable, EmptyState, FileDropzone, FilterCriterion,
-    FilterFieldDef, FilterOperator, FilterPillBar, GaugeMeter, IconName, InfoBadge, InfoBar,
-    JsonTreeInspector, ListItem, ListView, MasterDetailView, MasterItem, NotificationCenterPopover,
-    PresenceStatus, ProgressBar, ProgressRing, PropertyEntry, PropertyList, Skeleton, Sparkline,
-    StatCard, StatusSeverity, TableCell, TableColumn, TableRow, TagChip, Timeline, TimelineItem,
-    ToastMessage, ToastProvider, TransferItem, TransferList, TreeNode, TreeView, TrendDirection,
-    MAX_VISIBLE_TOASTS,
+    build_sparkline_paths, cap_active_toasts, compute_gauge_arc_path, compute_radar_polygon_points,
+    compute_radar_vertex, matches_filter_criteria, parse_json_str, transfer_selected_ids, Avatar,
+    AvatarGroup, BadgeSeverity, BeforeAfterSlider, ColumnAlign, ConnectThemeProvider, DataTable,
+    EmptyState, FileDropzone, FilterCriterion, FilterFieldDef, FilterOperator, FilterPillBar,
+    GaugeMeter, IconName, InfoBadge, InfoBar, JsonTreeInspector, ListItem, ListView,
+    MasterDetailView, MasterItem, NotificationCenterPopover, PresenceStatus, ProgressBar,
+    ProgressRing, PropertyEntry, PropertyList, RadarAxis, RadarSeries, RadarSpiderChart, Skeleton,
+    SparkBarItem, SparkBarList, Sparkline, StatCard, StatusSeverity, TableCell, TableColumn,
+    TableRow, TagChip, Timeline, TimelineItem, ToastMessage, ToastProvider, TransferItem,
+    TransferList, TreeNode, TreeView, TrendDirection, MAX_VISIBLE_TOASTS,
 };
 use dioxus::prelude::*;
 
@@ -137,6 +138,23 @@ fn CollectionsFeedbackProbe() -> Element {
                     assigned: vec![TransferItem::new("b", "Target B")],
                     on_change: move |_| {},
                 }
+                RadarSpiderChart {
+                    title: Some("Spider Profile".to_string()),
+                    axes: vec![
+                        RadarAxis::new("fps", "FPS", 100.0),
+                        RadarAxis::new("mem", "RAM", 100.0),
+                        RadarAxis::new("gpu", "GPU", 100.0),
+                        RadarAxis::new("wasm", "WASM", 100.0),
+                    ],
+                    series: vec![RadarSeries::new("s1", "Turbo", vec![90.0, 80.0, 85.0, 95.0], "#38bdf8")],
+                }
+                SparkBarList {
+                    title: Some("Pass Timings".to_string()),
+                    items: vec![
+                        SparkBarItem::new("p1", "Blur Pass", 1.5, "1.5 ms"),
+                        SparkBarItem::new("p2", "SVG Batch", 0.75, "0.75 ms"),
+                    ],
+                }
             }
         }
     }
@@ -227,4 +245,17 @@ fn renders_collections_and_feedback_controls() {
     assert!(av.is_empty() && asg.len() == 1);
     assert!(html.contains("JSON State Tree"));
     assert!(html.contains("Target A"));
+    assert!(html.contains("Spider Profile"));
+    assert!(html.contains("Pass Timings"));
+    assert!(html.contains("Blur Pass"));
+
+    let (top_x, top_y) = compute_radar_vertex(100.0, 100.0, 50.0, 0, 4, 1.0);
+    assert!((top_x - 100.0).abs() < 1e-4 && (top_y - 50.0).abs() < 1e-4);
+    let axes = vec![
+        RadarAxis::new("a", "A", 100.0),
+        RadarAxis::new("b", "B", 100.0),
+        RadarAxis::new("c", "C", 100.0),
+    ];
+    let poly = compute_radar_polygon_points(100.0, 100.0, 40.0, &axes, &[100.0, 50.0, 100.0]);
+    assert_eq!(poly.split_whitespace().count(), 3);
 }
