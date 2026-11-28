@@ -189,6 +189,8 @@ pub fn ConnectThemeProvider(
     let backdrop = use_signal(|| init_backdrop);
     let mut viewport_el: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let mut watcher_gen = use_signal(|| 0_u64);
+    let mut save_gen = use_signal(|| 0_u64);
+    let mut skip_initial_save = use_signal(|| true);
     let persist_slot = use_signal(|| storage_key.clone());
 
     let ctx = ConnectThemeContext {
@@ -205,25 +207,73 @@ pub fn ConnectThemeProvider(
     use_context_provider(|| ctx);
 
     use_effect(move || {
+        let _ = document::eval(
+            r#"
+            if (!window.__cwCardSpotInit) {
+                window.__cwCardSpotInit = true;
+                let activeCard = null, cx = 0, cy = 0, spotRaf = 0;
+                const clearSpot = () => {
+                    if (activeCard) {
+                        activeCard.removeAttribute('data-spot');
+                        activeCard = null;
+                    }
+                };
+                window.addEventListener('pointermove', (e) => {
+                    const next = e.target && e.target.closest ? e.target.closest('.cw-card-interactive') : null;
+                    if (next !== activeCard) {
+                        if (activeCard) activeCard.removeAttribute('data-spot');
+                        activeCard = next;
+                    }
+                    if (!activeCard) return;
+                    cx = e.clientX; cy = e.clientY;
+                    if (!spotRaf) {
+                        spotRaf = requestAnimationFrame(() => {
+                            spotRaf = 0;
+                            if (!activeCard) return;
+                            const r = activeCard.getBoundingClientRect();
+                            activeCard.setAttribute('data-spot', 'true');
+                            activeCard.style.setProperty('--cw-spot-x', (cx - r.left).toFixed(1) + 'px');
+                            activeCard.style.setProperty('--cw-spot-y', (cy - r.top).toFixed(1) + 'px');
+                        });
+                    }
+                }, { passive: true });
+                window.addEventListener('pointerleave', clearSpot, { passive: true });
+            }
+            "#,
+        );
+    });
+
+    use_effect(move || {
         let pref = mode_preference();
         let is_auto = auto_accent();
         let hex = accent_hex();
         let red = reduced();
         let surf = surface();
         let bd = backdrop();
-        if let Some(key) = persist_slot.read().as_deref() {
-            save_theme_config(
-                key,
-                &PersistedThemeConfig {
-                    mode_preference: pref,
-                    auto_accent: is_auto,
-                    accent_hex: hex,
-                    reduced_motion: red,
-                    surface: surf,
-                    backdrop: bd,
-                },
-            );
+        if *skip_initial_save.peek() {
+            skip_initial_save.set(false);
+            return;
         }
+        let Some(key) = persist_slot.read().clone() else {
+            return;
+        };
+        let my_gen = *save_gen.peek() + 1;
+        save_gen.set(my_gen);
+        let cfg = PersistedThemeConfig {
+            mode_preference: pref,
+            auto_accent: is_auto,
+            accent_hex: hex,
+            reduced_motion: red,
+            surface: surf,
+            backdrop: bd,
+        };
+        spawn(async move {
+            let mut timer = document::eval("setTimeout(() => { try { dioxus.send(true); } catch (_) {} }, 220);");
+            let _ = timer.recv::<bool>().await;
+            if *save_gen.peek() == my_gen {
+                save_theme_config(&key, &cfg);
+            }
+        });
     });
 
     use_effect(move || {
