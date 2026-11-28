@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 
 use crate::feedback::{BadgeSeverity, InfoBadge};
 use crate::icons::{Icon, IconName};
-use crate::input::{Button, ButtonVariant, ControlSize};
+use crate::inputs::{Button, ButtonVariant, ControlSize};
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct TourStep {

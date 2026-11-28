@@ -1,29 +1,28 @@
-pub mod canvas;
-pub mod collections;
+pub mod code;
+pub mod data;
 pub mod datetime;
 pub mod feedback;
 pub mod icons;
-pub mod input;
+pub mod inputs;
 pub mod layout;
 pub mod navigation;
 pub mod overlays;
-pub mod text;
+pub mod studio;
 pub mod theme;
-pub mod timeline;
+pub mod windows;
 
 pub const CONNECT_WIDGETS_VERSION: &str = env!("CARGO_PKG_VERSION");
 
-pub use canvas::*;
-pub use collections::*;
+pub use code::*;
+pub use data::*;
 pub use datetime::*;
 pub use feedback::*;
 pub use icons::{Icon, IconName};
-pub use input::*;
+pub use inputs::*;
 pub use layout::*;
 pub use navigation::*;
 pub use overlays::*;
-pub use text::*;
-pub use timeline::*;
+pub use studio::*;
 pub use theme::{
     compute_accent_palette, detect_system_accent_hex, detect_system_theme_mode,
     embedded_stylesheet, is_light_hex, normalize_hex, normalize_hex_with_fallback,
@@ -32,3 +31,4 @@ pub use theme::{
     ConnectThemeContext, ConnectThemeProvider, SurfaceSettings, ThemeMode, ThemePreference,
     UiDensity, ACCENT_PRESETS, DEFAULT_ACCENT_HEX,
 };
+pub use windows::*;

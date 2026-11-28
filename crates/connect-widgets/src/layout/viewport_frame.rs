@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 
-use crate::input::{Button, ButtonVariant, ControlSize};
+use crate::inputs::{Button, ButtonVariant, ControlSize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DevicePreset {

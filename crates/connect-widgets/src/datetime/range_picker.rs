@@ -4,7 +4,7 @@ use super::date_utils::{
     build_month_grid, days_in_month, parse_iso_parts, step_month, MONTH_NAMES_LONG, WEEKDAY_SHORT,
 };
 use crate::icons::{Icon, IconName};
-use crate::input::{Button, ButtonVariant, ControlSize};
+use crate::inputs::{Button, ButtonVariant, ControlSize};
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct DateRangeValue {

@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 
 use super::anchored_flyout::AnchoredFlyout;
 use crate::icons::{Icon, IconName};
-use crate::input::{Button, ButtonVariant, ControlSize};
+use crate::inputs::{Button, ButtonVariant, ControlSize};
 
 #[component]
 pub fn Popover(

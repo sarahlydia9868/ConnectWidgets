@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use dioxus::prelude::*;
 
 use crate::icons::{Icon, IconName};
-use crate::overlays::{FloatingPosition, FloatingWindow};
+use crate::windows::{FloatingPosition, FloatingWindow};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum DockZone {

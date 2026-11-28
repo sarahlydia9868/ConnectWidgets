@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 
 use super::flyouts::FlyoutMenuItem;
 use crate::icons::{Icon, IconName};
-use crate::text::Kbd;
+use crate::code::Kbd;
 use crate::theme::use_connect_theme;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
