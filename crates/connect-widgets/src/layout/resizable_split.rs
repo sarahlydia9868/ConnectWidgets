@@ -116,10 +116,12 @@ pub fn ResizableSplitPane(
         }
 
         div {
-            class: "cw-card cw-w-full {class}",
+            "data-dir": if is_horiz { "horizontal" } else { "vertical" },
+            class: "cw-card cw-w-full cw-split-pane {class}",
             style: "{container_style}",
             onmounted: move |evt| container_el.set(Some(evt.data())),
             div {
+                class: "cw-split-first",
                 style: "{first_style}",
                 {first}
             }
@@ -128,6 +130,7 @@ pub fn ResizableSplitPane(
                 aria_label: "Resize split pane",
                 aria_orientation: if is_horiz { "vertical" } else { "horizontal" },
                 title: "Drag to resize (double-click to reset)",
+                class: "cw-split-divider",
                 style: "{divider_style}",
                 ondoubleclick: move |_| ratio.set(init),
                 onmousedown: move |evt| {
@@ -162,6 +165,7 @@ pub fn ResizableSplitPane(
                 span { style: "{grip_style}" }
             }
             div {
+                class: "cw-split-second",
                 style: "flex:1 1 0%;min-width:0;min-height:0;overflow:auto;padding:16px;",
                 {second}
             }

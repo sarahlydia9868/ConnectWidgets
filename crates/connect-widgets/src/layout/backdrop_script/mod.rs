@@ -153,7 +153,7 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
             const ctx = canvas.getContext('2d');
             if (!ctx) return;
 
-            let w = 1, h = 1, dpr = 1;
+            let w = 1, h = 1, dpr = 1, isMobile = false, pScale = 1;
             let tx = -9999, ty = -9999, mx = -9999, my = -9999, pmx = -9999, pmy = -9999, hasPtr = false;
             let phase = 0, lastTs = 0, lastDrawTs = 0, rafId = 0, canvasClean = true;
             let winFocused = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
@@ -179,7 +179,10 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                 const r = host.getBoundingClientRect();
                 w = Math.max(1, r.width);
                 h = Math.max(1, r.height);
-                dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+                isMobile = typeof window.matchMedia === 'function'
+                    && window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
+                pScale = isMobile ? 0.55 : 1.0;
+                dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.15 : 1.5);
                 const nw = Math.floor(w * dpr), nh = Math.floor(h * dpr);
                 if (canvas.width !== nw || canvas.height !== nh) {{
                     canvas.width = nw;
@@ -270,7 +273,9 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                 if (!document.body.contains(host)) {{ cleanup(); return; }}
                 if (document.visibilityState === 'hidden') return;
                 if (host.dataset.pauseBlur === 'true' && !winFocused) return;
-                const minInterval = (host.dataset.style === 'none' && !hasPtr) ? 31.0 : 15.8;
+                const minInterval = (host.dataset.style === 'none' && !hasPtr)
+                    ? 31.0
+                    : (isMobile && !hasPtr ? 24.0 : 15.8);
                 if (lastDrawTs && ts - lastDrawTs < minInterval) {{
                     rafId = requestAnimationFrame(loop);
                     return;

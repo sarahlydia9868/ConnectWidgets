@@ -481,3 +481,24 @@ button.cw-card:hover:not(:disabled)::before {
   color: var(--cw-text-primary);
   font-weight: 600;
 }
+
+/* Mobile & Android GPU Blur Scaling */
+@media (max-width: 768px), (pointer: coarse) {
+  .cw-panel::before,
+  .cw-window::before,
+  .cw-flyout,
+  .cw-topbar::before {
+    backdrop-filter: blur(min(var(--cw-surface-blur), 14px)) saturate(150%);
+    -webkit-backdrop-filter: blur(min(var(--cw-surface-blur), 14px)) saturate(150%);
+  }
+  .cw-card::before {
+    backdrop-filter: blur(10px) saturate(135%);
+    -webkit-backdrop-filter: blur(10px) saturate(135%);
+  }
+}
+
+@media (hover: none) {
+  .cw-card-interactive[data-spot="true"]::after {
+    display: none;
+  }
+}

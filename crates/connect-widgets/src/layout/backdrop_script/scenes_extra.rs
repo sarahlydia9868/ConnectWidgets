@@ -50,7 +50,7 @@ pub const SCENES_EXTRA_JS: &str = r#"
                 ctx.stroke();
             }
         } else if (style === 'constellation') {
-            const nCount = 46;
+            const nCount = Math.round(46 * pScale);
             const linkDist = Math.min(158, Math.max(105, Math.min(w, h) * 0.24));
             const linkDist2 = linkDist * linkDist;
             const nx = [], ny = [];
@@ -152,7 +152,8 @@ pub const SCENES_EXTRA_JS: &str = r#"
             }
         } else if (style === 'rain') {
             const sx = -0.174, sy = 0.985;
-            for (let i = 0; i < 54; i++) {
+            const nRain = Math.round(54 * pScale);
+            for (let i = 0; i < nRain; i++) {
                 const p = pts[i];
                 const fall = 185 + 175 * p.z;
                 p.v = wrap(p.v + (dt * speed * fall) / Math.max(260, h), 0.08);
@@ -191,7 +192,8 @@ pub const SCENES_EXTRA_JS: &str = r#"
         } else if (style === 'embers') {
             const emberWarm = isLight ? '234, 88, 12' : '251, 146, 60';
             const emberGold = isLight ? '217, 119, 6' : '253, 224, 71';
-            for (let i = 0; i < 48; i++) {
+            const nEmbers = Math.round(48 * pScale);
+            for (let i = 0; i < nEmbers; i++) {
                 const p = pts[i];
                 const rise = 30 + 42 * p.z;
                 const sway = Math.sin(phase * (1.45 + (i % 4) * 0.26) + p.tw * 1.7) * (20 + 18 * p.z)

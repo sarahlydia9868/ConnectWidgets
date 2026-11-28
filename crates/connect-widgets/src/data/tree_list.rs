@@ -183,6 +183,8 @@ fn render_tree_branch(
     let id = node.id.clone();
     let ctx_id = node.id.clone();
     let ctx_sel_id = node.id.clone();
+    let more_id = node.id.clone();
+    let more_sel_id = node.id.clone();
     let toggle_id = node.id.clone();
     let label = node.label.clone();
     let icon = node.icon;
@@ -256,15 +258,38 @@ fn render_tree_branch(
                     }
                     span { class: "cw-truncate", "{label}" }
                 }
-                if meta.is_some() || badge.is_some() {
+                if meta.is_some() || badge.is_some() || (has_ctx_menu && !is_disabled) {
                     span {
                         class: "cw-row cw-shrink-0",
-                        style: "gap:6px;",
+                        style: "gap:5px;",
                         if let Some(m) = meta {
                             span { class: "cw-mono cw-text-xs cw-text-subtle", "{m}" }
                         }
                         if let Some(b) = badge {
                             span { class: "cw-tree-badge cw-tabular", "{b}" }
+                        }
+                        if has_ctx_menu && !is_disabled {
+                            span {
+                                role: "button",
+                                tabindex: "0",
+                                title: "Item actions",
+                                aria_label: "Item actions",
+                                class: "cw-icon-btn cw-icon-btn-sm cw-btn-subtle",
+                                style: "width:22px;height:22px;",
+                                onclick: move |evt| {
+                                    evt.prevent_default();
+                                    evt.stop_propagation();
+                                    on_select.call(more_sel_id.clone());
+                                    let coords = evt.data().client_coordinates();
+                                    let tid = more_id.clone();
+                                    spawn(async move {
+                                        let vp = theme.viewport_size().await;
+                                        let (lx, ly) = clamp_context_menu_coords(coords.x, coords.y, vp, 200.0, est_menu_h);
+                                        ctx_state.set(Some((tid, lx, ly)));
+                                    });
+                                },
+                                Icon { name: IconName::MoreHorizontal, size: 13 }
+                            }
                         }
                     }
                 }

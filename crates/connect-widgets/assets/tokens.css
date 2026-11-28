@@ -352,3 +352,30 @@ input[type="range"].cw-dual-range::-moz-range-thumb {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
   cursor: pointer;
 }
+
+/* Android & Touch Ergonomics */
+.cw-root {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cw-root button,
+.cw-root [role="button"],
+.cw-root [role="tab"],
+.cw-root [role="option"],
+.cw-root [role="treeitem"],
+.cw-root [role="menuitem"],
+.cw-root input[type="range"] {
+  touch-action: manipulation;
+}
+
+@media (pointer: coarse) {
+  input[type="range"].cw-range::-webkit-slider-thumb,
+  input[type="range"].cw-dual-range::-webkit-slider-thumb {
+    width: 20px;
+    height: 20px;
+  }
+  input[type="range"].cw-dual-range::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+  }
+}

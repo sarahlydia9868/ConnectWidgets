@@ -1,7 +1,8 @@
 pub const SCENES_CLASSIC_JS: &str = r#"
     const drawClassicScene = (style, dt, speed, vis, mouseOn, isLight, rgb, lightRgb, baseInk) => {
         if (style === 'particles') {
-            for (let i = 0; i < 56; i++) {
+            const n = Math.round(56 * pScale);
+            for (let i = 0; i < n; i++) {
                 const p = pts[i];
                 p.v = wrap(p.v - (dt * speed * (16 + 18 * p.z)) / Math.max(240, h), 0.05);
                 p.u = wrap(p.u + Math.sin(phase * 0.95 + p.tw) * dt * 0.015 * speed * p.z, 0.05);
@@ -21,7 +22,8 @@ pub const SCENES_CLASSIC_JS: &str = r#"
         if (style === 'stars') {
             const parX = mouseOn ? (mx - w * 0.5) * 0.036 : 0;
             const parY = mouseOn ? (my - h * 0.5) * 0.036 : 0;
-            for (let i = 0; i < 64; i++) {
+            const n = Math.round(64 * pScale);
+            for (let i = 0; i < n; i++) {
                 const p = pts[i];
                 p.u = wrap(p.u + (dt * speed * 3.2 * p.z) / Math.max(360, w), 0.04);
                 p.v = wrap(p.v - (dt * speed * 1.8 * p.z) / Math.max(260, h), 0.04);
@@ -52,7 +54,8 @@ pub const SCENES_CLASSIC_JS: &str = r#"
             const snowMain = isLight ? rgb : '255, 255, 255';
             const snowAlt = isLight ? '59, 130, 246' : lightRgb;
             const breeze = Math.sin(phase * 0.38) * 18 + Math.sin(phase * 0.82) * 7;
-            for (let i = 0; i < 58; i++) {
+            const n = Math.round(58 * pScale);
+            for (let i = 0; i < n; i++) {
                 const p = pts[i];
                 const fallSpd = 26 + 48 * p.z;
                 const flutter = breeze + Math.sin(phase * (1.35 + (i % 4) * 0.26) + p.tw) * (16 + 18 * p.z);

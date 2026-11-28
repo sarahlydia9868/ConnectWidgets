@@ -401,3 +401,28 @@
   border-color: #ef4444;
   color: #ffffff;
 }
+
+/* Mobile Portrait Split Pane Stacking */
+@media (max-width: 680px) {
+  .cw-split-pane[data-dir="horizontal"] {
+    flex-direction: column !important;
+  }
+  .cw-split-pane[data-dir="horizontal"] > .cw-split-first {
+    flex: 0 0 auto !important;
+    max-height: 250px;
+    width: 100%;
+    padding: 10px !important;
+  }
+  .cw-split-pane[data-dir="horizontal"] > .cw-split-divider {
+    width: 100% !important;
+    height: 8px !important;
+    cursor: row-resize !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-top: 1px solid var(--cw-border);
+    border-bottom: 1px solid var(--cw-border);
+  }
+  .cw-split-pane[data-dir="horizontal"] > .cw-split-second {
+    padding: 10px !important;
+  }
+}
