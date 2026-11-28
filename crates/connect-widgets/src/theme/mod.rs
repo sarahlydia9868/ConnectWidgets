@@ -1,10 +1,12 @@
 pub mod appearance;
+pub mod backdrop_model;
 pub mod palette;
 pub mod persistence;
 pub mod provider;
 pub mod system_accent;
 
 pub use appearance::{AppearancePanel, AppearancePopover, SurfaceSettings, UiDensity};
+pub use backdrop_model::{BackdropSettings, BackdropStyle};
 pub use persistence::{
     load_theme_config, load_window_state, save_theme_config, save_window_state,
     PersistedThemeConfig, PersistedWindowState,

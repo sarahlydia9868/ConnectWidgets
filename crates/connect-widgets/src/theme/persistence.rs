@@ -1,4 +1,5 @@
 use super::appearance::{SurfaceSettings, UiDensity};
+use super::backdrop_model::{BackdropSettings, BackdropStyle};
 use super::palette::{normalize_hex, ThemePreference, DEFAULT_ACCENT_HEX};
 
 #[derive(Clone, PartialEq, Debug)]
@@ -8,6 +9,7 @@ pub struct PersistedThemeConfig {
     pub accent_hex: String,
     pub reduced_motion: bool,
     pub surface: SurfaceSettings,
+    pub backdrop: BackdropSettings,
 }
 
 impl Default for PersistedThemeConfig {
@@ -18,6 +20,7 @@ impl Default for PersistedThemeConfig {
             accent_hex: DEFAULT_ACCENT_HEX.to_string(),
             reduced_motion: false,
             surface: SurfaceSettings::default(),
+            backdrop: BackdropSettings::default(),
         }
     }
 }
@@ -32,7 +35,11 @@ impl PersistedThemeConfig {
              opacity_pct={:.1}\n\
              blur_px={:.1}\n\
              radius_scale={:.2}\n\
-             density={}\n",
+             density={}\n\
+             backdrop_style={}\n\
+             backdrop_intensity={:.0}\n\
+             backdrop_speed={:.0}\n\
+             backdrop_mouse={}\n",
             self.mode_preference.as_str(),
             self.auto_accent,
             normalize_hex(&self.accent_hex),
@@ -41,6 +48,10 @@ impl PersistedThemeConfig {
             self.surface.blur_px,
             self.surface.radius_scale,
             self.surface.density.as_str(),
+            self.backdrop.style.as_id(),
+            self.backdrop.intensity_pct,
+            self.backdrop.speed_pct,
+            self.backdrop.mouse_reactive,
         )
     }
 
@@ -98,6 +109,26 @@ impl PersistedThemeConfig {
                     } else {
                         UiDensity::Comfortable
                     };
+                    parsed_any = true;
+                }
+                "backdrop_style" => {
+                    cfg.backdrop.style = BackdropStyle::from_id(val);
+                    parsed_any = true;
+                }
+                "backdrop_intensity" => {
+                    if let Ok(n) = val.parse::<f64>() {
+                        cfg.backdrop.intensity_pct = n.clamp(10.0, 100.0);
+                        parsed_any = true;
+                    }
+                }
+                "backdrop_speed" => {
+                    if let Ok(n) = val.parse::<f64>() {
+                        cfg.backdrop.speed_pct = n.clamp(20.0, 200.0);
+                        parsed_any = true;
+                    }
+                }
+                "backdrop_mouse" => {
+                    cfg.backdrop.mouse_reactive = val == "true";
                     parsed_any = true;
                 }
                 _ => {}

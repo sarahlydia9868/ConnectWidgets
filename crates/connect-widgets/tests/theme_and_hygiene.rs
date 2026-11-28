@@ -4,9 +4,9 @@ use std::path::{Path, PathBuf};
 use connect_widgets::{
     compute_accent_palette, detect_system_accent_hex, embedded_stylesheet, is_light_hex,
     normalize_hex, parse_android_hex_token, parse_android_overlay_accent_hex,
-    parse_css_color_to_hex, ColorSwatchPicker, ConnectThemeProvider, Icon, IconName,
-    PersistedThemeConfig, PersistedWindowState, SurfaceSettings, ThemeMode, ThemePreference,
-    UiDensity, ACCENT_PRESETS, DEFAULT_ACCENT_HEX,
+    parse_css_color_to_hex, BackdropSettings, BackdropStyle, ColorSwatchPicker,
+    ConnectThemeProvider, Icon, IconName, PersistedThemeConfig, PersistedWindowState,
+    SurfaceSettings, ThemeMode, ThemePreference, UiDensity, ACCENT_PRESETS, DEFAULT_ACCENT_HEX,
 };
 use dioxus::prelude::*;
 
@@ -146,6 +146,12 @@ fn renders_theme_provider_and_embedded_css() {
             radius_scale: 1.1,
             density: UiDensity::Compact,
         },
+        backdrop: BackdropSettings {
+            style: BackdropStyle::Constellation,
+            intensity_pct: 80.0,
+            speed_pct: 120.0,
+            mouse_reactive: false,
+        },
     };
     let roundtrip = PersistedThemeConfig::from_kv_str(&cfg.to_kv_string()).expect("theme config");
     assert_eq!(roundtrip.mode_preference, ThemePreference::Light);
@@ -153,6 +159,9 @@ fn renders_theme_provider_and_embedded_css() {
     assert_eq!(roundtrip.accent_hex, "#10b981");
     assert!(roundtrip.reduced_motion);
     assert_eq!(roundtrip.surface.density, UiDensity::Compact);
+    assert_eq!(roundtrip.backdrop.style, BackdropStyle::Constellation);
+    assert_eq!(roundtrip.backdrop.intensity_pct, 80.0);
+    assert!(!roundtrip.backdrop.mouse_reactive);
 
     let win = PersistedWindowState {
         width: 1440.0,

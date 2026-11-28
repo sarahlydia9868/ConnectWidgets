@@ -3,6 +3,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 use super::appearance::SurfaceSettings;
+use super::backdrop_model::BackdropSettings;
 use super::palette::{
     compute_accent_palette, normalize_hex, AccentPalette, ThemeMode, ThemePreference,
     DEFAULT_ACCENT_HEX,
@@ -55,6 +56,7 @@ pub struct ConnectThemeContext {
     pub auto_accent: Signal<bool>,
     pub system_accent_hex: Signal<Option<String>>,
     pub surface: Signal<SurfaceSettings>,
+    pub backdrop: Signal<BackdropSettings>,
     pub reduced_motion: Signal<bool>,
     pub viewport_el: Signal<Option<Rc<MountedData>>>,
 }
@@ -159,6 +161,10 @@ pub fn ConnectThemeProvider(
         .as_ref()
         .map(|p| p.surface)
         .unwrap_or_default();
+    let init_backdrop = persisted
+        .as_ref()
+        .map(|p| p.backdrop)
+        .unwrap_or_default();
 
     let mode_preference = use_signal(|| init_pref);
     let mut mode = use_signal(|| match init_pref {
@@ -179,6 +185,7 @@ pub fn ConnectThemeProvider(
     });
     let reduced = use_signal(|| init_reduced);
     let surface = use_signal(|| init_surface);
+    let backdrop = use_signal(|| init_backdrop);
     let mut viewport_el: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let mut watcher_gen = use_signal(|| 0_u64);
     let persist_slot = use_signal(|| storage_key.clone());
@@ -190,6 +197,7 @@ pub fn ConnectThemeProvider(
         auto_accent,
         system_accent_hex,
         surface,
+        backdrop,
         reduced_motion: reduced,
         viewport_el,
     };
@@ -201,6 +209,7 @@ pub fn ConnectThemeProvider(
         let hex = accent_hex();
         let red = reduced();
         let surf = surface();
+        let bd = backdrop();
         if let Some(key) = persist_slot.read().as_deref() {
             save_theme_config(
                 key,
@@ -210,6 +219,7 @@ pub fn ConnectThemeProvider(
                     accent_hex: hex,
                     reduced_motion: red,
                     surface: surf,
+                    backdrop: bd,
                 },
             );
         }
