@@ -1,13 +1,15 @@
 # ConnectWidgets
 
-Cross-platform Dioxus (`0.6`) UI & creative-studio component library crafted with translucent **Liquid Glass** surfaces, Windows & Android OS accent color synchronization, dynamic contrast-guarded shade synthesis, self-contained zero-Node CSS, 8-way resizable windows with Ghost Peek-Through & Edge Aero-Snap, and 2D free-transform studio tooling.
+Cross-platform Dioxus (`0.6`) UI and studio component library featuring adaptive dark/light surfaces, Windows and Android OS accent synchronization, contrast-guarded palette synthesis, embedded zero-Node CSS, 8-way resizable windows with peek mode and edge snap, data grids, and 2D studio controls.
 
 Targets **Windows, macOS, Linux, Android, iOS, and Web (WASM)** from a single `#![forbid(unsafe_code)]` Rust codebase.
 
-## Workspace Crates
+## Workspace Layout
 
-- `crates/connect-widgets`: Reusable third-party Dioxus UI component library crate (zero external JS/CSS build tools required).
-- `crates/connect-widgets-gallery`: Interactive Component Explorer covering **140+ controls** across **11 categories**, responsive from mobile portrait screens to ultrawide monitors.
+- `crates/connect-widgets`: Reusable Dioxus UI component library crate (zero external JS/CSS build tools required).
+- `crates/connect-widgets-gallery`: Interactive Component Explorer organized into 9 domain categories, responsive from mobile portrait screens to ultrawide monitors.
+- `.agents/skills/connect-widgets/`: Workspace AI skill (`SKILL.md` + `references/*.md`) with setup patterns and per-domain component prop guides.
+- `AGENTS.md`: Repository engineering rules, modularity limits, and verification commands.
 
 ## Quick Start
 
@@ -19,7 +21,7 @@ dioxus = "0.6"
 connect-widgets = { path = "../ConnectWidgets-Rust/crates/connect-widgets", features = ["desktop"] }
 ```
 
-Wrap your root view in `ConnectThemeProvider` (which automatically mounts the embedded stylesheet, `--cw-*` theme variables, and optional OS dark/light + system accent watchers):
+Wrap your root view in `ConnectThemeProvider` (mounts the embedded stylesheet, `--cw-*` theme variables, and optional OS dark/light and system accent watchers):
 
 ```rust
 use connect_widgets::*;
@@ -40,8 +42,11 @@ pub fn App() -> Element {
                     )],
                     active_item_id: "overview".to_string(),
                     on_select_item: move |_| {},
-                    MorphingButton {
-                        idle_label: "Build Release".to_string(),
+                    Panel {
+                        SectionHeader { title: "Overview".to_string() }
+                        MorphingButton {
+                            idle_label: "Build Release".to_string(),
+                        }
                     }
                 }
             }
@@ -50,21 +55,21 @@ pub fn App() -> Element {
 }
 ```
 
-## Component Catalog (11 Categories · 140+ Controls)
+## Component Domains (`crates/connect-widgets/src/`)
 
-- **Windows & Shells**: `ResizableWindow` (8-direction resize, Ghost Eye see-through toggle, Edge Aero-Snap zones, maximize/restore, size badge), `FloatingWindow` (draggable + Ghost glass + collapsible), `PipMiniPlayer` (4-corner magnetic snap), `MinimizedWindowShelf`, `DrawerShell`.
-- **Basic Input**: `Button`, `MorphingButton` (`Idle` / `Loading` / `Success` / `Error`), `IconButton`, `ToggleButton`, `SplitButton`, `DropDownButton`, `HyperlinkButton`, `HotkeyRecorder`, `ToggleSwitch`, `ToggleSwitchRow`, `Checkbox` (tri-state), `RadioGroup`, `ComboBox`, `Select`, `Slider`, `RangeSlider`, `RotaryKnob`, `XyVectorPad`, `LevelsHistogram`, `ColorHarmonyStrip`, `RatingControl`, `ColorSwatchPicker`, `ColorSwatchPopover`, `HsvColorPicker`, `GradientBarEditor`, `AngleDial`.
-- **Text & Fields**: `TextBox`, `PasswordBox`, `SearchBox`, `AutoSuggestBox`, `SyntaxCodeEditor` (Rust/WGSL tokenizer + clickable minimap), `CommandTerminal` (interactive REPL + history), `EnvVarEditor` (secret masking), `DiffViewer` (LCS Unified & Split), `MarkdownPreview`, `TagInput`, `PinInput`, `NumberBox`, `TextArea`, `Kbd`, `CodeBlock`.
-- **Date & Time**: `CalendarView`, `DateRangePicker`, `ActivityHeatmap`, `DatePicker`, `TimePicker`, `FloatingDateTimePicker`, pure-Rust calendar utilities.
-- **Navigation**: `NavigationView` (collapsible desktop rail + mobile drawer + page transition stage), `AppMenuBar` (nested submenus + checkmarks), `AnnouncementBar`, `StudioStatusBar`, `SegmentedControl`, `PivotTabs`, `TabView`, `Stepper`, `BreadcrumbBar`, `CommandBar`, `Pagination`.
-- **Layout & Surfaces**: `GlassPanel`, `GlassCard` (pointer-tracked radial spotlight), `ResponsiveViewportFrame` (Mobile/Tablet/Desktop breakpoint simulator), `AspectRatioBox`, `Carousel`, `BentoGrid`, `BentoTile`, `DockableWorkspace` (5-zone split compass + floating detach), `SectionHeader`, `Divider`, `Expander`, `Accordion`, `SplitView`, `ResizableSplitPane`.
-- **Collections & Data**: `DataTable` (sortable + selectable), `PropertyGridEditor` (collapsible grouped typed inspector), `FilterPillBar`, `MasterDetailView`, `JsonTreeInspector`, `TransferList`, `KanbanBoard` (cross-column drag & drop), `LogConsoleViewer` & `VirtualScrollList` (10,000+ rows at 60 FPS), `PropertyList`, `TreeView`, `ListView`, `TagChip`.
-- **Dialogs & Flyouts**: `ContentDialog`, `ModalDialog`, `CommandPalette`, `UndoHistoryPanel` (time-travel branch stack), `MacroActionStrip`, `ShortcutSheetModal`, `TourSpotlightCard`, `RadialPieMenu` & `RadialPieMenuArea`, `ContextMenuArea`, `Popover`, `MenuFlyout`, `Tooltip`, `TeachingTip`.
-- **Status, Info & Media**: `StudioTimeline` (multi-track editor, FPS snap, work area, keyframes), `TransportControlBar` (SMPTE `HH:MM:SS:FF`), `TimelineMarkerBar`, `SubtitleCueEditor` (WebVTT), `ParametricEqGraph`, `SpectrumBars`, `AudioWaveformScrubber`, `RadarSpiderChart`, `SparkBarList`, `StorageMeter`, `BeforeAfterSlider`, `GaugeMeter`, `LineAreaChart`, `BarChart`, `DonutChart`, `ToastProvider` (keyed 3D stacked translucent deck), `NotificationCenterPopover`, `StatCard`, `Sparkline`, `Timeline`, `InfoBar`, `InfoBadge`, `ProgressBar`, `ProgressRing`, `Avatar`, `AvatarGroup`, `Skeleton`, `EmptyState`, `FileDropzone`.
-- **Canvas, Motion & Inspectors**: `InteractiveCanvas` (8-way resize, 4-corner rotation, 4-edge X/Y skew, stationary pivot relocation, smart guides), `ContextualFloatingBar`, `SpringPhysicsPlayground` (analytical harmonic oscillator), `ParticleEmitterCard`, `SafeFrameOverlay` & `SafeFrameViewportCard` (Action/Title Safe, Rule of Thirds, 2.35:1 Matte), `KeyframeCurveEditor`, `IkChainPreview` (2D two-bone IK solver), `TileGridEditor`, `NineSliceEditor`, `LayerStackPanel`, `NodeGraphEditor`, `CanvasMinimap`, `CanvasRuler`, `MotionPathOverlay`, `OnionSkinRangeBar`, `TransformInspector`, `ScrubNumberInput`, `CubicBezierEditor`, `HierarchyTree`, `ToolDock`, `AssetTileGrid`, `GridSlicePreview`.
-- **Theming & Tokens**: `ConnectThemeProvider`, `GlassCustomizerPanel`, `GlassCustomizerPopover`, `ThemePreference` (`Dark` / `Light` / `Auto`), `detect_system_accent_hex` (Windows WinRT `UISettings` & Android Material You), `compute_accent_palette` (WCAG `--cw-on-accent` contrast guard).
+- **`theme`**: `ConnectThemeProvider`, `SurfaceSettings`, `AppearancePanel`, `AppearancePopover`, `ThemePreference` (`Dark` / `Light` / `Auto`), `detect_system_accent_hex`, `compute_accent_palette` (WCAG `--cw-on-accent` contrast guard).
+- **`inputs`**: `Button`, `MorphingButton`, `IconButton`, `ToggleButton`, `SplitButton`, `DropDownButton`, `HyperlinkButton`, `ToggleSwitch`, `ToggleSwitchRow`, `Checkbox`, `RadioGroup`, `ComboBox`, `Select`, `Slider`, `RangeSlider`, `RatingControl`, `TextBox`, `PasswordBox`, `SearchBox`, `AutoSuggestBox`, `NumberBox`, `TextArea`, `TagInput`, `PinInput`, `ColorSwatchPicker`, `ColorSwatchPopover`, `HsvColorPicker`, `GradientBarEditor`, `LevelsHistogram`, `ColorHarmonyStrip`, `RotaryKnob`, `AngleDial`, `XyVectorPad`, `HotkeyRecorder`.
+- **`datetime`**: `DatePicker`, `TimePicker`, `FloatingDateTimePicker`, `CalendarView`, `DateRangePicker`, `ActivityHeatmap`, pure-Rust calendar utilities.
+- **`windows`**: `ResizableWindow` (8-direction resize, peek mode toggle, edge snap zones, shade collapse, maximize/restore), `FloatingWindow`, `PipMiniPlayer` (4-corner magnetic snap), `MinimizedWindowShelf`, `DrawerShell`.
+- **`overlays`**: `ContentDialog`, `ModalDialog`, `CommandPalette`, `ContextMenuArea`, `RadialPieMenu` & `RadialPieMenuArea`, `AnchoredFlyout`, `Popover`, `MenuFlyout`, `Tooltip`, `TeachingTip`, `ShortcutSheetModal`, `TourSpotlightCard`.
+- **`navigation`**: `NavigationView` (collapsible rail + mobile drawer), `AppMenuBar`, `StudioStatusBar`, `AnnouncementBar`, `SegmentedControl`, `PivotTabs`, `TabView`, `Stepper`, `BreadcrumbBar`, `CommandBar`, `Pagination`.
+- **`layout`**: `Panel`, `Card`, `SectionHeader`, `Divider`, `Expander`, `Accordion`, `SplitView`, `ResizableSplitPane`, `DockableWorkspace`, `BentoGrid` & `BentoTile`, `Carousel`, `AspectRatioBox`, `ResponsiveViewportFrame`.
+- **`data`**: `DataTable` (sortable + selectable), `PropertyList`, `PropertyGridEditor`, `FilterPillBar`, `MasterDetailView`, `JsonTreeInspector`, `TransferList`, `KanbanBoard`, `TreeView`, `ListView`, `TagChip`, `LogConsoleViewer` & `VirtualScrollList` (10,000+ rows at 60 FPS), `LineAreaChart`, `BarChart`, `DonutChart`, `GaugeMeter`, `RadarSpiderChart`, `SparkBarList`, `StorageMeter`, `StatCard`, `Sparkline`, `Timeline`.
+- **`feedback`**: `ToastProvider`, `NotificationCenterPopover`, `InfoBar`, `InfoBadge`, `ProgressBar`, `ProgressRing`, `Avatar`, `AvatarGroup`, `Skeleton`, `EmptyState`, `FileDropzone`, `BeforeAfterSlider`.
+- **`code`**: `SyntaxCodeEditor` (Rust/WGSL tokenizer + minimap), `CodeBlock`, `Kbd`, `DiffViewer` (LCS Unified & Split), `MarkdownPreview`, `CommandTerminal`, `EnvVarEditor`.
+- **`studio`**: `InteractiveCanvas` (8-way resize, corner rotation, edge skew, stationary pivot, smart guides), `ContextualFloatingBar`, `TransformInspector`, `ScrubNumberInput`, `CubicBezierEditor`, `NodeGraphEditor`, `KeyframeCurveEditor`, `OnionSkinRangeBar`, `IkChainPreview`, `SpringPhysicsPlayground`, `ParticleEmitterCard`, `SafeFrameOverlay` & `SafeFrameViewportCard`, `TileGridEditor`, `NineSliceEditor`, `ToolDock`, `HierarchyTree`, `LayerStackPanel`, `AssetTileGrid`, `GridSlicePreview`, `UndoHistoryPanel`, `MacroActionStrip`, `StudioTimeline`, `AudioWaveformScrubber`, `TransportControlBar`, `ParametricEqGraph`, `SpectrumBars`, `TimelineMarkerBar`, `SubtitleCueEditor`.
 
-## Running & Cross-Platform Targets
+## Verification & Cross-Platform Targets
 
 ```bash
 # Launch interactive Desktop Component Gallery (Windows / macOS / Linux)
