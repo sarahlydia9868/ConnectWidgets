@@ -1,5 +1,6 @@
 pub mod charts_and_kanban;
 pub mod explorer_media;
+pub mod file_importer;
 pub mod filter_master;
 pub mod json_transfer;
 pub mod media_samples;

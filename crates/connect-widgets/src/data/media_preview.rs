@@ -1,3 +1,4 @@
+use dioxus::html::HasFileData;
 use dioxus::prelude::*;
 
 use super::media_av::{AudioPlayer, VideoPlayer};
@@ -93,56 +94,102 @@ impl MediaSource {
 pub fn MediaPreviewer(
     source: Option<MediaSource>,
     #[props(default = 320.0)] height_px: f64,
+    #[props(default)] on_drop_files: Option<EventHandler<std::sync::Arc<dyn dioxus::html::FileEngine>>>,
 ) -> Element {
-    let Some(item) = source else {
-        return rsx! {
+    let mut drag_over = use_signal(|| false);
+    let can_drop = on_drop_files.is_some();
+    let is_over = can_drop && drag_over();
+
+    let inner = match source {
+        None => rsx! {
             EmptyState {
                 icon: IconName::Folder,
                 title: "No file selected".to_string(),
-                description: "Choose an item from the tree or list to preview.".to_string(),
+                description: "Choose an item from the tree or drop a file here to preview.".to_string(),
             }
-        };
+        },
+        Some(item) => match item.kind {
+            MediaKind::Image => rsx! {
+                ImageViewer {
+                    src: item.src,
+                    title: Some(item.name),
+                    meta: item.meta,
+                    height_px,
+                }
+            },
+            MediaKind::Video => rsx! {
+                VideoPlayer {
+                    src: item.src,
+                    title: Some(item.name),
+                    meta: item.meta,
+                    max_height_px: height_px,
+                }
+            },
+            MediaKind::Audio => rsx! {
+                AudioPlayer {
+                    src: item.src,
+                    title: item.name,
+                    subtitle: item.subtitle,
+                    meta: item.meta,
+                }
+            },
+            MediaKind::Text { format } => rsx! {
+                TextDataViewer {
+                    content: item.src,
+                    title: Some(item.name),
+                    format,
+                    max_height_px: height_px,
+                }
+            },
+            MediaKind::Binary => rsx! {
+                EmptyState {
+                    icon: IconName::Info,
+                    title: item.name,
+                    description: item.meta.unwrap_or_else(|| "Binary file preview unavailable.".to_string()),
+                }
+            },
+        },
     };
 
-    match item.kind {
-        MediaKind::Image => rsx! {
-            ImageViewer {
-                src: item.src,
-                title: Some(item.name),
-                meta: item.meta,
-                height_px,
+    rsx! {
+        div {
+            style: "position:relative;width:100%;",
+            ondragover: move |evt| {
+                if can_drop {
+                    evt.prevent_default();
+                    drag_over.set(true);
+                }
+            },
+            ondragleave: move |_| {
+                if can_drop {
+                    drag_over.set(false);
+                }
+            },
+            ondrop: move |evt| {
+                if can_drop {
+                    evt.prevent_default();
+                    drag_over.set(false);
+                    if let (Some(engine), Some(cb)) = (evt.files(), &on_drop_files) {
+                        cb.call(engine);
+                    }
+                }
+            },
+            {inner}
+            if is_over {
+                div {
+                    aria_hidden: "true",
+                    style: "position:absolute;inset:0;z-index:30;border-radius:18px;\
+                            border:2px dashed var(--cw-accent-primary);\
+                            background:rgba(var(--cw-accent-rgb),0.18);\
+                            backdrop-filter:blur(4px);display:flex;align-items:center;\
+                            justify-content:center;pointer-events:none;",
+                    span {
+                        class: "cw-flyout cw-text-sm cw-text-fg",
+                        style: "padding:8px 16px;border-radius:999px;font-weight:700;",
+                        "Drop file to preview"
+                    }
+                }
             }
-        },
-        MediaKind::Video => rsx! {
-            VideoPlayer {
-                src: item.src,
-                title: Some(item.name),
-                meta: item.meta,
-                max_height_px: height_px,
-            }
-        },
-        MediaKind::Audio => rsx! {
-            AudioPlayer {
-                src: item.src,
-                title: item.name,
-                subtitle: item.subtitle,
-                meta: item.meta,
-            }
-        },
-        MediaKind::Text { format } => rsx! {
-            TextDataViewer {
-                content: item.src,
-                title: Some(item.name),
-                format,
-                max_height_px: height_px,
-            }
-        },
-        MediaKind::Binary => rsx! {
-            EmptyState {
-                icon: IconName::Info,
-                title: item.name,
-                description: item.meta.unwrap_or_else(|| "Binary file preview unavailable.".to_string()),
-            }
-        },
+        }
     }
 }

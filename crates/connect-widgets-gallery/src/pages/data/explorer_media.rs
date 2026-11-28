@@ -1,10 +1,14 @@
+use std::sync::Arc;
+
 use connect_widgets::{
-    use_toast, BadgeSeverity, FlyoutMenuItem, IconName, ListItem, ListView, ListViewLayout,
-    MediaKind, MediaPreviewer, ModalDialog, PropertyEntry, PropertyList, ResizableSplitPane,
-    StatusSeverity, TreeNode, TreeView,
+    use_toast, BadgeSeverity, FileDropzone, FlyoutMenuItem, IconName, ListItem, ListView,
+    ListViewLayout, MediaKind, MediaPreviewer, ModalDialog, PropertyEntry, PropertyList,
+    ResizableSplitPane, StatusSeverity, TreeNode, TreeView,
 };
+use dioxus::html::FileEngine;
 use dioxus::prelude::*;
 
+use super::file_importer::import_files_from_engine;
 use super::media_samples::{discover_explorer_entries, use_sample_media_server, ExplorerEntry};
 use crate::sample_card::{ControlSampleCard, SampleGrid};
 
@@ -62,7 +66,7 @@ pub(super) fn build_folder_tree(entries: &[ExplorerEntry]) -> Vec<TreeNode> {
 #[component]
 pub fn ExplorerAndMediaSection() -> Element {
     let mut toast = use_toast();
-    let entries = use_signal(discover_explorer_entries);
+    let mut entries = use_signal(discover_explorer_entries);
     use_sample_media_server(entries);
 
     let default_file_id = entries
@@ -168,14 +172,47 @@ pub fn ExplorerAndMediaSection() -> Element {
     let handle_ctx_tree = handle_ctx;
     let handle_ctx_list = handle_ctx;
 
+    let handle_import = move |engine: Arc<dyn FileEngine>| {
+        spawn(async move {
+            let added = import_files_from_engine(engine).await;
+            if let Some(first) = added.first() {
+                let first_id = first.source.id.clone();
+                let first_name = first.source.name.clone();
+                let count = added.len();
+                let mut list = entries.write();
+                for item in added.into_iter().rev() {
+                    list.insert(0, item);
+                }
+                drop(list);
+                selected_file_id.set(first_id);
+                let msg = if count == 1 {
+                    first_name
+                } else {
+                    format!("{count} files imported")
+                };
+                toast.push("Opened media", Some(msg), StatusSeverity::Success);
+            }
+        });
+    };
+    let handle_drop_preview = handle_import;
+
     rsx! {
         SampleGrid {
             ControlSampleCard {
                 full_span: true,
                 title: "TreeView, ListView & MediaPreviewer".to_string(),
-                code: "ResizableSplitPane {\n    first: rsx! { TreeView { searchable: true, context_items, on_context_action, nodes, on_select_node } },\n    second: rsx! { ListView { searchable: true, show_layout_switcher: true, context_items, items, on_select } },\n}\nMediaPreviewer { source: active_source, height_px: 340.0 }".to_string(),
+                code: "FileDropzone { compact: true, multiple: true, on_files_engine: Some(EventHandler::new(handle_import)) }\nResizableSplitPane {\n    first: rsx! { TreeView { searchable: true, context_items, on_context_action, nodes, on_select_node } },\n    second: rsx! { ListView { searchable: true, show_layout_switcher: true, context_items, items, on_select } },\n}\nMediaPreviewer { source: active_source, on_drop_files: Some(EventHandler::new(handle_import)) }".to_string(),
                 div {
                     class: "cw-stack-md cw-w-full",
+                    FileDropzone {
+                        compact: true,
+                        multiple: true,
+                        accept: ".png,.jpg,.jpeg,.webp,.gif,.svg,.mp4,.webm,.wav,.mp3,.ogg,.txt,.csv,.tsv,.json,.md,.toml,.rs,.log".to_string(),
+                        prompt_prefix: "Drop local files or".to_string(),
+                        browse_label: "open from computer".to_string(),
+                        hint: "Images · Video · Audio · TXT / CSV / JSON / MD".to_string(),
+                        on_files_engine: Some(EventHandler::new(handle_import)),
+                    }
                     ResizableSplitPane {
                         default_ratio: 0.38,
                         min_ratio: 0.24,
@@ -230,6 +267,7 @@ pub fn ExplorerAndMediaSection() -> Element {
                     MediaPreviewer {
                         source: active_source,
                         height_px: 340.0,
+                        on_drop_files: Some(EventHandler::new(handle_drop_preview)),
                     }
                 }
             }

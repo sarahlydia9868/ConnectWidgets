@@ -5,9 +5,9 @@ use connect_widgets::{
     group_property_rows, matches_filter_criteria, paginate_slice_bounds, parse_delimited_table,
     parse_json_str, transfer_selected_ids, AudioPlayer, Avatar, AvatarGroup, BadgeSeverity,
     BeforeAfterSlider, ColumnAlign, ConnectThemeProvider, DataTable, EmptyState, FileDropzone,
-    FilterCriterion, FilterFieldDef, FilterOperator, FilterPillBar, GaugeMeter, IconName,
-    ImageViewer, InfoBadge, InfoBar, JsonTreeInspector, ListItem, ListView, ListViewLayout,
-    MasterDetailView, MasterItem, MediaKind, MediaPreviewer, MediaSource,
+    FilterCriterion, FilterFieldDef, FilterOperator, FilterPillBar, FlyoutMenuItem, GaugeMeter,
+    IconName, ImageViewer, InfoBadge, InfoBar, JsonTreeInspector, ListItem, ListView,
+    ListViewLayout, MasterDetailView, MasterItem, MediaKind, MediaPreviewer, MediaSource,
     NotificationCenterPopover, PresenceStatus, ProgressBar, ProgressRing, PropGridRow,
     PropertyEntry, PropertyGridEditor, PropertyList, RadarAxis, RadarSeries, RadarSpiderChart,
     Skeleton, SparkBarItem, SparkBarList, Sparkline, StatCard, StatusSeverity, StorageMeter,
@@ -44,6 +44,7 @@ fn CollectionsFeedbackProbe() -> Element {
                 TreeView {
                     searchable: true,
                     show_toolbar: true,
+                    context_items: vec![FlyoutMenuItem::new("props", "Properties")],
                     default_expanded_ids: vec!["src".to_string()],
                     selected_id: Some("win".to_string()),
                     on_select_node: move |_| {},
@@ -57,6 +58,7 @@ fn CollectionsFeedbackProbe() -> Element {
                 ListView {
                     searchable: true,
                     show_layout_switcher: true,
+                    context_items: vec![FlyoutMenuItem::new("props", "Properties")],
                     layout: ListViewLayout::Grid,
                     selected_id: Some("m1".to_string()),
                     on_select: move |_| {},
@@ -74,6 +76,16 @@ fn CollectionsFeedbackProbe() -> Element {
                     content: "Name,Score\nAlpha,98\nBeta,92".to_string(),
                     title: Some("scores.csv".to_string()),
                     format: "csv".to_string(),
+                }
+                TextDataViewer {
+                    content: "{\"ready\":true}".to_string(),
+                    title: Some("state.json".to_string()),
+                    format: "json".to_string(),
+                }
+                TextDataViewer {
+                    content: "# Studio Heading\n- Fast".to_string(),
+                    title: Some("guide.md".to_string()),
+                    format: "md".to_string(),
                 }
                 VideoPlayer {
                     src: "/cwmedia/demo.mp4".to_string(),
@@ -335,6 +347,8 @@ fn renders_collections_and_feedback_controls() {
     assert!(html.contains("Object Inspector"));
     assert!(html.contains("diagram.png"));
     assert!(html.contains("scores.csv"));
+    assert!(html.contains("state.json"));
+    assert!(html.contains("Studio Heading"));
     assert!(html.contains("demo.mp4"));
     assert!(html.contains("chime.wav"));
     assert!(html.contains("Hello ConnectWidgets"));

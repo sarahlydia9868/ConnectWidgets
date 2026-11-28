@@ -1,3 +1,4 @@
+use dioxus::html::HasFileData;
 use dioxus::prelude::*;
 
 use crate::icons::{Icon, IconName};
@@ -146,37 +147,88 @@ pub fn FileDropzone(
     #[props(default = "Drop file here or".to_string())] prompt_prefix: String,
     #[props(default = "browse".to_string())] browse_label: String,
     #[props(default = "Supports common project assets".to_string())] hint: String,
-    on_file_selected: EventHandler<String>,
+    #[props(default = false)] multiple: bool,
+    #[props(default = false)] compact: bool,
+    #[props(default)] on_file_selected: EventHandler<String>,
+    #[props(default)] on_files_engine: Option<EventHandler<std::sync::Arc<dyn dioxus::html::FileEngine>>>,
 ) -> Element {
+    let mut drag_over = use_signal(|| false);
+    let is_over = drag_over();
+    let border_css = if is_over {
+        "border:1.5px dashed var(--cw-accent-primary);background:rgba(var(--cw-accent-rgb),0.12);"
+    } else {
+        "border:1.5px dashed var(--cw-border-strong);background:var(--cw-bg-input);"
+    };
+    let layout_css = if compact {
+        format!(
+            "position:relative;{border_css}border-radius:14px;padding:10px 16px;\
+             cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;transition:all 0.15s ease;"
+        )
+    } else {
+        format!(
+            "position:relative;{border_css}border-radius:18px;padding:24px;\
+             text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:all 0.15s ease;"
+        )
+    };
+
     rsx! {
         label {
-            class: "cw-stack-xs cw-w-full",
-            style: "position:relative;border:1.5px dashed var(--cw-border-strong);border-radius:18px;padding:24px;\
-                    text-align:center;cursor:pointer;background:var(--cw-bg-input);align-items:center;justify-content:center;",
+            "data-dragover": "{is_over}",
+            class: "cw-w-full",
+            style: "{layout_css}",
+            ondragover: move |evt| {
+                evt.prevent_default();
+                drag_over.set(true);
+            },
+            ondragleave: move |_| drag_over.set(false),
+            ondrop: move |evt| {
+                evt.prevent_default();
+                drag_over.set(false);
+                if let Some(engine) = evt.files() {
+                    if let Some(first) = engine.files().into_iter().next() {
+                        on_file_selected.call(first);
+                    }
+                    if let Some(cb_eng) = &on_files_engine {
+                        cb_eng.call(engine);
+                    }
+                }
+            },
             input {
                 r#type: "file",
                 accept: "{accept}",
+                multiple,
                 style: "position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;",
                 onchange: move |evt| {
                     if let Some(engine) = evt.files() {
                         if let Some(first) = engine.files().into_iter().next() {
                             on_file_selected.call(first);
                         }
+                        if let Some(cb_eng) = &on_files_engine {
+                            cb_eng.call(engine);
+                        }
                     }
                 },
             }
-            Icon { name: IconName::Upload, size: 20, class: "cw-text-accent".to_string() }
             div {
-                class: "cw-text-sm cw-text-fg",
-                style: "font-weight:700;margin-top:4px;",
-                "{prompt_prefix} "
-                span {
-                    class: "cw-text-accent",
-                    style: "text-decoration:underline;",
-                    "{browse_label}"
+                class: if compact { "cw-row" } else { "cw-stack-xs" },
+                style: if compact { "gap:8px;pointer-events:none;" } else { "align-items:center;pointer-events:none;" },
+                Icon { name: IconName::Upload, size: if compact { 16 } else { 20 }, class: "cw-text-accent cw-shrink-0".to_string() }
+                div {
+                    class: "cw-text-sm cw-text-fg",
+                    style: "font-weight:700;",
+                    "{prompt_prefix} "
+                    span {
+                        class: "cw-text-accent",
+                        style: "text-decoration:underline;",
+                        "{browse_label}"
+                    }
                 }
             }
-            div { class: "cw-text-xs cw-text-subtle", "{hint}" }
+            div {
+                class: "cw-text-xs cw-text-subtle",
+                style: "pointer-events:none;",
+                "{hint}"
+            }
         }
     }
 }
