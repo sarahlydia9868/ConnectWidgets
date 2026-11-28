@@ -160,9 +160,9 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 9] = [
         icon: IconName::Palette,
         controls: &[
             "ConnectThemeProvider", "AppearancePanel", "AppearancePopover",
-            "ThemeProfile", "BackdropPanel", "BackdropSettings", "BackdropStyle",
-            "MouseEffect", "SurfaceSettings", "ViewTransition", "ThemePreference",
-            "use_connect_theme", "detect_system_accent_hex", "compute_accent_palette",
+            "BackdropPanel", "BackdropSettings", "BackdropStyle", "MouseEffect",
+            "SurfaceSettings", "ThemePreference", "use_connect_theme",
+            "detect_system_accent_hex", "compute_accent_palette",
         ],
     },
 ];

@@ -57,11 +57,8 @@ theme.backdrop.write().style = BackdropStyle::Snow;
 - `mouse_reactive: bool` (default `true`)
 - `pause_on_blur: bool` (default `true` — pauses animated backdrop when the window loses focus)
 
-One-click theme profiles (`theme::theme_presets`):
-- `ThemeProfile` (`THEME_PROFILES`: `Calm`, `Aurora`, `Winter`, `Sakura`, `Ember`, `Minimal`) and `apply_theme_profile(&mut theme, &profile)` apply coordinated accent, surface blur/opacity/radius, and backdrop presets in one step.
-
 Built-in user-facing appearance controls:
-- `AppearancePanel {}` — One-click `Theme Presets`, surface opacity, blur, corner radius, density, and view transition controls.
+- `AppearancePanel {}` — Surface opacity, backdrop blur, and UI density controls.
 - `BackdropPanel {}` — Animated background preset picker, mouse hover presets, intensity/speed sliders, and `Ambient` / `Mouse` / `Eco` toggles.
 - `AppearancePopover {}` — Anchored top-bar popover with opacity, blur, and quick background preset pills.
 
