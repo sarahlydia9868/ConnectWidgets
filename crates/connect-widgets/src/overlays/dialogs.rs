@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use super::focus_trap::use_dialog_focus_trap;
 use crate::icons::{Icon, IconName};
 use crate::inputs::{Button, ButtonVariant};
 
@@ -14,12 +15,15 @@ pub fn ModalDialog(
     #[props(default)] footer: Option<Element>,
     children: Element,
 ) -> Element {
+    let trap_id = use_dialog_focus_trap(is_open);
     if !is_open {
         return rsx! {};
     }
 
     rsx! {
         div {
+            "data-cw-trap-id": "{trap_id}",
+            "data-cw-focus-trap": "true",
             class: "cw-modal-overlay",
             tabindex: "-1",
             onkeydown: move |evt| {

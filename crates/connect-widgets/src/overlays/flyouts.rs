@@ -3,6 +3,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 use super::anchored_flyout::AnchoredFlyout;
+use super::focus_trap::{boundary_enabled_menu_index, step_enabled_menu_index};
 use crate::icons::{Icon, IconName};
 use crate::inputs::{Button, ButtonVariant, ControlSize};
 
@@ -99,24 +100,79 @@ pub fn MenuFlyout(
     on_select: EventHandler<String>,
 ) -> Element {
     let mut open = use_signal(|| false);
+    let mut highlight_idx: Signal<Option<usize>> = use_signal(|| None);
     let mut anchor_data: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let is_open = open();
+    let cur_hi = highlight_idx();
+    let enabled_flags: Vec<bool> = items.iter().map(|it| !it.disabled).collect();
+    let enabled_click = enabled_flags.clone();
+    let items_for_key = items.clone();
 
     rsx! {
         div {
             class: if is_open { "cw-anchor-wrap cw-flyout-open" } else { "cw-anchor-wrap" },
             onmounted: move |evt| anchor_data.set(Some(evt.data())),
             onkeydown: move |evt| {
-                if is_open && evt.key() == Key::Escape {
-                    evt.prevent_default();
-                    open.set(false);
+                match evt.key() {
+                    Key::Escape if is_open => {
+                        evt.prevent_default();
+                        open.set(false);
+                        highlight_idx.set(None);
+                    }
+                    Key::ArrowDown => {
+                        evt.prevent_default();
+                        if !is_open {
+                            open.set(true);
+                            highlight_idx.set(boundary_enabled_menu_index(&enabled_flags, false));
+                        } else {
+                            highlight_idx.set(step_enabled_menu_index(&enabled_flags, highlight_idx(), 1));
+                        }
+                    }
+                    Key::ArrowUp => {
+                        evt.prevent_default();
+                        if !is_open {
+                            open.set(true);
+                            highlight_idx.set(boundary_enabled_menu_index(&enabled_flags, true));
+                        } else {
+                            highlight_idx.set(step_enabled_menu_index(&enabled_flags, highlight_idx(), -1));
+                        }
+                    }
+                    Key::Home if is_open => {
+                        evt.prevent_default();
+                        highlight_idx.set(boundary_enabled_menu_index(&enabled_flags, false));
+                    }
+                    Key::End if is_open => {
+                        evt.prevent_default();
+                        highlight_idx.set(boundary_enabled_menu_index(&enabled_flags, true));
+                    }
+                    Key::Enter if is_open => {
+                        if let Some(idx) = highlight_idx() {
+                            if let Some(item) = items_for_key.get(idx) {
+                                if !item.disabled {
+                                    evt.prevent_default();
+                                    open.set(false);
+                                    highlight_idx.set(None);
+                                    on_select.call(item.id.clone());
+                                }
+                            }
+                        }
+                    }
+                    _ => {}
                 }
             },
             Button {
                 variant: variant,
                 left_icon: icon,
                 right_icon: Some(if is_open { IconName::ChevronUp } else { IconName::ChevronDown }),
-                onclick: move |_| open.set(!is_open),
+                onclick: move |_| {
+                    let next = !is_open;
+                    open.set(next);
+                    highlight_idx.set(if next {
+                        boundary_enabled_menu_index(&enabled_click, false)
+                    } else {
+                        None
+                    });
+                },
                 "{label}"
             }
 
@@ -125,8 +181,11 @@ pub fn MenuFlyout(
                 anchor: anchor_data,
                 align_end: align_end,
                 min_width: 210.0,
-                on_close: move |_| open.set(false),
-                for item in items.iter() {
+                on_close: move |_| {
+                    open.set(false);
+                    highlight_idx.set(None);
+                },
+                for (idx, item) in items.iter().enumerate() {
                     {
                         let id = item.id.clone();
                         let lbl = item.label.clone();
@@ -135,6 +194,7 @@ pub fn MenuFlyout(
                         let danger = item.danger;
                         let div_before = item.divider_before;
                         let disabled = item.disabled;
+                        let is_hi = cur_hi == Some(idx);
                         rsx! {
                             div {
                                 key: "{id}",
@@ -146,10 +206,17 @@ pub fn MenuFlyout(
                                     role: "menuitem",
                                     disabled: disabled,
                                     "data-danger": "{danger}",
+                                    "data-highlighted": "{is_hi}",
                                     class: "cw-menu-item",
+                                    onmouseenter: move |_| {
+                                        if !disabled {
+                                            highlight_idx.set(Some(idx));
+                                        }
+                                    },
                                     onclick: move |_| {
                                         if !disabled {
                                             open.set(false);
+                                            highlight_idx.set(None);
                                             on_select.call(id.clone());
                                         }
                                     },

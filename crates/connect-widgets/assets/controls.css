@@ -190,7 +190,8 @@
   transition: background-color 0.15s ease;
 }
 .cw-menu-item:hover:not(:disabled) { background: var(--cw-bg-subtle); }
-.cw-menu-item[data-active="true"] {
+.cw-menu-item[data-active="true"],
+.cw-menu-item[data-highlighted="true"] {
   background: rgba(var(--cw-accent-rgb), 0.2);
   border-color: rgba(var(--cw-accent-border-rgb), 0.45);
   font-weight: 600;

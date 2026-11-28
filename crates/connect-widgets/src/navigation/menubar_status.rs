@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::icons::{Icon, IconName};
+use crate::overlays::{boundary_enabled_menu_index, step_enabled_menu_index};
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum AppMenuEntry {
@@ -83,9 +84,12 @@ pub fn AppMenuBar(
 ) -> Element {
     let mut open_menu: Signal<Option<String>> = use_signal(|| None);
     let mut open_sub: Signal<Option<String>> = use_signal(|| None);
+    let mut highlight_idx: Signal<Option<usize>> = use_signal(|| None);
 
     let cur_open = open_menu();
     let cur_sub = open_sub();
+    let cur_hi = highlight_idx();
+    let menus_for_key = menus.clone();
 
     rsx! {
         if cur_open.is_some() {
@@ -94,6 +98,7 @@ pub fn AppMenuBar(
                 onclick: move |_| {
                     open_menu.set(None);
                     open_sub.set(None);
+                    highlight_idx.set(None);
                 },
             }
         }
@@ -102,6 +107,91 @@ pub fn AppMenuBar(
             role: "menubar",
             aria_label: "Application menu bar",
             class: "cw-menubar",
+            onkeydown: move |evt| {
+                if menus_for_key.is_empty() {
+                    return;
+                }
+                let active_m_idx = open_menu()
+                    .and_then(|id| menus_for_key.iter().position(|m| m.id == id));
+                match evt.key() {
+                    Key::Escape if active_m_idx.is_some() => {
+                        evt.prevent_default();
+                        open_menu.set(None);
+                        open_sub.set(None);
+                        highlight_idx.set(None);
+                    }
+                    Key::ArrowRight if active_m_idx.is_some() => {
+                        evt.prevent_default();
+                        let next_m = (active_m_idx.unwrap_or(0) + 1) % menus_for_key.len();
+                        let flags: Vec<bool> = menus_for_key[next_m]
+                            .items
+                            .iter()
+                            .map(|e| !matches!(e, AppMenuEntry::Separator))
+                            .collect();
+                        open_menu.set(Some(menus_for_key[next_m].id.clone()));
+                        open_sub.set(None);
+                        highlight_idx.set(boundary_enabled_menu_index(&flags, false));
+                    }
+                    Key::ArrowLeft if active_m_idx.is_some() => {
+                        evt.prevent_default();
+                        let cur_m = active_m_idx.unwrap_or(0);
+                        let prev_m = if cur_m == 0 { menus_for_key.len() - 1 } else { cur_m - 1 };
+                        let flags: Vec<bool> = menus_for_key[prev_m]
+                            .items
+                            .iter()
+                            .map(|e| !matches!(e, AppMenuEntry::Separator))
+                            .collect();
+                        open_menu.set(Some(menus_for_key[prev_m].id.clone()));
+                        open_sub.set(None);
+                        highlight_idx.set(boundary_enabled_menu_index(&flags, false));
+                    }
+                    Key::ArrowDown if active_m_idx.is_some() => {
+                        if let Some(mi) = active_m_idx {
+                            evt.prevent_default();
+                            let flags: Vec<bool> = menus_for_key[mi]
+                                .items
+                                .iter()
+                                .map(|e| !matches!(e, AppMenuEntry::Separator))
+                                .collect();
+                            highlight_idx.set(step_enabled_menu_index(&flags, highlight_idx(), 1));
+                        }
+                    }
+                    Key::ArrowUp if active_m_idx.is_some() => {
+                        if let Some(mi) = active_m_idx {
+                            evt.prevent_default();
+                            let flags: Vec<bool> = menus_for_key[mi]
+                                .items
+                                .iter()
+                                .map(|e| !matches!(e, AppMenuEntry::Separator))
+                                .collect();
+                            highlight_idx.set(step_enabled_menu_index(&flags, highlight_idx(), -1));
+                        }
+                    }
+                    Key::Enter if active_m_idx.is_some() => {
+                        if let (Some(mi), Some(ei)) = (active_m_idx, highlight_idx()) {
+                            if let Some(entry) = menus_for_key[mi].items.get(ei) {
+                                match entry {
+                                    AppMenuEntry::Action { id, .. } => {
+                                        evt.prevent_default();
+                                        open_menu.set(None);
+                                        open_sub.set(None);
+                                        highlight_idx.set(None);
+                                        if let Some(cb) = &on_action {
+                                            cb.call(id.clone());
+                                        }
+                                    }
+                                    AppMenuEntry::Submenu { label, .. } => {
+                                        evt.prevent_default();
+                                        open_sub.set(Some(label.clone()));
+                                    }
+                                    AppMenuEntry::Separator => {}
+                                }
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            },
             if let Some(brand) = brand_label {
                 span {
                     class: "cw-menubar-brand cw-row",
@@ -114,6 +204,13 @@ pub fn AppMenuBar(
                 {
                     let mid = menu.id.clone();
                     let mid_hover = menu.id.clone();
+                    let mid_key = menu.id.clone();
+                    let open_flags: Vec<bool> = menu
+                        .items
+                        .iter()
+                        .map(|e| !matches!(e, AppMenuEntry::Separator))
+                        .collect();
+                    let open_flags_key = open_flags.clone();
                     let is_open = cur_open.as_deref() == Some(menu.id.as_str());
                     rsx! {
                         div {
@@ -125,11 +222,22 @@ pub fn AppMenuBar(
                                 aria_expanded: "{is_open}",
                                 "data-open": "{is_open}",
                                 class: "cw-menubar-trigger",
+                                onkeydown: move |evt| {
+                                    if matches!(evt.key(), Key::ArrowDown | Key::Enter) && open_menu().is_none() {
+                                        evt.prevent_default();
+                                        evt.stop_propagation();
+                                        open_menu.set(Some(mid_key.clone()));
+                                        open_sub.set(None);
+                                        highlight_idx.set(boundary_enabled_menu_index(&open_flags_key, false));
+                                    }
+                                },
                                 onclick: move |_| {
                                     if open_menu().as_deref() == Some(mid.as_str()) {
                                         open_menu.set(None);
+                                        highlight_idx.set(None);
                                     } else {
                                         open_menu.set(Some(mid.clone()));
+                                        highlight_idx.set(boundary_enabled_menu_index(&open_flags, false));
                                     }
                                     open_sub.set(None);
                                 },
@@ -137,6 +245,7 @@ pub fn AppMenuBar(
                                     if open_menu().is_some() {
                                         open_menu.set(Some(mid_hover.clone()));
                                         open_sub.set(None);
+                                        highlight_idx.set(None);
                                     }
                                 },
                                 "{menu.label}"
@@ -153,16 +262,22 @@ pub fn AppMenuBar(
                                             },
                                             AppMenuEntry::Action { id, label, shortcut, checked, icon } => {
                                                 let act_id = id.clone();
+                                                let is_hi = cur_hi == Some(ei);
                                                 rsx! {
                                                     button {
                                                         key: "{id}",
                                                         r#type: "button",
                                                         role: "menuitem",
+                                                        "data-highlighted": "{is_hi}",
                                                         class: "cw-menu-item",
-                                                        onmouseenter: move |_| open_sub.set(None),
+                                                        onmouseenter: move |_| {
+                                                            open_sub.set(None);
+                                                            highlight_idx.set(Some(ei));
+                                                        },
                                                         onclick: move |_| {
                                                             open_menu.set(None);
                                                             open_sub.set(None);
+                                                            highlight_idx.set(None);
                                                             if let Some(cb) = &on_action {
                                                                 cb.call(act_id.clone());
                                                             }

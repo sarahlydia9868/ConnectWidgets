@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::icons::{Icon, IconName};
+use crate::overlays::use_dialog_focus_trap;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct DrawerTab {
@@ -37,6 +38,7 @@ pub fn DrawerShell(
     #[props(default)] footer: Option<Element>,
     children: Element,
 ) -> Element {
+    let trap_id = use_dialog_focus_trap(is_open);
     if !is_open {
         return rsx! {};
     }
@@ -52,6 +54,8 @@ pub fn DrawerShell(
 
     rsx! {
         div {
+            "data-cw-trap-id": "{trap_id}",
+            "data-cw-focus-trap": "true",
             class: "cw-drawer-overlay",
             style: "{justify}",
             tabindex: "-1",

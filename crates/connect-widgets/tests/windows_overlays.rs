@@ -1,8 +1,8 @@
 use connect_widgets::{
-    clamp_context_menu_coords, compute_pie_wedge_path, compute_resized_rect, compute_snapped_rect,
-    detect_window_snap_zone, embedded_stylesheet, filter_palette_items, filter_shortcut_groups,
-    hit_test_pie_sector, nearest_pip_corner, push_history_branch, step_history_cursor, Button,
-    CommandPalette, CommandPaletteItem, ConnectThemeProvider, ContentDialog, ContextMenuArea,
+    boundary_enabled_menu_index, clamp_context_menu_coords, compute_pie_wedge_path,
+    compute_resized_rect, compute_snapped_rect, detect_window_snap_zone, embedded_stylesheet,
+    filter_palette_items, filter_shortcut_groups, hit_test_pie_sector, nearest_pip_corner,
+    push_history_branch, step_enabled_menu_index, step_history_cursor, Button, CommandPalette, CommandPaletteItem, ConnectThemeProvider, ContentDialog, ContextMenuArea,
     DrawerShell, DrawerTab, FloatingPosition, FloatingWindow, FlyoutMenuItem, HistoryEntry,
     IconName, MacroActionItem, MacroActionStrip, MenuFlyout, MinimizedWindowShelf, PieSliceItem,
     PipCorner, PipMiniPlayer, Popover, RadialPieMenu, ResizableWindow, ResizeDirection,
@@ -53,6 +53,14 @@ fn filters_command_palette_and_clamps_context_menu_bounds() {
     let (cx, cy) = clamp_context_menu_coords(1250.0, 820.0, (1280.0, 840.0), 205.0, 140.0);
     assert!(cx <= 1280.0 - 205.0 - 12.0 + 0.01);
     assert!(cy <= 840.0 - 140.0 - 12.0 + 0.01);
+
+    let flags = [true, false, true, false];
+    assert_eq!(boundary_enabled_menu_index(&flags, false), Some(0));
+    assert_eq!(boundary_enabled_menu_index(&flags, true), Some(2));
+    assert_eq!(step_enabled_menu_index(&flags, Some(0), 1), Some(2));
+    assert_eq!(step_enabled_menu_index(&flags, Some(2), 1), Some(0));
+    assert_eq!(step_enabled_menu_index(&flags, Some(0), -1), Some(2));
+    assert_eq!(step_enabled_menu_index(&[false, false], None, 1), None);
 }
 
 #[component]
@@ -187,6 +195,7 @@ fn renders_resizable_window_floating_window_dialogs_and_flyouts() {
     assert!(html.contains("Right-Click Target"));
     assert!(html.contains("data-ghost=\"false\""));
     assert!(html.contains("Enable peek mode"));
+    assert!(html.contains("data-cw-focus-trap=\"true\""));
 }
 
 #[test]
