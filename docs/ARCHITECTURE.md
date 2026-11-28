@@ -7,7 +7,7 @@
 3. **Translucent Liquid Glass & OS Harmony**:
    - Dual-mode (`Dark` | `Light` | `Auto`) `--cw-*` custom properties, live blur/alpha/density tuning (`GlassMaterialSettings`), and breathing ambient aurora backdrops.
    - Automatic system accent detection via safe WinRT `UISettings::GetColorValue(UIColorType::Accent)` on Windows and Android Material You overlay / CSS `AccentColor` parsing, paired with `--cw-on-accent` luminance contrast protection.
-   - Backdrop blur is isolated onto `::before` pseudo-layers (`z-index: -1`) so containers never trap `position: fixed` flyouts, while `:has([aria-expanded="true"])` elevates active ancestors automatically.
+   - Backdrop blur is isolated onto `::before` pseudo-layers (`z-index: -1`) so containers never trap `position: fixed` flyouts, while `:has([aria-expanded="true"])` elevates active ancestors automatically. Window and panel shells keep `opacity: 1` even while dragging (`data-dragging="true"`) or in Ghost mode so they never form a CSS Backdrop Root that would cancel `::before` `backdrop-filter` blur.
 4. **Exact 2D Matrix & Keyed VirtualDom Invariants**:
    - `canvas/transform_math.rs` models `rotate(θ) · skewX(α) · skewY(β)` analytically so relocating the Transform Point compensates `(x, y)` by $(M - I)\Delta o$ with `< 1e-9` px drift.
    - `ToastViewport` keys `ToastItemSlot` directly in `rsx!` (verified by a `WriteMutations` spy unit test) so pushing/removing toasts never resets sibling CSS animations.

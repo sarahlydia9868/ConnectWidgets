@@ -1,13 +1,13 @@
 use connect_widgets::{
     clamp_context_menu_coords, compute_pie_wedge_path, compute_resized_rect, compute_snapped_rect,
-    detect_window_snap_zone, filter_palette_items, filter_shortcut_groups, hit_test_pie_sector,
-    nearest_pip_corner, push_history_branch, step_history_cursor, Button, CommandPalette,
-    CommandPaletteItem, ConnectThemeProvider, ContentDialog, ContextMenuArea, DrawerShell,
-    DrawerTab, FloatingPosition, FloatingWindow, FlyoutMenuItem, HistoryEntry, IconName,
-    MacroActionItem, MacroActionStrip, MenuFlyout, MinimizedWindowShelf, PieSliceItem, PipCorner,
-    PipMiniPlayer, Popover, RadialPieMenu, ResizableWindow, ResizeDirection, ShelfWindowItem,
-    ShortcutBinding, ShortcutGroup, ShortcutSheetModal, TeachingTip, Tooltip, TourSpotlightCard,
-    TourStep, UndoHistoryPanel, WindowRect, WindowSnapZone,
+    detect_window_snap_zone, embedded_stylesheet, filter_palette_items, filter_shortcut_groups,
+    hit_test_pie_sector, nearest_pip_corner, push_history_branch, step_history_cursor, Button,
+    CommandPalette, CommandPaletteItem, ConnectThemeProvider, ContentDialog, ContextMenuArea,
+    DrawerShell, DrawerTab, FloatingPosition, FloatingWindow, FlyoutMenuItem, HistoryEntry,
+    IconName, MacroActionItem, MacroActionStrip, MenuFlyout, MinimizedWindowShelf, PieSliceItem,
+    PipCorner, PipMiniPlayer, Popover, RadialPieMenu, ResizableWindow, ResizeDirection,
+    ShelfWindowItem, ShortcutBinding, ShortcutGroup, ShortcutSheetModal, TeachingTip, Tooltip,
+    TourSpotlightCard, TourStep, UndoHistoryPanel, WindowRect, WindowSnapZone,
 };
 use dioxus::prelude::*;
 
@@ -302,4 +302,57 @@ fn renders_minimized_window_shelf_pills() {
     assert_eq!(cur, 1);
     assert!(html.contains("Undo / Time-Travel Stack"));
     assert!(html.contains("Pack Atlas"));
+}
+
+#[test]
+fn preserves_floating_window_drag_opacity_and_backdrop_root_invariants() {
+    let css = embedded_stylesheet();
+    let drag_block_start = css
+        .find(".cw-window[data-dragging=\"true\"]")
+        .expect("window drag rule must exist in embedded stylesheet");
+    let drag_rule_slice = &css[drag_block_start..];
+    let drag_block_end = drag_rule_slice
+        .find('}')
+        .expect("closing brace for window drag rule");
+    let drag_rule = &drag_rule_slice[..=drag_block_end];
+
+    assert!(
+        drag_rule.contains("opacity: 1;"),
+        "dragging window rule must preserve opacity: 1, got: {drag_rule}"
+    );
+    assert!(
+        drag_rule.contains("animation: none;"),
+        "dragging window rule must cancel entrance animation opacity, got: {drag_rule}"
+    );
+    assert!(
+        !drag_rule.contains("0.86"),
+        "dragging window must never lower element opacity"
+    );
+
+    let ghost_block_start = css
+        .find(".cw-window[data-ghost=\"true\"]")
+        .expect("window ghost rule must exist in embedded stylesheet");
+    let ghost_slice = &css[ghost_block_start..];
+    let ghost_block_end = ghost_slice.find('}').expect("closing brace for ghost rule");
+    let ghost_rule = &ghost_slice[..=ghost_block_end];
+    assert!(
+        !ghost_rule.contains("opacity:"),
+        "ghost mode must adjust glass alpha variables rather than element opacity"
+    );
+
+    assert!(
+        !css.contains("transition: opacity 0.18s ease, border-color"),
+        ".cw-window must not transition element opacity"
+    );
+
+    let mut win_vdom = VirtualDom::new(WindowsOverlaysProbe);
+    win_vdom.rebuild_in_place();
+    let win_html = dioxus_ssr::render(&win_vdom);
+    assert!(win_html.contains("data-dragging=\"false\""));
+
+    let mut pip_vdom = VirtualDom::new(ShelfDockProbe);
+    pip_vdom.rebuild_in_place();
+    let pip_html = dioxus_ssr::render(&pip_vdom);
+    assert!(pip_html.contains("cw-pip-window"));
+    assert!(pip_html.contains("data-dragging=\"false\""));
 }
