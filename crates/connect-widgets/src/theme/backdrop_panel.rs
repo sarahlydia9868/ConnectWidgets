@@ -9,6 +9,7 @@ use crate::inputs::ToggleSwitch;
 pub fn BackdropPanel() -> Element {
     let mut theme = use_connect_theme();
     let b = *theme.backdrop.read();
+    let all_off = !b.ambient_enabled && b.style == BackdropStyle::None;
 
     rsx! {
         div {
@@ -19,10 +20,19 @@ pub fn BackdropPanel() -> Element {
                 span { class: "cw-text-sm cw-text-fg", style: "font-weight:700;", "Animated Background" }
                 div {
                     class: "cw-row",
-                    style: "gap:12px;",
+                    style: "gap:14px;flex-wrap:wrap;",
+                    ToggleSwitch {
+                        small: true,
+                        checked: b.ambient_enabled,
+                        on_label: Some("Ambient".to_string()),
+                        off_label: Some("Ambient".to_string()),
+                        aria_label: Some("Ambient background layer".to_string()),
+                        on_toggle: move |next| theme.backdrop.write().ambient_enabled = next,
+                    }
                     ToggleSwitch {
                         small: true,
                         checked: b.mouse_reactive,
+                        disabled: all_off,
                         on_label: Some("Mouse".to_string()),
                         off_label: Some("Mouse".to_string()),
                         aria_label: Some("Mouse reactive background".to_string()),
@@ -60,6 +70,7 @@ pub fn BackdropPanel() -> Element {
 
             div {
                 class: "cw-grid-2",
+                style: if all_off { "opacity:0.45;pointer-events:none;" } else { "" },
                 div {
                     class: "cw-stack-xs",
                     div {
@@ -72,6 +83,7 @@ pub fn BackdropPanel() -> Element {
                         min: "10",
                         max: "100",
                         step: "1",
+                        disabled: all_off,
                         aria_label: "Background intensity percent",
                         value: "{b.intensity_pct:.0}",
                         class: "cw-range",
@@ -95,6 +107,7 @@ pub fn BackdropPanel() -> Element {
                         min: "20",
                         max: "200",
                         step: "5",
+                        disabled: all_off,
                         aria_label: "Background animation speed percent",
                         value: "{b.speed_pct:.0}",
                         class: "cw-range",

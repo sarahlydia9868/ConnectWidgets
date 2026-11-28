@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use dioxus::prelude::*;
 
 use super::backdrop_script::build_backdrop_init_script;
-use crate::theme::{use_connect_theme, BackdropSettings, BackdropStyle};
+use crate::theme::{use_connect_theme, BackdropSettings};
 
 static NEXT_BACKDROP_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -30,16 +30,10 @@ pub fn AnimatedBackdrop(
 
     let intensity_norm = (cfg.intensity_pct / 100.0).clamp(0.1, 1.0);
     let speed_norm = (cfg.speed_pct / 100.0).clamp(0.2, 2.0);
-    let show_orbs = match cfg.style {
-        BackdropStyle::Ambient => intensity_norm,
-        BackdropStyle::Bokeh => (intensity_norm * 0.62).clamp(0.12, 0.68),
-        BackdropStyle::Stars | BackdropStyle::Fireflies => {
-            (intensity_norm * 0.54).clamp(0.10, 0.60)
-        }
-        BackdropStyle::Particles | BackdropStyle::Bubbles | BackdropStyle::Petals => {
-            (intensity_norm * 0.48).clamp(0.10, 0.55)
-        }
-        BackdropStyle::Snow => (intensity_norm * 0.44).clamp(0.08, 0.50),
+    let show_orbs = if cfg.ambient_enabled {
+        intensity_norm
+    } else {
+        0.0
     };
 
     let dur_1 = 20.0 / speed_norm;
@@ -55,6 +49,7 @@ pub fn AnimatedBackdrop(
             aria_hidden: "true",
             "data-cw-backdrop-id": "{host_id}",
             "data-fullscreen": "{fullscreen}",
+            "data-ambient": "{cfg.ambient_enabled}",
             "data-style": "{cfg.style.as_id()}",
             "data-intensity": "{intensity_norm:.2}",
             "data-speed": "{speed_norm:.2}",
@@ -65,12 +60,14 @@ pub fn AnimatedBackdrop(
             "data-reduced": "{reduced}",
             class: "cw-backdrop-stage {class}",
             style: "{inline_vars}",
-            div {
-                class: "cw-backdrop-orbs",
-                div { class: "cw-bd-orb cw-bd-orb-1" }
-                div { class: "cw-bd-orb cw-bd-orb-2" }
-                div { class: "cw-bd-orb cw-bd-orb-3" }
-                div { class: "cw-bd-cursor-glow" }
+            if cfg.ambient_enabled {
+                div {
+                    class: "cw-backdrop-orbs",
+                    div { class: "cw-bd-orb cw-bd-orb-1" }
+                    div { class: "cw-bd-orb cw-bd-orb-2" }
+                    div { class: "cw-bd-orb cw-bd-orb-3" }
+                    div { class: "cw-bd-cursor-glow" }
+                }
             }
             canvas { class: "cw-backdrop-canvas" }
         }

@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use super::backdrop_model::BackdropStyle;
 use super::provider::use_connect_theme;
 use crate::icons::{Icon, IconName};
+use crate::inputs::ToggleSwitch;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum UiDensity {
@@ -241,7 +242,14 @@ pub fn AppearancePopover() -> Element {
                         div {
                             class: "cw-row-between cw-text-xs",
                             span { class: "cw-text-muted", "Background" }
-                            span { class: "cw-mono cw-text-accent", "{b.style.label()}" }
+                            ToggleSwitch {
+                                small: true,
+                                checked: b.ambient_enabled,
+                                on_label: Some("Ambient".to_string()),
+                                off_label: Some("Ambient".to_string()),
+                                aria_label: Some("Ambient background layer".to_string()),
+                                on_toggle: move |next| theme.backdrop.write().ambient_enabled = next,
+                            }
                         }
                         div {
                             class: "cw-preset-grid",

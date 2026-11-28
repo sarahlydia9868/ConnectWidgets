@@ -151,6 +151,7 @@ fn renders_theme_provider_and_embedded_css() {
             density: UiDensity::Compact,
         },
         backdrop: BackdropSettings {
+            ambient_enabled: false,
             style: BackdropStyle::Snow,
             intensity_pct: 80.0,
             speed_pct: 120.0,
@@ -163,6 +164,7 @@ fn renders_theme_provider_and_embedded_css() {
     assert_eq!(roundtrip.accent_hex, "#10b981");
     assert!(roundtrip.reduced_motion);
     assert_eq!(roundtrip.surface.density, UiDensity::Compact);
+    assert!(!roundtrip.backdrop.ambient_enabled);
     assert_eq!(roundtrip.backdrop.style, BackdropStyle::Snow);
     assert_eq!(roundtrip.backdrop.intensity_pct, 80.0);
     assert!(!roundtrip.backdrop.mouse_reactive);

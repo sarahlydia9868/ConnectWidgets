@@ -15,7 +15,8 @@ pub fn LayoutPage() -> Element {
     let mut pane_open = use_signal(|| true);
     let mut split_vert = use_signal(|| false);
     let mut selected_card = use_signal(|| "a");
-    let mut demo_backdrop = use_signal(|| BackdropStyle::Stars);
+    let mut demo_ambient = use_signal(|| true);
+    let mut demo_backdrop = use_signal(|| BackdropStyle::Snow);
 
     let split_btn_lbl = if pane_open() { "Hide Pane" } else { "Show Pane" };
 
@@ -28,25 +29,36 @@ pub fn LayoutPage() -> Element {
                 ControlSampleCard {
                     full_span: true,
                     title: "AnimatedBackdrop".to_string(),
-                    code: "AnimatedBackdrop {\n    settings: Some(BackdropSettings {\n        style: BackdropStyle::Stars,\n        ..Default::default()\n    }),\n}".to_string(),
+                    code: "AnimatedBackdrop {\n    settings: Some(BackdropSettings {\n        ambient_enabled: true,\n        style: BackdropStyle::Snow,\n        ..Default::default()\n    }),\n}".to_string(),
                     div {
                         class: "cw-stack-md cw-w-full",
                         div {
-                            class: "cw-preset-grid",
-                            for preset in BackdropStyle::ALL {
-                                button {
-                                    key: "{preset.as_id()}",
-                                    r#type: "button",
-                                    aria_pressed: "{demo_backdrop() == preset}",
-                                    class: if demo_backdrop() == preset {
-                                        "cw-btn-accent cw-text-xs"
-                                    } else {
-                                        "cw-btn-standard cw-text-xs"
-                                    },
-                                    style: "height:28px;padding:0 11px;border-radius:8px;font-weight:600;cursor:pointer;",
-                                    onclick: move |_| demo_backdrop.set(preset),
-                                    "{preset.label()}"
+                            class: "cw-row-between",
+                            style: "gap:12px;flex-wrap:wrap;",
+                            div {
+                                class: "cw-preset-grid",
+                                for preset in BackdropStyle::ALL {
+                                    button {
+                                        key: "{preset.as_id()}",
+                                        r#type: "button",
+                                        aria_pressed: "{demo_backdrop() == preset}",
+                                        class: if demo_backdrop() == preset {
+                                            "cw-btn-accent cw-text-xs"
+                                        } else {
+                                            "cw-btn-standard cw-text-xs"
+                                        },
+                                        style: "height:28px;padding:0 11px;border-radius:8px;font-weight:600;cursor:pointer;",
+                                        onclick: move |_| demo_backdrop.set(preset),
+                                        "{preset.label()}"
+                                    }
                                 }
+                            }
+                            ToggleSwitch {
+                                small: true,
+                                checked: demo_ambient(),
+                                on_label: Some("Ambient".to_string()),
+                                off_label: Some("Ambient".to_string()),
+                                on_toggle: move |v| demo_ambient.set(v),
                             }
                         }
                         div {
@@ -55,8 +67,9 @@ pub fn LayoutPage() -> Element {
                                     justify-content:center;padding:20px;",
                             AnimatedBackdrop {
                                 settings: Some(BackdropSettings {
+                                    ambient_enabled: demo_ambient(),
                                     style: demo_backdrop(),
-                                    intensity_pct: 82.0,
+                                    intensity_pct: 84.0,
                                     speed_pct: 100.0,
                                     mouse_reactive: true,
                                 }),

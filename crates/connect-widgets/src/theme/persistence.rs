@@ -36,6 +36,7 @@ impl PersistedThemeConfig {
              blur_px={:.1}\n\
              radius_scale={:.2}\n\
              density={}\n\
+             backdrop_ambient={}\n\
              backdrop_style={}\n\
              backdrop_intensity={:.0}\n\
              backdrop_speed={:.0}\n\
@@ -48,6 +49,7 @@ impl PersistedThemeConfig {
             self.surface.blur_px,
             self.surface.radius_scale,
             self.surface.density.as_str(),
+            self.backdrop.ambient_enabled,
             self.backdrop.style.as_id(),
             self.backdrop.intensity_pct,
             self.backdrop.speed_pct,
@@ -109,6 +111,10 @@ impl PersistedThemeConfig {
                     } else {
                         UiDensity::Comfortable
                     };
+                    parsed_any = true;
+                }
+                "backdrop_ambient" => {
+                    cfg.backdrop.ambient_enabled = val == "true";
                     parsed_any = true;
                 }
                 "backdrop_style" => {
