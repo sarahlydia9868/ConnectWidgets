@@ -1,17 +1,17 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use connect_widgets::{
-    use_toast, BadgeSeverity, Button, ButtonVariant, ControlSize, FileDropzone, FlyoutMenuItem,
-    Icon, IconName, ListItem, ListView, ListViewLayout, MediaKind, MediaPreviewer, ModalDialog,
-    PropertyEntry, PropertyList, ResizableSplitPane, StatusSeverity, TreeNode, TreeView,
+    use_toast, BadgeSeverity, BreadcrumbBar, Button, ButtonVariant, ControlSize, FileDropzone,
+    FlyoutMenuItem, Icon, IconName, ListItem, ListView, ListViewLayout, MediaKind, MediaPreviewer,
+    ModalDialog, PropertyList, ResizableSplitPane, StatusSeverity, ToastContext, TreeView,
 };
 use dioxus::html::FileEngine;
 use dioxus::prelude::*;
 
 use super::file_importer::{
-    import_files_from_engine, open_path_zero_copy, scan_directory_zero_copy,
-    search_entry_pattern_on_disk, seek_entry_window,
+    build_entry_properties, build_explorer_tree, build_path_breadcrumbs, import_files_from_engine,
+    open_path_zero_copy, scan_directory_shallow, search_entry_pattern_on_disk, seek_entry_window,
 };
 use super::media_samples::{discover_explorer_entries, ExplorerEntry};
 use super::media_server::use_sample_media_server;
@@ -27,46 +27,40 @@ pub(super) fn severity_for_kind(kind: &MediaKind) -> BadgeSeverity {
     }
 }
 
-pub(super) fn build_folder_tree(entries: &[ExplorerEntry]) -> Vec<TreeNode> {
-    let groups = [
-        ("direct", "Direct Path", IconName::Folder),
-        ("images", "Images", IconName::Palette),
-        ("videos", "Videos", IconName::Film),
-        ("audio", "Audio", IconName::Volume),
-        ("docs", "Data & Docs", IconName::FileCode),
-        ("binary", "Binary & HxD", IconName::Terminal),
-    ];
-
-    let mut folder_nodes = Vec::new();
-    for (fid, label, icon) in groups {
-        let children: Vec<TreeNode> = entries
-            .iter()
-            .filter(|e| e.folder_id == fid)
-            .map(|e| {
-                let mut n = TreeNode::new(&e.source.id, &e.source.name)
-                    .with_icon(e.source.kind.icon());
-                if let Some(m) = &e.source.meta {
-                    let size_only = m.split(" · ").next().unwrap_or(m);
-                    n = n.with_meta(size_only);
-                }
-                n
-            })
-            .collect();
-        if !children.is_empty() {
-            let count = children.len().to_string();
-            folder_nodes.push(
-                TreeNode::new(format!("folder:{fid}"), label)
-                    .with_icon(icon)
-                    .with_badge(count)
-                    .with_children(children),
-            );
+#[allow(clippy::too_many_arguments)]
+fn apply_lazy_dir(
+    dir: &Path,
+    mut entries: Signal<Vec<ExplorerEntry>>,
+    mut current_dir: Signal<Option<PathBuf>>,
+    mut subdirs: Signal<Vec<(String, PathBuf)>>,
+    mut path_input: Signal<String>,
+    mut active_folder: Signal<String>,
+    mut selected_file_id: Signal<String>,
+    mut toast: ToastContext,
+) {
+    let (subs, found) = scan_directory_shallow(dir);
+    let sub_cnt = subs.len();
+    let file_cnt = found.len();
+    let first_fid = found.first().map(|e| e.source.id.clone());
+    {
+        let mut list = entries.write();
+        list.retain(|e| e.folder_id != "direct");
+        for item in found.into_iter().rev() {
+            list.insert(0, item);
         }
     }
-
-    vec![TreeNode::new("folder:all", "Workspace Media")
-        .with_icon(IconName::FolderTree)
-        .with_badge(entries.len().to_string())
-        .with_children(folder_nodes)]
+    subdirs.set(subs);
+    current_dir.set(Some(dir.to_path_buf()));
+    path_input.set(dir.display().to_string());
+    active_folder.set("direct".to_string());
+    if let Some(fid) = first_fid {
+        selected_file_id.set(fid);
+    }
+    toast.push(
+        "Opened directory",
+        Some(format!("{sub_cnt} folders · {file_cnt} files")),
+        StatusSeverity::Success,
+    );
 }
 
 #[component]
@@ -86,40 +80,74 @@ pub fn ExplorerAndMediaSection() -> Element {
     let mut multi_ids = use_signal(|| vec![default_file_id]);
     let mut props_target_id: Signal<Option<String>> = use_signal(|| None);
     let mut path_input = use_signal(String::new);
+    let current_dir: Signal<Option<PathBuf>> = use_signal(|| None);
+    let subdirs: Signal<Vec<(String, PathBuf)>> = use_signal(Vec::new);
 
     let snapshot = entries.read().clone();
-    let tree_nodes = build_folder_tree(&snapshot);
+    let cur_dir_val = current_dir();
+    let subdirs_val = subdirs();
+    let breadcrumbs = cur_dir_val
+        .as_deref()
+        .map(build_path_breadcrumbs)
+        .unwrap_or_default();
+    let tree_nodes = build_explorer_tree(&snapshot, cur_dir_val.as_deref(), &subdirs_val);
     let cur_folder = active_folder();
     let cur_file = selected_file_id();
 
-    let folder_items: Vec<ListItem> = snapshot
-        .iter()
-        .filter(|e| cur_folder == "all" || e.folder_id == cur_folder)
-        .map(|e| {
-            let size_only = e
-                .source
-                .meta
-                .as_deref()
-                .and_then(|m| m.split(" · ").next())
-                .unwrap_or("")
-                .to_string();
-            let mut item = ListItem::new(&e.source.id, &e.source.name)
-                .with_icon(e.source.kind.icon())
-                .with_badge(
-                    e.source.kind.badge_label(),
-                    severity_for_kind(&e.source.kind),
+    let mut folder_items: Vec<ListItem> = Vec::new();
+    if cur_folder == "direct" {
+        if let Some(ref d) = cur_dir_val {
+            if let Some(parent) = d.parent().filter(|p| !p.as_os_str().is_empty() && *p != d) {
+                folder_items.push(
+                    ListItem::new(format!("dir:{}", parent.display()), "..")
+                        .with_subtitle("Parent directory")
+                        .with_icon(IconName::ChevronUp)
+                        .with_badge("UP", BadgeSeverity::Neutral),
                 );
-            if let Some(sub) = &e.source.subtitle {
-                item = item.with_subtitle(sub);
             }
-            if !size_only.is_empty() {
-                item = item.with_meta(size_only);
-            }
-            item
-        })
-        .collect();
+        }
+        for (sname, spath) in &subdirs_val {
+            folder_items.push(
+                ListItem::new(format!("dir:{}", spath.display()), sname)
+                    .with_subtitle(spath.display().to_string())
+                    .with_icon(IconName::Folder)
+                    .with_badge("DIR", BadgeSeverity::Accent),
+            );
+        }
+    }
+    folder_items.extend(
+        snapshot
+            .iter()
+            .filter(|e| cur_folder == "all" || e.folder_id == cur_folder)
+            .map(|e| {
+                let size_only = e
+                    .source
+                    .meta
+                    .as_deref()
+                    .and_then(|m| m.split(" · ").next())
+                    .unwrap_or("")
+                    .to_string();
+                let mut item = ListItem::new(&e.source.id, &e.source.name)
+                    .with_icon(e.source.kind.icon())
+                    .with_badge(
+                        e.source.kind.badge_label(),
+                        severity_for_kind(&e.source.kind),
+                    );
+                if let Some(sub) = &e.source.subtitle {
+                    item = item.with_subtitle(sub);
+                }
+                if !size_only.is_empty() {
+                    item = item.with_meta(size_only);
+                }
+                item
+            }),
+    );
 
-    let folder_ids: Vec<String> = folder_items.iter().map(|i| i.id.clone()).collect();
+    let folder_ids: Vec<String> = folder_items
+        .iter()
+        .filter(|i| !i.id.starts_with("dir:"))
+        .map(|i| i.id.clone())
+        .collect();
     let cur_pos_idx = folder_ids.iter().position(|id| id == &cur_file);
     let pos_label = cur_pos_idx.map(|i| format!("{} / {}", i + 1, folder_ids.len()));
     let prev_id = cur_pos_idx
@@ -134,67 +162,8 @@ pub fn ExplorerAndMediaSection() -> Element {
         .find(|e| e.source.id == cur_file)
         .map(|e| e.source.clone());
 
-    let cur_props_target = props_target_id();
-    let props_rows: Option<(String, Vec<PropertyEntry>)> = cur_props_target.and_then(|pid| {
-        if let Some(fid) = pid.strip_prefix("folder:") {
-            let count = snapshot
-                .iter()
-                .filter(|e| fid == "all" || e.folder_id == fid)
-                .count();
-            return Some((
-                "Folder Properties".to_string(),
-                vec![
-                    PropertyEntry::new("id", "Folder ID", fid).mono().copyable(),
-                    PropertyEntry::new("items", "Items Count", format!("{count} items")),
-                    PropertyEntry::new("mode", "Access", "Direct Path / Zero-Copy"),
-                ],
-            ));
-        }
-        let ent = snapshot.iter().find(|e| e.source.id == pid)?;
-        let exact_bytes = ent
-            .disk_path
-            .as_ref()
-            .and_then(|p| std::fs::metadata(p).ok().map(|m| (m.len(), m.permissions().readonly())));
-        let mut list = vec![
-            PropertyEntry::new("name", "Name", &ent.source.name).mono().copyable(),
-            PropertyEntry::new("folder", "Category", ent.folder_id),
-            PropertyEntry::new("type", "Format", ent.source.kind.badge_label())
-                .with_badge(severity_for_kind(&ent.source.kind)),
-            PropertyEntry::new(
-                "meta",
-                "Summary",
-                ent.source.meta.clone().unwrap_or_else(|| "—".to_string()),
-            ),
-        ];
-        if let Some((bytes, ro)) = exact_bytes {
-            list.push(PropertyEntry::new("bytes", "Exact Size", format!("{bytes} bytes")).mono());
-            list.push(PropertyEntry::new(
-                "perm",
-                "Permissions",
-                if ro { "Read-only" } else { "Read / Write" },
-            ));
-        }
-        list.push(
-            PropertyEntry::new(
-                "path",
-                "Path",
-                ent.disk_path
-                    .as_ref()
-                    .map(|p| p.display().to_string())
-                    .unwrap_or_else(|| {
-                        if ent.source.name == "Cargo.toml" || ent.source.name == "README.md" {
-                            std::env::current_dir()
-                                .map(|d| d.join(&ent.source.name).display().to_string())
-                                .unwrap_or_else(|_| ent.source.name.clone())
-                        } else {
-                            "In-memory Sample".to_string()
-                        }
-                    }),
-            )
-            .mono()
-            .copyable(),
-        );
-        Some(("File Properties".to_string(), list))
+    let props_rows = props_target_id().and_then(|pid| {
+        build_entry_properties(&pid, &snapshot, severity_for_kind)
     });
 
     let tree_selected = if snapshot.iter().any(|e| e.source.id == cur_file) {
@@ -214,6 +183,28 @@ pub fn ExplorerAndMediaSection() -> Element {
     ];
 
     let handle_ctx = move |(target_id, action): (String, String)| {
+        if let Some(dpath) = target_id.strip_prefix("dir:") {
+            if action == "preview" {
+                apply_lazy_dir(
+                    Path::new(dpath),
+                    entries,
+                    current_dir,
+                    subdirs,
+                    path_input,
+                    active_folder,
+                    selected_file_id,
+                    toast,
+                );
+            } else if action == "copy_path" {
+                let _ = document::eval(&format!(
+                    "if (navigator.clipboard) {{ navigator.clipboard.writeText({dpath:?}).catch(() => {{}}); }}"
+                ));
+                toast.push("Copied folder path", Some(dpath.to_string()), StatusSeverity::Success);
+            } else if action == "properties" {
+                props_target_id.set(Some(target_id));
+            }
+            return;
+        }
         if let Some(fid) = target_id.strip_prefix("folder:") {
             active_folder.set(fid.to_string());
             if action == "copy_path" {
@@ -274,27 +265,16 @@ pub fn ExplorerAndMediaSection() -> Element {
                 toast.push("Cannot read file", Some(raw), StatusSeverity::Error);
             }
         } else if target.is_dir() {
-            let found = scan_directory_zero_copy(target);
-            if let Some(first) = found.first() {
-                let fid = first.source.id.clone();
-                let count = found.len();
-                {
-                    let mut list = entries.write();
-                    list.retain(|e| e.folder_id != "direct");
-                    for item in found.into_iter().rev() {
-                        list.insert(0, item);
-                    }
-                }
-                active_folder.set("direct".to_string());
-                selected_file_id.set(fid);
-                toast.push(
-                    "Linked folder",
-                    Some(format!("{count} files from {raw}")),
-                    StatusSeverity::Success,
-                );
-            } else {
-                toast.push("No readable files", Some(raw), StatusSeverity::Warning);
-            }
+            apply_lazy_dir(
+                target,
+                entries,
+                current_dir,
+                subdirs,
+                path_input,
+                active_folder,
+                selected_file_id,
+                toast,
+            );
         } else {
             toast.push("Path not found", Some(raw), StatusSeverity::Warning);
         }
@@ -329,7 +309,7 @@ pub fn ExplorerAndMediaSection() -> Element {
             ControlSampleCard {
                 full_span: true,
                 title: "TreeView, ListView & MediaPreviewer".to_string(),
-                code: "ResizableSplitPane {\n    first: rsx! { TreeView { searchable: true, context_items, on_context_action, nodes, on_select_node } },\n    second: rsx! { ListView { searchable: true, sortable: true, multi_select: true, show_layout_switcher: true, items, on_select } },\n}\nMediaPreviewer { source: active_source, on_seek_offset: Some(EventHandler::new(seek_window)), on_drop_files }".to_string(),
+                code: "BreadcrumbBar { items: breadcrumbs, on_navigate: Some(EventHandler::new(navigate_dir)) }\nResizableSplitPane {\n    first: rsx! { TreeView { searchable: true, context_items, on_context_action, nodes, on_select_node } },\n    second: rsx! { ListView { searchable: true, sortable: true, multi_select: true, show_layout_switcher: true, items, on_select } },\n}\nMediaPreviewer { source: active_source, on_seek_offset, on_search_pattern, on_drop_files }".to_string(),
                 div {
                     class: "cw-stack-md cw-w-full",
                     div {
@@ -358,6 +338,48 @@ pub fn ExplorerAndMediaSection() -> Element {
                             left_icon: Some(IconName::FolderTree),
                             onclick: move |_| open_direct_path(),
                             "Open Path"
+                        }
+                        Button {
+                            size: ControlSize::Sm,
+                            variant: ButtonVariant::Subtle,
+                            left_icon: Some(IconName::Folder),
+                            onclick: move |_| {
+                                if let Ok(cwd) = std::env::current_dir() {
+                                    apply_lazy_dir(
+                                        &cwd,
+                                        entries,
+                                        current_dir,
+                                        subdirs,
+                                        path_input,
+                                        active_folder,
+                                        selected_file_id,
+                                        toast,
+                                    );
+                                }
+                            },
+                            "Workspace"
+                        }
+                    }
+                    if !breadcrumbs.is_empty() {
+                        div {
+                            class: "cw-row",
+                            style: "padding:5px 12px;border-radius:10px;background:var(--cw-bg-subtle);border:1px solid var(--cw-border);overflow-x:auto;",
+                            Icon { name: IconName::FolderTree, size: 13, class: "cw-text-accent cw-shrink-0".to_string() }
+                            BreadcrumbBar {
+                                items: breadcrumbs,
+                                on_navigate: Some(EventHandler::new(move |anc_path: String| {
+                                    apply_lazy_dir(
+                                        Path::new(&anc_path),
+                                        entries,
+                                        current_dir,
+                                        subdirs,
+                                        path_input,
+                                        active_folder,
+                                        selected_file_id,
+                                        toast,
+                                    );
+                                })),
+                            }
                         }
                     }
                     FileDropzone {
@@ -392,7 +414,18 @@ pub fn ExplorerAndMediaSection() -> Element {
                                 selected_id: tree_selected,
                                 nodes: tree_nodes,
                                 on_select_node: move |node_id: String| {
-                                    if let Some(fid) = node_id.strip_prefix("folder:") {
+                                    if let Some(dpath) = node_id.strip_prefix("dir:") {
+                                        apply_lazy_dir(
+                                            Path::new(dpath),
+                                            entries,
+                                            current_dir,
+                                            subdirs,
+                                            path_input,
+                                            active_folder,
+                                            selected_file_id,
+                                            toast,
+                                        );
+                                    } else if let Some(fid) = node_id.strip_prefix("folder:") {
                                         active_folder.set(fid.to_string());
                                         if fid != "all" {
                                             if let Some(first_in_folder) =
@@ -420,7 +453,22 @@ pub fn ExplorerAndMediaSection() -> Element {
                                 layout: ListViewLayout::List,
                                 items: folder_items,
                                 selected_id: Some(cur_file),
-                                on_select: move |id| selected_file_id.set(id),
+                                on_select: move |id: String| {
+                                    if let Some(dpath) = id.strip_prefix("dir:") {
+                                        apply_lazy_dir(
+                                            Path::new(dpath),
+                                            entries,
+                                            current_dir,
+                                            subdirs,
+                                            path_input,
+                                            active_folder,
+                                            selected_file_id,
+                                            toast,
+                                        );
+                                    } else {
+                                        selected_file_id.set(id);
+                                    }
+                                },
                             }
                         },
                     }

@@ -3,7 +3,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
-use connect_widgets::{detect_media_kind, MediaKind, MediaSource};
+use connect_widgets::{
+    detect_media_kind, BadgeSeverity, BreadcrumbEntry, IconName, MediaKind, MediaSource,
+    PropertyEntry, TreeNode,
+};
 use dioxus::html::FileEngine;
 
 use super::media_samples::ExplorerEntry;
@@ -214,22 +217,180 @@ pub fn search_entry_pattern_on_disk(
     None
 }
 
-/// Scans a folder path directly on disk (zero copy, up to 160 files) so projects/media folders open instantly.
-pub fn scan_directory_zero_copy(dir: &Path) -> Vec<ExplorerEntry> {
+/// Lazily scans only immediate subdirectories (up to 64) and immediate files (up to 160, zero-copy).
+pub fn scan_directory_shallow(dir: &Path) -> (Vec<(String, PathBuf)>, Vec<ExplorerEntry>) {
     let Ok(rd) = std::fs::read_dir(dir) else {
-        return Vec::new();
+        return (Vec::new(), Vec::new());
     };
-    let mut paths: Vec<PathBuf> = rd
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.is_file())
-        .take(160)
-        .collect();
-    paths.sort();
-    paths
+    let mut subdirs: Vec<(String, PathBuf)> = Vec::new();
+    let mut file_paths: Vec<PathBuf> = Vec::new();
+    for item in rd.flatten() {
+        let p = item.path();
+        if p.is_dir() {
+            if subdirs.len() < 64 {
+                let name = p
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("folder")
+                    .to_string();
+                subdirs.push((name, p));
+            }
+        } else if p.is_file() && file_paths.len() < 160 {
+            file_paths.push(p);
+        }
+    }
+    subdirs.sort_by(|a, b| a.0.to_ascii_lowercase().cmp(&b.0.to_ascii_lowercase()));
+    file_paths.sort();
+    let dir_lbl = dir.display().to_string();
+    let files = file_paths
         .into_iter()
-        .filter_map(|p| open_path_zero_copy(&p, "direct", &dir.display().to_string()))
+        .filter_map(|p| open_path_zero_copy(&p, "direct", &dir_lbl))
+        .collect();
+    (subdirs, files)
+}
+
+pub fn build_path_breadcrumbs(dir: &Path) -> Vec<BreadcrumbEntry> {
+    let mut chain: Vec<&Path> = dir.ancestors().filter(|a| !a.as_os_str().is_empty()).collect();
+    chain.reverse();
+    chain
+        .into_iter()
+        .map(|anc| {
+            let full = anc.display().to_string();
+            let label = anc
+                .file_name()
+                .and_then(|s| s.to_str())
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| full.clone());
+            BreadcrumbEntry::new(full, label, true)
+        })
         .collect()
+}
+
+pub fn build_explorer_tree(
+    entries: &[ExplorerEntry],
+    cur_dir: Option<&Path>,
+    subdirs: &[(String, PathBuf)],
+) -> Vec<TreeNode> {
+    let groups = [
+        ("direct", "Direct Path", IconName::Folder),
+        ("images", "Images", IconName::Palette),
+        ("videos", "Videos", IconName::Film),
+        ("audio", "Audio", IconName::Volume),
+        ("docs", "Data & Docs", IconName::FileCode),
+        ("binary", "Binary & HxD", IconName::Terminal),
+    ];
+
+    let mut folder_nodes = Vec::new();
+    for (fid, label, icon) in groups {
+        let mut children: Vec<TreeNode> = Vec::new();
+        if fid == "direct" {
+            if let Some(d) = cur_dir {
+                if let Some(parent) = d.parent().filter(|p| !p.as_os_str().is_empty() && *p != d) {
+                    children.push(
+                        TreeNode::new(format!("dir:{}", parent.display()), ".. (Up)")
+                            .with_icon(IconName::ChevronUp),
+                    );
+                }
+            }
+            for (sname, spath) in subdirs {
+                children.push(
+                    TreeNode::new(format!("dir:{}", spath.display()), sname)
+                        .with_icon(IconName::Folder)
+                        .with_meta("DIR"),
+                );
+            }
+        }
+        for e in entries.iter().filter(|e| e.folder_id == fid) {
+            let mut n =
+                TreeNode::new(&e.source.id, &e.source.name).with_icon(e.source.kind.icon());
+            if let Some(m) = &e.source.meta {
+                let size_only = m.split(" · ").next().unwrap_or(m);
+                n = n.with_meta(size_only);
+            }
+            children.push(n);
+        }
+        if !children.is_empty() {
+            let count = children.len().to_string();
+            folder_nodes.push(
+                TreeNode::new(format!("folder:{fid}"), label)
+                    .with_icon(icon)
+                    .with_badge(count)
+                    .with_children(children),
+            );
+        }
+    }
+
+    vec![TreeNode::new("folder:all", "Workspace Media")
+        .with_icon(IconName::FolderTree)
+        .with_badge(entries.len().to_string())
+        .with_children(folder_nodes)]
+}
+
+pub fn build_entry_properties(
+    pid: &str,
+    snapshot: &[ExplorerEntry],
+    badge_for: fn(&MediaKind) -> BadgeSeverity,
+) -> Option<(String, Vec<PropertyEntry>)> {
+    if let Some(dpath) = pid.strip_prefix("dir:") {
+        return Some((
+            "Directory Properties".to_string(),
+            vec![
+                PropertyEntry::new("path", "Directory Path", dpath).mono().copyable(),
+                PropertyEntry::new("mode", "Traversal", "Lazy On-Demand / Zero-Copy"),
+            ],
+        ));
+    }
+    if let Some(fid) = pid.strip_prefix("folder:") {
+        let count = snapshot
+            .iter()
+            .filter(|e| fid == "all" || e.folder_id == fid)
+            .count();
+        return Some((
+            "Folder Properties".to_string(),
+            vec![
+                PropertyEntry::new("id", "Folder ID", fid).mono().copyable(),
+                PropertyEntry::new("items", "Items Count", format!("{count} items")),
+                PropertyEntry::new("mode", "Access", "Direct Path / Zero-Copy"),
+            ],
+        ));
+    }
+    let ent = snapshot.iter().find(|e| e.source.id == pid)?;
+    let exact_bytes = ent
+        .disk_path
+        .as_ref()
+        .and_then(|p| std::fs::metadata(p).ok().map(|m| (m.len(), m.permissions().readonly())));
+    let mut list = vec![
+        PropertyEntry::new("name", "Name", &ent.source.name).mono().copyable(),
+        PropertyEntry::new("folder", "Category", ent.folder_id),
+        PropertyEntry::new("type", "Format", ent.source.kind.badge_label())
+            .with_badge(badge_for(&ent.source.kind)),
+        PropertyEntry::new(
+            "meta",
+            "Summary",
+            ent.source.meta.clone().unwrap_or_else(|| "—".to_string()),
+        ),
+    ];
+    if let Some((bytes, ro)) = exact_bytes {
+        list.push(PropertyEntry::new("bytes", "Exact Size", format!("{bytes} bytes")).mono());
+        list.push(PropertyEntry::new(
+            "perm",
+            "Permissions",
+            if ro { "Read-only" } else { "Read / Write" },
+        ));
+    }
+    list.push(
+        PropertyEntry::new(
+            "path",
+            "Path",
+            ent.disk_path
+                .as_ref()
+                .map(|p| p.display().to_string())
+                .unwrap_or_else(|| "In-memory Sample".to_string()),
+        )
+        .mono()
+        .copyable(),
+    );
+    Some(("File Properties".to_string(), list))
 }
 
 fn web_mime_for_name(name: &str, kind: &MediaKind) -> &'static str {
