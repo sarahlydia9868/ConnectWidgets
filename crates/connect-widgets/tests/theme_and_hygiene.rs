@@ -157,7 +157,7 @@ fn renders_theme_provider_and_embedded_css() {
             blur_px: 18.0,
             radius_scale: 1.1,
             density: UiDensity::Compact,
-            transition: ViewTransition::Flip,
+            transition: ViewTransition::Float,
         },
         backdrop: BackdropSettings {
             ambient_enabled: false,
@@ -174,7 +174,7 @@ fn renders_theme_provider_and_embedded_css() {
     assert_eq!(roundtrip.accent_hex, "#10b981");
     assert!(roundtrip.reduced_motion);
     assert_eq!(roundtrip.surface.density, UiDensity::Compact);
-    assert_eq!(roundtrip.surface.transition, ViewTransition::Flip);
+    assert_eq!(roundtrip.surface.transition, ViewTransition::Float);
     assert!(!roundtrip.backdrop.ambient_enabled);
     assert_eq!(roundtrip.backdrop.style, BackdropStyle::Aurora);
     assert_eq!(roundtrip.backdrop.mouse_effect, MouseEffect::Trail);

@@ -24,50 +24,50 @@ impl UiDensity {
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum ViewTransition {
     #[default]
-    Slide,
     Glide,
-    Scale,
-    Flip,
+    Float,
+    Drift,
+    Cascade,
     Fade,
 }
 
 impl ViewTransition {
     pub const ALL: [Self; 5] = [
-        Self::Slide,
         Self::Glide,
-        Self::Scale,
-        Self::Flip,
+        Self::Float,
+        Self::Drift,
+        Self::Cascade,
         Self::Fade,
     ];
 
     pub const fn as_id(self) -> &'static str {
         match self {
-            Self::Slide => "slide",
             Self::Glide => "glide",
-            Self::Scale => "scale",
-            Self::Flip => "flip",
+            Self::Float => "float",
+            Self::Drift => "drift",
+            Self::Cascade => "cascade",
             Self::Fade => "fade",
         }
     }
 
     pub const fn label(self) -> &'static str {
         match self {
-            Self::Slide => "Slide",
             Self::Glide => "Glide",
-            Self::Scale => "Scale",
-            Self::Flip => "Flip",
+            Self::Float => "Float",
+            Self::Drift => "Drift",
+            Self::Cascade => "Cascade",
             Self::Fade => "Fade",
         }
     }
 
     pub fn from_id(id: &str) -> Self {
         match id.trim() {
-            "slide" => Self::Slide,
-            "glide" | "spring" => Self::Glide,
-            "scale" | "zoom" => Self::Scale,
-            "flip" => Self::Flip,
+            "glide" | "slide" | "spring" => Self::Glide,
+            "float" | "scale" | "zoom" => Self::Float,
+            "drift" | "flip" => Self::Drift,
+            "cascade" | "stagger" => Self::Cascade,
             "fade" => Self::Fade,
-            _ => Self::Slide,
+            _ => Self::Glide,
         }
     }
 }
@@ -91,7 +91,7 @@ impl Default for SurfaceSettings {
             blur_px: 26.0,
             radius_scale: 1.0,
             density: UiDensity::Comfortable,
-            transition: ViewTransition::Slide,
+            transition: ViewTransition::Glide,
         }
     }
 }

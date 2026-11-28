@@ -25,7 +25,7 @@ pub fn ControlSampleCard(
 
     rsx! {
         section {
-            class: "cw-sample-section cw-anim-fade {span_cls}",
+            class: "cw-sample-section {span_cls}",
             div {
                 h3 {
                     class: "cw-text-base cw-text-fg",
