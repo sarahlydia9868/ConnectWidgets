@@ -233,11 +233,7 @@ fn GalleryShell() -> Element {
                                 }
                             }
 
-                            span {
-                                class: "cw-topbar-hide-xs",
-                                style: "display:inline-flex;",
-                                NotificationCenterPopover {}
-                            }
+                            NotificationCenterPopover {}
                             AppearancePopover {}
 
                             span {
@@ -332,8 +328,29 @@ fn GalleryShell() -> Element {
 
 #[cfg(test)]
 mod tests {
-    use super::PlaygroundApp;
-    use dioxus::prelude::*;
+    use super::*;
+
+    #[component]
+    fn AllPagesSmokeHarness() -> Element {
+        rsx! {
+            ConnectThemeProvider {
+                default_auto_mode: true,
+                default_auto_accent: false,
+                ToastProvider {
+                    HomeOverviewPage { on_navigate: move |_| {} }
+                    InputsPage {}
+                    WindowsPage {}
+                    OverlaysPage {}
+                    NavigationPage {}
+                    LayoutPage {}
+                    DataPage {}
+                    FeedbackPage {}
+                    StudioPage {}
+                    AppearancePage {}
+                }
+            }
+        }
+    }
 
     #[test]
     fn renders_gallery_shell_with_categories() {
@@ -349,5 +366,32 @@ mod tests {
         assert!(html.contains("Close window"));
         assert!(html.contains("cw-backdrop-stage"));
         assert!(html.contains("AnimatedBackdrop"));
+    }
+
+    #[test]
+    fn renders_every_gallery_category_page_without_panics() {
+        let mut vdom = VirtualDom::new(AllPagesSmokeHarness);
+        vdom.rebuild_in_place();
+        let html = dioxus_ssr::render(&vdom);
+        for marker in [
+            "Inputs &amp; Pickers",
+            "Windows &amp; Workspace",
+            "Overlays &amp; Menus",
+            "Navigation",
+            "Layout &amp; Surfaces",
+            "Data &amp; Charts",
+            "Feedback &amp; Status",
+            "Code &amp; Studio",
+            "Select Folder",
+            "Select Files",
+            "FloatingDock",
+            "ToggleDock",
+        ] {
+            let plain = marker.replace("&amp;", "&");
+            assert!(
+                html.contains(marker) || html.contains(&plain),
+                "missing page marker: {plain}"
+            );
+        }
     }
 }
