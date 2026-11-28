@@ -1,0 +1,57 @@
+# Data Views, Charts & Feedback (`data`, `feedback`)
+
+## Tables, Trees & Inspectors (`data`)
+
+- `DataTable`: Sortable and selectable table:
+  ```rust
+  DataTable {
+      selectable: true,
+      selected_row_ids: selected_ids(),
+      on_selection_change: Some(EventHandler::new(move |ids| selected_ids.set(ids))),
+      columns: vec![
+          TableColumn::new("name", "Name", true),
+          TableColumn::new("status", "Status", false).with_align(ColumnAlign::Center),
+      ],
+      rows: vec![TableRow {
+          id: "r1".into(),
+          cells: vec![
+              TableCell::plain("Worker A").bold(),
+              TableCell::badge("Online", BadgeSeverity::Success),
+          ],
+      }],
+  }
+  ```
+- `PropertyList`: Read-only key-value rows (`entries: Vec<PropertyEntry>` with `.mono()`, `.copyable()`, `.with_badge(...)`).
+- `PropertyGridEditor`: Editable grouped inspector (`rows: Vec<PropGridRow>`, `on_change: EventHandler<Vec<PropGridRow>>`).
+- `FilterPillBar` & `matches_filter_criteria`: Multi-clause query pills (`fields: Vec<FilterFieldDef>`, `criteria: Vec<FilterCriterion>`, `on_change`).
+- `MasterDetailView`: Split list + detail pane (`items: Vec<MasterItem>`, `selected_id: Option<String>`, `on_select`, `children`).
+- `JsonTreeInspector`: Collapsible syntax-colored JSON viewer (`title: String`, `json_source: String`).
+- `TransferList`: Dual-list shuttle (`available: Vec<TransferItem>`, `assigned: Vec<TransferItem>`, `on_change`).
+- `KanbanBoard`: Cross-column drag-and-drop board (`columns: Vec<KanbanColumn>`, `on_change: Option<EventHandler<Vec<KanbanColumn>>>`).
+- `TreeView` (`nodes: Vec<TreeNode>`), `ListView` (`items: Vec<ListItem>`), and `TagChip` (`label`, `on_remove`).
+- `LogConsoleViewer` & `VirtualScrollList`: Windowed 60 FPS virtualized list (`entries: Vec<VirtualLogEntry>`, `viewport_height_px: f64`).
+
+## Charts, Meters & Telemetry (`data`)
+
+- `LineAreaChart`: `points: Vec<ChartPoint>`, `title: Option<String>`, `unit: String`.
+- `BarChart`: `bars: Vec<ChartPoint>`, `title: Option<String>`, `unit: String`.
+- `DonutChart`: `slices: Vec<DonutSlice>`, `title: Option<String>`, `center_label: Option<String>`.
+- `GaugeMeter`: `label: String`, `value: f64`, `min: f64`, `max: f64`, `unit: String`.
+- `RadarSpiderChart`: `axes: Vec<RadarAxis>`, `series: Vec<RadarSeries>`, `size_px: u32`.
+- `SparkBarList`: `items: Vec<SparkBarItem>`, `selected_id: Option<String>`, `on_select`.
+- `StorageMeter`: `segments: Vec<StorageSegment>`, `capacity_mb: f64`.
+- `StatCard` (with inline `sparkline: Option<Vec<f64>>`), `Sparkline`, and `Timeline` (`items: Vec<TimelineItem>`).
+
+## Toasts, Notifications & Status (`feedback`)
+
+- `ToastProvider` & `use_toast()`:
+  ```rust
+  let mut toast = use_toast();
+  toast.push("Build Complete", Some("0 warnings".into()), StatusSeverity::Success);
+  toast.push_with_action("Exported", None, StatusSeverity::Informational, Some("Open".into()));
+  ```
+- `NotificationCenterPopover`: Grouped notification inbox (`is_open`, `items: Vec<NotificationEntry>`, `on_mark_all_read`, `on_clear_all`, `on_dismiss_item`, `on_close`).
+- `InfoBar`: Inline banner (`severity: StatusSeverity`, `title: String`, `message: String`, `action: Option<Element>`).
+- `InfoBadge`: Compact pill (`value: String`, `severity: BadgeSeverity`).
+- `ProgressBar` (`value: f64`, `indeterminate: bool`) & `ProgressRing` (`value: f64`, `indeterminate: bool`, `size_px: u32`, `label: Option<String>`).
+- `Avatar` & `AvatarGroup` (`name: String`, `status: PresenceStatus`), `Skeleton`, `EmptyState`, `FileDropzone`, and `BeforeAfterSlider` (`split_pct: f64`, `before_slot`, `after_slot`).
