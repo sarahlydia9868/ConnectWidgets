@@ -1,12 +1,13 @@
 use connect_widgets::{
-    build_month_grid, compute_heatmap_level, compute_line_diff, diff_summary_counts,
-    execute_builtin_repl_command, format_countdown_mm_ss, is_date_within_range, is_leap_year,
-    mask_secret_value, normalize_iso_date_range, parse_iso_parts, parse_markdown_blocks,
-    parse_repl_tokens, tokenize_code_line, ActivityHeatmap, AutoSuggestBox, CalendarView,
-    CodeBlock, CodeTokenKind, CommandTerminal, ConnectThemeProvider, DatePicker, DateRangePicker,
+    build_month_grid, compute_heatmap_level, compute_line_diff, describe_cron_expression,
+    diff_summary_counts, execute_builtin_repl_command, format_countdown_mm_ss,
+    format_zone_time_from_utc, is_date_within_range, is_leap_year, mask_secret_value,
+    normalize_iso_date_range, parse_iso_parts, parse_markdown_blocks, parse_repl_tokens,
+    tokenize_code_line, ActivityHeatmap, AutoSuggestBox, CalendarView, CodeBlock, CodeTokenKind,
+    CommandTerminal, ConnectThemeProvider, CronScheduleBuilder, DatePicker, DateRangePicker,
     DateRangeValue, DiffViewMode, DiffViewer, EnvVarEditor, EnvVarRow, FloatingDateTimePicker,
     HeatmapDay, IconName, Kbd, MarkdownPreview, NumberBox, PasswordBox, PomodoroTimerCard,
-    SuggestionItem, SyntaxCodeEditor, TextArea, TextBox, TimePicker,
+    SuggestionItem, SyntaxCodeEditor, TextArea, TextBox, TimePicker, TimezoneWorldClockStrip,
 };
 use dioxus::prelude::*;
 
@@ -111,6 +112,12 @@ fn TextAndDateProbe() -> Element {
                 filename: "pass.rs".to_string(),
                 code: "pub fn run() {\n    let x = 42;\n    rsx! { \"hi\" }\n}".to_string(),
             }
+            CronScheduleBuilder {
+                expression: "*/15 9-17 * * 1-5".to_string(),
+            }
+            TimezoneWorldClockStrip {
+                utc_iso: "2026-12-20T22:30:00Z".to_string(),
+            }
         }
     }
 }
@@ -156,4 +163,10 @@ fn renders_text_and_datetime_controls() {
     assert!(code_toks.iter().any(|t| t.kind == CodeTokenKind::Comment));
     assert!(html.contains("pass.rs"));
     assert!(html.contains("Code minimap overview"));
+    assert!(describe_cron_expression("*/15 9-17 * * 1-5").contains("Every 15 minutes"));
+    let (tyo_t, tyo_shift) = format_zone_time_from_utc(22, 30, 540);
+    assert_eq!(tyo_t, "07:30");
+    assert_eq!(tyo_shift, "Next Day");
+    assert!(html.contains("Cron Schedule Builder"));
+    assert!(html.contains("Ho Chi Minh"));
 }
