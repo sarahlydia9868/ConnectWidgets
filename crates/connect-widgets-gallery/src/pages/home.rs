@@ -99,9 +99,9 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 9] = [
         title: "Navigation",
         icon: IconName::Compass,
         controls: &[
-            "NavigationView", "FloatingDock", "AppMenuBar", "StudioStatusBar",
-            "AnnouncementBar", "SegmentedControl", "PivotTabs", "TabView",
-            "Stepper", "BreadcrumbBar", "CommandBar", "Pagination",
+            "NavigationView", "FloatingDock", "ToggleDock", "AppMenuBar",
+            "StudioStatusBar", "AnnouncementBar", "SegmentedControl", "PivotTabs",
+            "TabView", "Stepper", "BreadcrumbBar", "CommandBar", "Pagination",
         ],
     },
     CategoryMeta {

@@ -1,8 +1,8 @@
 use connect_widgets::{
     AnnouncementBar, AppMenuBar, AppMenuEntry, AppTopMenu, BreadcrumbBar, BreadcrumbEntry, Button,
-    ButtonVariant, CommandAction, CommandBar, ControlSize, DockAppItem, FloatingDock, IconName,
-    Pagination, PivotTabs, SectionHeader, SegmentedControl, StatusSegment, StepItem, Stepper,
-    StudioStatusBar, TabOption, TabView, TabViewItem, ToggleSwitch,
+    ButtonVariant, CommandAction, CommandBar, ControlSize, DockAppItem, DockEdge, FloatingDock,
+    IconName, Pagination, PivotTabs, SectionHeader, SegmentedControl, StatusSegment, StepItem,
+    Stepper, StudioStatusBar, TabOption, TabView, TabViewItem, ToggleDock, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -28,7 +28,9 @@ pub fn NavigationPage() -> Element {
     let mut last_cmd = use_signal(|| "Ready".to_string());
     let mut snap_checked = use_signal(|| true);
     let mut dock_active = use_signal(|| "code".to_string());
-    let mut dock_vertical = use_signal(|| false);
+    let mut dock_edge = use_signal(|| DockEdge::Bottom);
+    let mut tool_selected = use_signal(|| vec!["snap".to_string(), "guides".to_string()]);
+    let mut tool_vertical = use_signal(|| false);
 
     let current_buf = tabs
         .read()
@@ -299,19 +301,21 @@ pub fn NavigationPage() -> Element {
                 ControlSampleCard {
                     full_span: true,
                     title: "FloatingDock".to_string(),
-                    code: "FloatingDock {\n    vertical: dock_vertical(),\n    items,\n    active_id: dock_active(),\n    on_select: move |id| dock_active.set(id),\n}".to_string(),
+                    code: "FloatingDock {\n    edge: Some(dock_edge()),\n    items,\n    active_id: dock_active(),\n    on_select: move |id| dock_active.set(id),\n}".to_string(),
                     div {
                         class: "cw-stack-md cw-w-full",
                         div {
-                            style: "display:flex;justify-content:center;align-items:center;min-height:84px;padding:12px 0 4px;width:100%;",
+                            style: "display:flex;justify-content:center;align-items:center;min-height:96px;padding:18px 0 8px;width:100%;",
                             FloatingDock {
-                                vertical: dock_vertical(),
+                                edge: Some(dock_edge()),
                                 items: vec![
                                     DockAppItem::new("home", "Home", IconName::Home),
                                     DockAppItem::new("files", "Explorer", IconName::Folder),
                                     DockAppItem::new("code", "Editor", IconName::Code),
                                     DockAppItem::new("canvas", "Studio", IconName::Sparkles),
-                                    DockAppItem::new("alerts", "Inbox", IconName::Bell).with_badge("4"),
+                                    DockAppItem::new("alerts", "Inbox", IconName::Bell)
+                                        .with_badge("4")
+                                        .with_divider_before(),
                                     DockAppItem::new("prefs", "Settings", IconName::Sliders),
                                 ],
                                 active_id: dock_active(),
@@ -321,10 +325,68 @@ pub fn NavigationPage() -> Element {
                         div {
                             class: "cw-row-between",
                             span { class: "cw-mono cw-text-xs cw-text-muted", "Active: {dock_active}" }
+                            SegmentedControl {
+                                options: vec![
+                                    TabOption::new("bottom", "Bottom"),
+                                    TabOption::new("left", "Left"),
+                                    TabOption::new("right", "Right"),
+                                    TabOption::new("top", "Top"),
+                                ],
+                                value: dock_edge().as_str().to_string(),
+                                on_change: move |v: String| {
+                                    let next = match v.as_str() {
+                                        "left" => DockEdge::Left,
+                                        "right" => DockEdge::Right,
+                                        "top" => DockEdge::Top,
+                                        _ => DockEdge::Bottom,
+                                    };
+                                    dock_edge.set(next);
+                                },
+                            }
+                        }
+                    }
+                }
+
+                ControlSampleCard {
+                    full_span: true,
+                    title: "ToggleDock".to_string(),
+                    code: "ToggleDock {\n    vertical: tool_vertical(),\n    items,\n    selected_ids: tool_selected(),\n    on_change: Some(EventHandler::new(move |next| tool_selected.set(next))),\n}".to_string(),
+                    div {
+                        class: "cw-stack-md cw-w-full",
+                        div {
+                            style: "display:flex;justify-content:center;align-items:center;min-height:96px;padding:18px 0 8px;width:100%;",
+                            ToggleDock {
+                                vertical: tool_vertical(),
+                                items: vec![
+                                    DockAppItem::new("select", "Select", IconName::MousePointer).with_shortcut("V"),
+                                    DockAppItem::new("layers", "Layers", IconName::Layers).with_shortcut("L"),
+                                    DockAppItem::new("snap", "Snap", IconName::Compass)
+                                        .with_shortcut("S")
+                                        .with_divider_before(),
+                                    DockAppItem::new("guides", "Guides", IconName::Eye).with_shortcut("G"),
+                                    DockAppItem::new("onion", "Onion", IconName::Sparkles).with_shortcut("O"),
+                                    DockAppItem::new("lock", "Lock", IconName::Lock)
+                                        .with_shortcut("X")
+                                        .with_divider_before(),
+                                ],
+                                selected_ids: tool_selected(),
+                                on_change: Some(EventHandler::new(move |next| tool_selected.set(next))),
+                            }
+                        }
+                        div {
+                            class: "cw-row-between",
+                            span {
+                                class: "cw-mono cw-text-xs cw-text-muted",
+                                if tool_selected().is_empty() {
+                                    "Selected: None"
+                                } else {
+                                    "Selected: {tool_selected().join(\", \")}"
+                                }
+                            }
                             ToggleSwitch {
                                 small: true,
-                                checked: dock_vertical(),
-                                on_toggle: move |v| dock_vertical.set(v),
+                                checked: tool_vertical(),
+                                on_toggle: move |v| tool_vertical.set(v),
                                 on_label: Some("Vertical".to_string()),
                                 off_label: Some("Horizontal".to_string()),
                             }

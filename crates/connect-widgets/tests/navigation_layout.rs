@@ -1,12 +1,13 @@
 use connect_widgets::{
     compute_dock_item_scale, compute_relative_spot, compute_split_ratio, resolve_carousel_swipe,
-    resolve_viewport_dimensions, wrap_carousel_index, Accordion, AccordionItem, AnimatedBackdrop,
-    AnnouncementBar, AspectRatioBox, BackdropSettings, BackdropStyle, BentoGrid, BentoTile,
-    BreadcrumbBar, BreadcrumbEntry, Card, Carousel, CarouselSlide, CommandAction, CommandBar,
-    ConnectThemeProvider, DevicePreset, Divider, DockAppItem, Expander, FloatingDock, IconName,
-    MouseEffect, NavGroup, NavItem, NavigationView, Pagination, Panel, PivotTabs,
-    ResizableSplitPane, ResponsiveViewportFrame, SectionHeader, SegmentedControl, SplitDirection,
-    SplitView, StepItem, Stepper, TabOption, TabView, TabViewItem,
+    resolve_viewport_dimensions, toggle_dock_selection, wrap_carousel_index, Accordion,
+    AccordionItem, AnimatedBackdrop, AnnouncementBar, AspectRatioBox, BackdropSettings,
+    BackdropStyle, BentoGrid, BentoTile, BreadcrumbBar, BreadcrumbEntry, Card, Carousel,
+    CarouselSlide, CommandAction, CommandBar, ConnectThemeProvider, DevicePreset, Divider,
+    DockAppItem, DockEdge, Expander, FloatingDock, IconName, MouseEffect, NavGroup, NavItem,
+    NavigationView, Pagination, Panel, PivotTabs, ResizableSplitPane, ResponsiveViewportFrame,
+    SectionHeader, SegmentedControl, SplitDirection, SplitView, StepItem, Stepper, TabOption,
+    TabView, TabViewItem, ToggleDock,
 };
 use dioxus::prelude::*;
 
@@ -109,13 +110,22 @@ fn NavLayoutProbe() -> Element {
                     on_select: move |_| {},
                 }
                 FloatingDock {
-                    vertical: true,
+                    edge: Some(DockEdge::Right),
                     items: vec![
                         DockAppItem::new("code", "Code", IconName::Code),
-                        DockAppItem::new("prefs", "Settings", IconName::Sliders),
+                        DockAppItem::new("prefs", "Settings", IconName::Sliders)
+                            .with_divider_before(),
                     ],
                     active_id: "code".to_string(),
                     on_select: move |_| {},
+                }
+                ToggleDock {
+                    items: vec![
+                        DockAppItem::new("snap", "Snap", IconName::Compass).with_shortcut("S"),
+                        DockAppItem::new("guides", "Guides", IconName::Eye)
+                            .with_divider_before(),
+                    ],
+                    selected_ids: vec!["snap".to_string(), "guides".to_string()],
                 }
                 ResponsiveViewportFrame {
                     default_preset: DevicePreset::Mobile,
@@ -173,7 +183,18 @@ fn renders_navigation_and_layout_components() {
     assert!(html.contains("Studio Ribbon Active"));
     assert!(html.contains("cw-floating-dock"));
     assert!(html.contains("data-vertical=\"true\""));
+    assert!(html.contains("data-edge=\"right\""));
+    assert!(html.contains("cw-floating-dock-sep"));
+    assert!(html.contains("Multi-select tool dock"));
     assert!(html.contains("Alerts"));
+    assert_eq!(
+        toggle_dock_selection(&["snap".to_string()], "guides"),
+        vec!["snap".to_string(), "guides".to_string()]
+    );
+    assert_eq!(
+        toggle_dock_selection(&["snap".to_string(), "guides".to_string()], "snap"),
+        vec!["guides".to_string()]
+    );
     assert_eq!(compute_dock_item_scale(2, Some(2)), (1.22, -7.0));
     assert_eq!(compute_dock_item_scale(1, Some(2)), (1.10, -3.0));
     assert_eq!(compute_dock_item_scale(5, None), (1.0, 0.0));

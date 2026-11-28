@@ -20,7 +20,8 @@
   }
   ```
 - `AppMenuBar`: Desktop top menu bar (`menus: Vec<MenuBarRootItem>`, `right_status: Option<String>`, `on_action: EventHandler<String>`).
-- `FloatingDock`: Proximity-magnifying dock strip (`items: Vec<DockAppItem>`, `active_id: String`, `on_select: EventHandler<String>`, `vertical: bool`, `fixed_bottom: bool`).
+- `FloatingDock`: Proximity-magnifying single-select dock (`items: Vec<DockAppItem>`, `active_id: String`, `on_select: EventHandler<String>`, `vertical: bool`, `edge: Option<DockEdge>`, `fixed_bottom: bool`; supports `DockDivider` / `.with_divider_before()` and `.with_shortcut(...)`).
+- `ToggleDock`: Proximity-magnifying multi-select tool dock (`items: Vec<DockAppItem>`, `selected_ids: Vec<String>`, `on_toggle`, `on_change`, `vertical: bool`, `edge: Option<DockEdge>`, `fixed_bottom: bool`, plus `toggle_dock_selection`).
 - `StudioStatusBar`: Bottom status bar (`items: Vec<StatusBarSegment>`, `on_click_item: Option<EventHandler<String>>`).
 - `AnnouncementBar`: Dismissible top banner (`is_open: bool`, `badge: Option<String>`, `message: String`, `cta_label`, `on_cta`, `on_dismiss`).
 - `SegmentedControl` / `PivotTabs`: `options` or `tabs: Vec<TabOption>`, `value` / `active_tab: String`, `on_change: EventHandler<String>`.
