@@ -2,7 +2,8 @@ use connect_widgets::{
     apply_alignment_action, apply_canvas_quick_action, apply_canvas_resize, apply_canvas_resize_2d,
     apply_canvas_skew, build_spring_svg_path, clamp_nine_slice_insets, compute_context_bar_anchor,
     compute_delta_rotation_deg, compute_emitter_particles, compute_grid_slices,
-    compute_local_pivot, compute_rotation_deg, compute_scrubbed_value, embedded_stylesheet,
+    compute_letterbox_bar_height, compute_local_pivot, compute_rotation_deg,
+    compute_safe_frame_rect, compute_scrubbed_value, embedded_stylesheet,
     estimate_spring_settling_ms, evaluate_spring_response, filter_asset_tiles,
     flatten_visible_hierarchy, flood_fill_tile_grid, local_point_to_stage, paint_tile_cell,
     project_stage_delta_to_local, relocate_canvas_pivot, reorder_hierarchy_node,
@@ -10,9 +11,9 @@ use connect_widgets::{
     AssetTile, AssetTileGrid, BlendMode, CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem,
     CanvasQuickAction, ConnectThemeProvider, CubicBezierCurve, CubicBezierEditor, GridSlicePreview,
     HierarchyNode, HierarchyTree, IconName, IkChainPreview, InteractiveCanvas, LayerStackEntry,
-    LayerStackPanel, NineSliceEditor, NineSliceInsets, ParticleEmitterCard, SliceGridSpec,
-    SpringConfig, SpringPhysicsPlayground, TileGridEditor, TileGridModel, ToolDock, ToolDockItem,
-    TransformInspector, TransformValues, BEZIER_PRESETS, MAX_SKEW_DEG,
+    LayerStackPanel, NineSliceEditor, NineSliceInsets, ParticleEmitterCard, SafeFrameViewportCard,
+    SliceGridSpec, SpringConfig, SpringPhysicsPlayground, TileGridEditor, TileGridModel, ToolDock,
+    ToolDockItem, TransformInspector, TransformValues, BEZIER_PRESETS, MAX_SKEW_DEG,
 };
 use dioxus::prelude::*;
 
@@ -253,6 +254,7 @@ fn CanvasProbe() -> Element {
             IkChainPreview {}
             SpringPhysicsPlayground {}
             ParticleEmitterCard { count: 16 }
+            SafeFrameViewportCard {}
         }
     }
 }
@@ -419,6 +421,11 @@ fn renders_interactive_canvas_gizmo_handles_and_ghosts() {
     assert_eq!(compute_emitter_particles((100.0, 100.0), 12, 90.0, 80.0, 0.5).len(), 12);
     assert!(html.contains("Spring Harmonic Oscillator"));
     assert!(html.contains("2D VFX Particle Emitter"));
+    assert!(html.contains("ACTION SAFE 90%"));
+    let (sfx, sfy, sfw, sfh) = compute_safe_frame_rect(1000.0, 500.0, 0.80);
+    assert!((sfx - 100.0).abs() < 1e-6 && (sfy - 50.0).abs() < 1e-6);
+    assert!((sfw - 800.0).abs() < 1e-6 && (sfh - 400.0).abs() < 1e-6);
+    assert!(compute_letterbox_bar_height(1920.0, 1080.0, 2.35) > 120.0);
 
     let mut action_items = vec![
         CanvasItem::new("a", "Base", 10.0, 20.0, 80.0, 60.0).with_rotation(15.0),

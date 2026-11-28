@@ -11,6 +11,7 @@ mod model;
 mod nine_slice;
 mod node_graph;
 mod rulers_marquee;
+mod safe_frames;
 mod spring_physics;
 mod tile_painter;
 mod transform_math;
@@ -45,6 +46,10 @@ pub use rulers_marquee::{
     build_motion_path_svg, compute_ruler_ticks, items_intersecting_marquee, normalize_marquee_rect,
     CanvasRuler, CustomCanvasGuide, MarqueeBox, MotionPathOverlay, MotionPathPoint, OnionSkinRange,
     OnionSkinRangeBar,
+};
+pub use safe_frames::{
+    compute_letterbox_bar_height, compute_safe_frame_rect, SafeFrameConfig, SafeFrameOverlay,
+    SafeFrameViewportCard,
 };
 pub use spring_physics::{
     build_spring_svg_path, compute_emitter_particles, estimate_spring_settling_ms,

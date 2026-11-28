@@ -1,4 +1,6 @@
-use connect_widgets::{ParticleEmitterCard, SpringConfig, SpringPhysicsPlayground};
+use connect_widgets::{
+    ParticleEmitterCard, SafeFrameViewportCard, SpringConfig, SpringPhysicsPlayground,
+};
 use dioxus::prelude::*;
 
 use crate::sample_card::ControlSampleCard;
@@ -25,6 +27,14 @@ pub fn SpringPhysicsDemoSection() -> Element {
                     gravity: 110.0,
                 }
             }
+        }
+
+        ControlSampleCard {
+            full_span: true,
+            title: "SafeFrameOverlay & SafeFrameViewportCard".to_string(),
+            description: "Broadcast SMPTE Action Safe (90%), Title Safe (80%), Rule-of-Thirds grid, center crosshair, and 2.35:1 Cinemascope matte guides.".to_string(),
+            code: "SafeFrameViewportCard {}".to_string(),
+            SafeFrameViewportCard {}
         }
     }
 }
