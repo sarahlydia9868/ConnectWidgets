@@ -1,12 +1,13 @@
 use connect_widgets::{
     build_sparkline_paths, cap_active_toasts, compute_gauge_arc_path, compute_radar_polygon_points,
-    compute_radar_vertex, matches_filter_criteria, parse_json_str, transfer_selected_ids, Avatar,
-    AvatarGroup, BadgeSeverity, BeforeAfterSlider, ColumnAlign, ConnectThemeProvider, DataTable,
-    EmptyState, FileDropzone, FilterCriterion, FilterFieldDef, FilterOperator, FilterPillBar,
-    GaugeMeter, IconName, InfoBadge, InfoBar, JsonTreeInspector, ListItem, ListView,
-    MasterDetailView, MasterItem, NotificationCenterPopover, PresenceStatus, ProgressBar,
-    ProgressRing, PropertyEntry, PropertyList, RadarAxis, RadarSeries, RadarSpiderChart, Skeleton,
-    SparkBarItem, SparkBarList, Sparkline, StatCard, StatusSeverity, TableCell, TableColumn,
+    compute_radar_vertex, compute_storage_fractions, group_property_rows, matches_filter_criteria,
+    parse_json_str, transfer_selected_ids, Avatar, AvatarGroup, BadgeSeverity, BeforeAfterSlider,
+    ColumnAlign, ConnectThemeProvider, DataTable, EmptyState, FileDropzone, FilterCriterion,
+    FilterFieldDef, FilterOperator, FilterPillBar, GaugeMeter, IconName, InfoBadge, InfoBar,
+    JsonTreeInspector, ListItem, ListView, MasterDetailView, MasterItem, NotificationCenterPopover,
+    PresenceStatus, ProgressBar, ProgressRing, PropGridRow, PropertyEntry, PropertyGridEditor,
+    PropertyList, RadarAxis, RadarSeries, RadarSpiderChart, Skeleton, SparkBarItem, SparkBarList,
+    Sparkline, StatCard, StatusSeverity, StorageMeter, StorageSegment, TableCell, TableColumn,
     TableRow, TagChip, Timeline, TimelineItem, ToastMessage, ToastProvider, TransferItem,
     TransferList, TreeNode, TreeView, TrendDirection, MAX_VISIBLE_TOASTS,
 };
@@ -155,6 +156,17 @@ fn CollectionsFeedbackProbe() -> Element {
                         SparkBarItem::new("p2", "SVG Batch", 0.75, "0.75 ms"),
                     ],
                 }
+                StorageMeter {
+                    segments: vec![StorageSegment::new("tex", "Textures", 2048.0, "#38bdf8")],
+                    capacity_mb: 4096.0,
+                }
+                PropertyGridEditor {
+                    rows: vec![
+                        PropGridRow::bool("b", "Optics", "HDR", true),
+                        PropGridRow::number("n", "Optics", "IOR", 1.4, 1.0, 2.0, 0.1),
+                    ],
+                    on_change: move |_| {},
+                }
             }
         }
     }
@@ -258,4 +270,17 @@ fn renders_collections_and_feedback_controls() {
     ];
     let poly = compute_radar_polygon_points(100.0, 100.0, 40.0, &axes, &[100.0, 50.0, 100.0]);
     assert_eq!(poly.split_whitespace().count(), 3);
+
+    let (fracs, free_mb) =
+        compute_storage_fractions(&[StorageSegment::new("s1", "Tex", 1024.0, "#fff")], 4096.0);
+    assert!((fracs[0].1 - 25.0).abs() < 1e-4 && (free_mb - 3072.0).abs() < 1e-4);
+    let grp = group_property_rows(&[
+        PropGridRow::bool("a", "G1", "A", true),
+        PropGridRow::bool("b", "G2", "B", false),
+        PropGridRow::bool("c", "G1", "C", true),
+    ]);
+    assert_eq!(grp.len(), 2);
+    assert_eq!(grp[0].1, vec![0, 2]);
+    assert!(html.contains("VRAM &amp; Asset Allocation") || html.contains("VRAM & Asset Allocation"));
+    assert!(html.contains("Object Inspector"));
 }

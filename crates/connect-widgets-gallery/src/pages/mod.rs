@@ -16,6 +16,7 @@ pub mod pixel_and_nineslice_demo;
 pub mod radar_metrics_demo;
 pub mod spring_physics_demo;
 pub mod status_and_theme;
+pub mod storage_propgrid_demo;
 pub mod studio_panels_demo;
 pub mod studio_timeline_demo;
 pub mod terminal_env_demo;

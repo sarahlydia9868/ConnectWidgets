@@ -5,6 +5,7 @@ pub mod media;
 pub mod notification_center;
 pub mod radar_chart;
 pub mod status;
+pub mod storage_meter;
 pub mod telemetry;
 pub mod toast;
 
@@ -21,6 +22,7 @@ pub use radar_chart::{
     SparkBarItem, SparkBarList,
 };
 pub use status::{BadgeSeverity, InfoBadge, InfoBar, ProgressBar, ProgressRing, StatusSeverity};
+pub use storage_meter::{compute_storage_fractions, StorageMeter, StorageSegment};
 pub use telemetry::{
     build_sparkline_paths, Sparkline, StatCard, Timeline, TimelineItem, TrendDirection,
 };
