@@ -79,7 +79,7 @@ pub fn execute_builtin_repl_command(raw: &str) -> Option<(TerminalLineKind, Stri
         )),
         "stats" => Some((
             TerminalLineKind::Output,
-            "125+ controls · 15 embedded CSS sheets · unsafe_code = forbid".to_string(),
+            "140+ controls · 15 embedded CSS sheets · unsafe_code = forbid".to_string(),
         )),
         "echo" => {
             let rest = if tokens.len() > 1 {

@@ -91,22 +91,23 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 11] = [
     CategoryMeta {
         id: GalleryPageId::TextFields,
         title: "Text & Fields",
-        subtitle: "Text inputs, password boxes, auto-suggest, tag & PIN inputs, LCS DiffViewer, live MarkdownPreview, steppers, and keycaps.",
+        subtitle: "Text inputs, SyntaxCodeEditor, CommandTerminal REPL, EnvVarEditor, LCS DiffViewer, live MarkdownPreview, TagInput, and PinInput.",
         icon: IconName::Type,
         controls: &[
             "TextBox", "PasswordBox", "SearchBox", "AutoSuggestBox",
-            "DiffViewer", "MarkdownPreview", "TagInput", "PinInput",
-            "NumberBox", "TextArea", "Kbd", "CodeBlock",
+            "SyntaxCodeEditor", "CommandTerminal", "EnvVarEditor", "DiffViewer",
+            "MarkdownPreview", "TagInput", "PinInput", "NumberBox", "TextArea", "Kbd", "CodeBlock",
         ],
     },
     CategoryMeta {
         id: GalleryPageId::DateTime,
         title: "Date & Time",
-        subtitle: "Inline calendars, DateRangePicker, ActivityHeatmap, PomodoroTimerCard, anchored date/time flyouts, and datetime pickers.",
+        subtitle: "Inline calendars, DateRangePicker, ActivityHeatmap, PomodoroTimerCard, CronScheduleBuilder, TimezoneWorldClockStrip, and pickers.",
         icon: IconName::Calendar,
         controls: &[
             "CalendarView", "DateRangePicker", "ActivityHeatmap", "PomodoroTimerCard",
-            "DatePicker", "TimePicker", "FloatingDateTimePicker",
+            "CronScheduleBuilder", "TimezoneWorldClockStrip", "DatePicker",
+            "TimePicker", "FloatingDateTimePicker",
         ],
     },
     CategoryMeta {
@@ -123,44 +124,45 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 11] = [
     CategoryMeta {
         id: GalleryPageId::Layout,
         title: "Layout & Surfaces",
-        subtitle: "Refractive panels, spotlight GlassCard, Carousel, BentoGrid, BentoTile, DockableWorkspace, expanders, accordions, and split panes.",
+        subtitle: "Refractive panels, spotlight GlassCard, ResponsiveViewportFrame, AspectRatioBox, Carousel, BentoGrid, DockableWorkspace, and split panes.",
         icon: IconName::Layers,
         controls: &[
-            "GlassPanel", "GlassCard", "Carousel", "BentoGrid", "BentoTile",
-            "DockableWorkspace", "SectionHeader", "Divider", "Expander",
-            "Accordion", "SplitView", "ResizableSplitPane",
+            "GlassPanel", "GlassCard", "ResponsiveViewportFrame", "AspectRatioBox",
+            "Carousel", "BentoGrid", "BentoTile", "DockableWorkspace",
+            "SectionHeader", "Divider", "Expander", "Accordion", "SplitView", "ResizableSplitPane",
         ],
     },
     CategoryMeta {
         id: GalleryPageId::Collections,
         title: "Collections & Data",
-        subtitle: "DataTables, FilterPillBar, MasterDetailView, JsonTreeInspector, TransferList, KanbanBoard, 10k-row VirtualLog, trees, and lists.",
+        subtitle: "DataTables, PropertyGridEditor, FilterPillBar, MasterDetailView, JsonTreeInspector, TransferList, KanbanBoard, and 10k-row VirtualLog.",
         icon: IconName::FolderTree,
         controls: &[
-            "DataTable", "FilterPillBar", "MasterDetailView", "JsonTreeInspector",
-            "TransferList", "KanbanBoard", "LogConsoleViewer", "VirtualScrollList",
-            "PropertyList", "TreeView", "ListView", "TagChip",
+            "DataTable", "PropertyGridEditor", "FilterPillBar", "MasterDetailView",
+            "JsonTreeInspector", "TransferList", "KanbanBoard", "LogConsoleViewer",
+            "VirtualScrollList", "PropertyList", "TreeView", "ListView", "TagChip",
         ],
     },
     CategoryMeta {
         id: GalleryPageId::DialogsFlyouts,
         title: "Dialogs & Flyouts",
-        subtitle: "Modal dialogs, CommandPalette, ShortcutSheetModal, TourSpotlightCard, RadialPieMenu, context menus, popovers, and tips.",
+        subtitle: "Modal dialogs, CommandPalette, UndoHistoryPanel, MacroActionStrip, ShortcutSheetModal, TourSpotlightCard, RadialPieMenu, and flyouts.",
         icon: IconName::MessageSquare,
         controls: &[
-            "ContentDialog", "ModalDialog", "CommandPalette", "ShortcutSheetModal",
-            "TourSpotlightCard", "RadialPieMenu", "RadialPieMenuArea", "ContextMenuArea",
-            "Popover", "MenuFlyout", "Tooltip", "TeachingTip",
+            "ContentDialog", "ModalDialog", "CommandPalette", "UndoHistoryPanel",
+            "MacroActionStrip", "ShortcutSheetModal", "TourSpotlightCard", "RadialPieMenu",
+            "RadialPieMenuArea", "ContextMenuArea", "Popover", "MenuFlyout", "Tooltip", "TeachingTip",
         ],
     },
     CategoryMeta {
         id: GalleryPageId::StatusInfo,
         title: "Status, Info & Media",
-        subtitle: "StudioTimeline, TransportControlBar, ParametricEqGraph, SpectrumBars, AudioWaveformScrubber, BeforeAfterSlider, GaugeMeter, and charts.",
+        subtitle: "StudioTimeline, TimelineMarkerBar, SubtitleCueEditor, RadarSpiderChart, SparkBarList, StorageMeter, EQ, Spectrum, and Toast Deck.",
         icon: IconName::Bell,
         controls: &[
-            "StudioTimeline", "TransportControlBar", "ParametricEqGraph", "SpectrumBars",
-            "AudioWaveformScrubber", "BeforeAfterSlider", "GaugeMeter", "LineAreaChart",
+            "StudioTimeline", "TransportControlBar", "TimelineMarkerBar", "SubtitleCueEditor",
+            "ParametricEqGraph", "SpectrumBars", "AudioWaveformScrubber", "RadarSpiderChart",
+            "SparkBarList", "StorageMeter", "BeforeAfterSlider", "GaugeMeter", "LineAreaChart",
             "BarChart", "DonutChart", "NotificationCenterPopover", "StatCard", "Sparkline",
             "Timeline", "InfoBar", "InfoBadge", "ProgressBar", "ProgressRing",
             "ToastProvider", "Avatar", "AvatarGroup", "Skeleton", "EmptyState", "FileDropzone",
@@ -169,13 +171,14 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 11] = [
     CategoryMeta {
         id: GalleryPageId::CanvasMotion,
         title: "Canvas, Motion & Inspectors",
-        subtitle: "2D stage, ContextualFloatingBar, KeyframeCurveEditor, IkChainPreview, TileGridEditor, NineSliceEditor, LayerStackPanel, and NodeGraphEditor.",
+        subtitle: "2D stage, SpringPhysicsPlayground, ParticleEmitterCard, SafeFrameOverlay, IkChainPreview, KeyframeCurveEditor, TileGrid, and NodeGraph.",
         icon: IconName::Sparkles,
         controls: &[
-            "InteractiveCanvas", "ContextualFloatingBar", "KeyframeCurveEditor",
-            "IkChainPreview", "TileGridEditor", "NineSliceEditor", "LayerStackPanel",
-            "NodeGraphEditor", "CanvasMinimap", "CanvasRuler", "MotionPathOverlay",
-            "OnionSkinRangeBar", "TransformInspector", "ScrubNumberInput",
+            "InteractiveCanvas", "ContextualFloatingBar", "SpringPhysicsPlayground",
+            "ParticleEmitterCard", "SafeFrameOverlay", "SafeFrameViewportCard",
+            "KeyframeCurveEditor", "IkChainPreview", "TileGridEditor", "NineSliceEditor",
+            "LayerStackPanel", "NodeGraphEditor", "CanvasMinimap", "CanvasRuler",
+            "MotionPathOverlay", "OnionSkinRangeBar", "TransformInspector", "ScrubNumberInput",
             "CubicBezierEditor", "HierarchyTree", "ToolDock", "AssetTileGrid", "GridSlicePreview",
         ],
     },
@@ -227,7 +230,7 @@ pub fn HomeOverviewPage(on_navigate: EventHandler<GalleryPageId>) -> Element {
                         p {
                             class: "cw-text-sm cw-text-muted",
                             style: "max-width:680px;",
-                            "Explore 120+ general-purpose and creative-studio cross-platform Dioxus controls crafted with translucent Liquid Glass surfaces, OS accent sync, self-contained zero-Node CSS, and 8-way resizable windowing."
+                            "Explore 140+ general-purpose and creative-studio cross-platform Dioxus controls crafted with translucent Liquid Glass surfaces, OS accent sync, self-contained zero-Node CSS, and 8-way resizable windowing."
                         }
                     }
 
