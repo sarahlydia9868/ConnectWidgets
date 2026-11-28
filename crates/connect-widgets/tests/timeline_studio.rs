@@ -1,13 +1,15 @@
 use connect_widgets::{
-    build_eq_curve_svg_paths, build_keyframe_curve_svg_path, clamp_trimmed_segment,
-    clamp_trimmed_segment_bounded, clamp_work_area_edge, embedded_stylesheet,
-    evaluate_eq_response_db, evaluate_keyframe_curve, format_smpte_timecode, format_timecode,
-    format_timecode_tenths, move_and_swap_segment, move_and_swap_segment_with_preview,
-    move_keyframe_time, norm_to_freq_hz, snap_timeline_time, target_track_index_from_y,
-    time_from_pointer_x, toggle_keyframe_at_time, track_color_rgb, ConnectThemeProvider,
-    CurveKeyframe, EqBand, EqBandKind, IconName, KeyframeCurveEditor, KeyframeEasing,
-    ParametricEqGraph, SpectrumBars, StudioTimeline, TabOption, TimelineKeyframe, TimelineLeading,
-    TimelineSegment, TimelineTrack, TransportControlBar, TrimEdge, WorkAreaEdge,
+    active_subtitle_at_time, build_eq_curve_svg_paths, build_keyframe_curve_svg_path,
+    clamp_trimmed_segment, clamp_trimmed_segment_bounded, clamp_work_area_edge,
+    embedded_stylesheet, evaluate_eq_response_db, evaluate_keyframe_curve,
+    find_nearest_marker_index, format_smpte_timecode, format_timecode, format_timecode_tenths,
+    format_webvtt_cue_block, move_and_swap_segment, move_and_swap_segment_with_preview,
+    move_keyframe_time, norm_to_freq_hz, snap_timeline_time, step_marker_time,
+    target_track_index_from_y, time_from_pointer_x, toggle_keyframe_at_time, track_color_rgb,
+    ConnectThemeProvider, CurveKeyframe, EqBand, EqBandKind, IconName, KeyframeCurveEditor,
+    KeyframeEasing, ParametricEqGraph, SpectrumBars, StudioTimeline, SubtitleCue,
+    SubtitleCueEditor, TabOption, TimelineKeyframe, TimelineLeading, TimelineMarker,
+    TimelineMarkerBar, TimelineSegment, TimelineTrack, TransportControlBar, TrimEdge, WorkAreaEdge,
 };
 use dioxus::prelude::*;
 
@@ -194,6 +196,15 @@ fn LockedTimelineProbe() -> Element {
             SpectrumBars {
                 magnitudes: vec![0.2, 0.6, 0.9],
             }
+            TimelineMarkerBar {
+                markers: vec![TimelineMarker::new("m1", 2.0, "Intro", "#38bdf8")],
+                duration_secs: 10.0,
+                current_time: 2.0,
+            }
+            SubtitleCueEditor {
+                cues: vec![SubtitleCue::new("c1", 1.0, 4.0, "Host", "Hello Studio")],
+                current_time: 2.0,
+            }
         }
     }
 }
@@ -247,6 +258,19 @@ fn renders_studio_timeline_keyframes_work_area_and_track_states() {
     assert!(locked_html.contains("00:01:05:12"));
     assert!(locked_html.contains("Parametric Equalizer"));
     assert!(locked_html.contains("Audio frequency spectrum analyzer"));
+    assert!(locked_html.contains("Chapter &amp; Cue Markers") || locked_html.contains("Chapter & Cue Markers"));
+    assert!(locked_html.contains("Host: Hello Studio"));
+
+    let mks = vec![
+        TimelineMarker::new("m1", 1.5, "One", "#38bdf8"),
+        TimelineMarker::new("m2", 6.0, "Two", "#10b981"),
+    ];
+    assert_eq!(find_nearest_marker_index(&mks, 5.2), Some(1));
+    assert_eq!(step_marker_time(&mks, 2.0, true), Some(6.0));
+    assert_eq!(step_marker_time(&mks, 2.0, false), Some(1.5));
+    let cues = vec![SubtitleCue::new("c1", 1.0, 3.5, "Narrator", "Cue line")];
+    assert!(active_subtitle_at_time(&cues, 2.0).is_some());
+    assert!(format_webvtt_cue_block(0, &cues[0]).contains("00:00:01.000 --> 00:00:03.500"));
 
     let css = embedded_stylesheet();
     assert!(css.contains(".cw-tl-seg-preview"));

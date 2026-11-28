@@ -1,4 +1,5 @@
 pub mod audio_eq;
+pub mod cue_markers;
 pub mod dope_sheet;
 mod drag;
 pub mod keyframes;
@@ -12,6 +13,10 @@ pub mod waveform;
 pub use audio_eq::{
     build_eq_curve_svg_paths, evaluate_eq_response_db, format_freq_hz, norm_to_freq_hz, EqBand,
     EqBandKind, ParametricEqGraph, SpectrumBars,
+};
+pub use cue_markers::{
+    active_subtitle_at_time, find_nearest_marker_index, format_webvtt_cue_block, step_marker_time,
+    SubtitleCue, SubtitleCueEditor, TimelineMarker, TimelineMarkerBar,
 };
 pub use dope_sheet::{
     build_keyframe_curve_svg_path, evaluate_keyframe_curve, sort_curve_keyframes, CurveKeyframe,

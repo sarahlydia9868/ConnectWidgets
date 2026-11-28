@@ -1,6 +1,6 @@
 use connect_widgets::{
-    evaluate_eq_response_db, EqBand, EqBandKind, ParametricEqGraph, SpectrumBars,
-    TransportControlBar,
+    evaluate_eq_response_db, EqBand, EqBandKind, ParametricEqGraph, SpectrumBars, SubtitleCue,
+    SubtitleCueEditor, TimelineMarker, TimelineMarkerBar, TransportControlBar,
 };
 use dioxus::prelude::*;
 
@@ -12,6 +12,21 @@ pub fn MediaTransportDemoSection() -> Element {
     let mut playing = use_signal(|| false);
     let mut looping = use_signal(|| true);
     let mut speed = use_signal(|| 1.0_f64);
+    let mut markers = use_signal(|| {
+        vec![
+            TimelineMarker::new("m1", 1.2, "Intro", "#38bdf8"),
+            TimelineMarker::new("m2", 5.0, "Beat Drop", "#a855f7"),
+            TimelineMarker::new("m3", 10.4, "Key Reveal", "#10b981"),
+            TimelineMarker::new("m4", 14.2, "Outro", "#f59e0b"),
+        ]
+    });
+    let mut cues = use_signal(|| {
+        vec![
+            SubtitleCue::new("c1", 0.5, 4.0, "Narrator", "Welcome to the Liquid Glass NLE deck."),
+            SubtitleCue::new("c2", 4.1, 9.5, "Director", "Scrub SMPTE frames or jump between chapter pins."),
+            SubtitleCue::new("c3", 9.8, 15.5, "Narrator", "Export frame-accurate WebVTT captions directly."),
+        ]
+    });
     let mut bands = use_signal(|| {
         vec![
             EqBand::new("b1", EqBandKind::LowShelf, 0.16, 4.5),
@@ -60,6 +75,19 @@ pub fn MediaTransportDemoSection() -> Element {
                 SpectrumBars {
                     magnitudes,
                     height_px: 82.0,
+                }
+                TimelineMarkerBar {
+                    markers: markers(),
+                    duration_secs: 16.0,
+                    current_time: cur_time(),
+                    on_seek: Some(EventHandler::new(move |t| cur_time.set(t))),
+                    on_change_markers: Some(EventHandler::new(move |next| markers.set(next))),
+                }
+                SubtitleCueEditor {
+                    cues: cues(),
+                    current_time: cur_time(),
+                    on_seek: Some(EventHandler::new(move |t| cur_time.set(t))),
+                    on_change: Some(EventHandler::new(move |next| cues.set(next))),
                 }
             }
         }
