@@ -149,6 +149,71 @@ pub fn seek_entry_window(entry: &mut ExplorerEntry, new_offset: u64) {
     }
 }
 
+/// Scans a disk-backed file in 256 KB streaming chunks (up to 128 MB per pass) to find
+/// `needle` without loading 1 GB - 2 GB+ files into RAM, then seeks to the matching window.
+pub fn search_entry_pattern_on_disk(
+    entry: &mut ExplorerEntry,
+    needle: &[u8],
+    start_offset: u64,
+) -> Option<u64> {
+    if needle.is_empty() || needle.len() > 4096 {
+        return None;
+    }
+    let path = entry.disk_path.clone()?;
+    let mut file = std::fs::File::open(&path).ok()?;
+    let total = file.metadata().ok()?.len();
+    if total < needle.len() as u64 {
+        return None;
+    }
+
+    const CHUNK: usize = 256 * 1024;
+    const MAX_SCAN: u64 = 128 * 1024 * 1024;
+
+    for pass_start in [start_offset.min(total), 0] {
+        let pass_limit = if pass_start == 0 && start_offset > 0 {
+            (start_offset + needle.len() as u64 - 1).min(total).min(MAX_SCAN)
+        } else {
+            total.min(pass_start.saturating_add(MAX_SCAN))
+        };
+        if pass_start >= pass_limit {
+            continue;
+        }
+        if file.seek(SeekFrom::Start(pass_start)).is_err() {
+            continue;
+        }
+        let mut cursor = pass_start;
+        let mut carry: Vec<u8> = Vec::new();
+        let mut buf = vec![0_u8; CHUNK];
+        while cursor < pass_limit {
+            let to_read = ((pass_limit - cursor) as usize).min(CHUNK);
+            let Ok(n) = file.read(&mut buf[..to_read]) else {
+                break;
+            };
+            if n == 0 {
+                break;
+            }
+            let carry_len = carry.len();
+            let mut combined = Vec::with_capacity(carry_len + n);
+            combined.extend_from_slice(&carry);
+            combined.extend_from_slice(&buf[..n]);
+            if let Some(pos) = combined.windows(needle.len()).position(|w| w == needle) {
+                let hit_off = cursor - (carry_len as u64) + (pos as u64);
+                let aligned = (hit_off / 16) * 16;
+                seek_entry_window(entry, aligned);
+                return Some(hit_off);
+            }
+            let keep = needle.len().saturating_sub(1).min(combined.len());
+            carry.clear();
+            carry.extend_from_slice(&combined[combined.len() - keep..]);
+            cursor += n as u64;
+        }
+        if pass_start == 0 {
+            break;
+        }
+    }
+    None
+}
+
 /// Scans a folder path directly on disk (zero copy, up to 160 files) so projects/media folders open instantly.
 pub fn scan_directory_zero_copy(dir: &Path) -> Vec<ExplorerEntry> {
     let Ok(rd) = std::fs::read_dir(dir) else {

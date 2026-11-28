@@ -3,6 +3,7 @@ pub mod data_table;
 pub mod data_table_model;
 pub mod filter_bar;
 pub mod gauge_meter;
+pub mod hex_tools;
 pub mod hex_viewer;
 pub mod json_inspector;
 pub mod kanban;
@@ -33,6 +34,7 @@ pub use filter_bar::{
     matches_filter_criteria, FilterCriterion, FilterFieldDef, FilterOperator, FilterPillBar,
 };
 pub use gauge_meter::{compute_gauge_arc_path, GaugeMeter};
+pub use hex_tools::{compute_match_mask, find_pattern_in_slice, parse_hex_or_ascii_pattern};
 pub use hex_viewer::{
     decode_ascii_byte, format_hex_offset, parse_hex_offset_input, HexViewer,
 };

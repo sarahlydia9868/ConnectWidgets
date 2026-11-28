@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use super::hex_tools::{compute_match_mask, find_pattern_in_slice, parse_hex_or_ascii_pattern};
 use crate::feedback::{BadgeSeverity, InfoBadge};
 use crate::icons::{Icon, IconName};
 
@@ -63,11 +64,13 @@ pub fn HexViewer(
     #[props(default = 4096)] page_size: usize,
     #[props(default = 340.0)] max_height_px: f64,
     #[props(default)] on_seek_offset: Option<EventHandler<u64>>,
+    #[props(default)] on_search_pattern: Option<EventHandler<(Vec<u8>, u64)>>,
 ) -> Element {
     let mut cols_8 = use_signal(|| false);
     let mut local_offset = use_signal(|| 0_u64);
     let mut active_idx = use_signal(|| 0_usize);
     let mut jump_input = use_signal(String::new);
+    let mut search_query = use_signal(String::new);
     let mut copied = use_signal(|| false);
 
     let cols: usize = if cols_8() { 8 } else { 16 };
@@ -127,6 +130,28 @@ pub fn HexViewer(
         .collect::<Vec<_>>()
         .join(" ");
 
+    let sq = search_query();
+    let needle = parse_hex_or_ascii_pattern(&sq);
+    let (match_mask, match_count) = compute_match_mask(slice, &needle);
+    let next_after = sel_i.saturating_add(1);
+    let next_local_in_slice = if !needle.is_empty() && next_after + needle.len() <= slice.len() {
+        slice[next_after..]
+            .windows(needle.len())
+            .position(|w| w == needle.as_slice())
+            .map(|r| next_after + r)
+    } else {
+        None
+    };
+    let in_mem_hit = if !external_stream && !needle.is_empty() {
+        let abs_after = (eff_base as usize + sel_i).saturating_add(1);
+        find_pattern_in_slice(&bytes, &needle, abs_after)
+    } else {
+        None
+    };
+    let scan_from_disk = eff_base + (slice.len() as u64);
+    let needle_for_enter = needle.clone();
+    let needle_for_btn = needle.clone();
+
     let row_count = slice.len().div_ceil(cols);
 
     rsx! {
@@ -152,7 +177,60 @@ pub fn HexViewer(
                     style: "gap:5px;",
                     div {
                         class: "cw-explorer-search",
-                        style: "width:128px;flex:0 1 128px;height:26px;",
+                        style: "width:158px;flex:0 1 158px;height:26px;",
+                        Icon { name: IconName::Search, size: 12, class: "cw-text-muted cw-shrink-0".to_string() }
+                        input {
+                            r#type: "text",
+                            placeholder: "Find 4D 5A or text...",
+                            aria_label: "Search hex or ASCII pattern",
+                            class: "cw-mono",
+                            value: "{sq}",
+                            oninput: move |evt| search_query.set(evt.value()),
+                            onkeydown: move |evt| {
+                                if evt.key() == Key::Enter && !needle_for_enter.is_empty() {
+                                    evt.prevent_default();
+                                    if let Some(hit) = next_local_in_slice {
+                                        active_idx.set(hit);
+                                    } else if let Some(cb) = &on_search_pattern {
+                                        cb.call((needle_for_enter.clone(), scan_from_disk));
+                                    } else if let Some(abs_hit) = in_mem_hit {
+                                        let aligned = (abs_hit / cols) * cols;
+                                        local_offset.set(aligned as u64);
+                                        active_idx.set(abs_hit - aligned);
+                                    }
+                                }
+                            },
+                        }
+                        if !needle.is_empty() {
+                            span {
+                                class: "cw-mono cw-text-subtle cw-shrink-0",
+                                style: "font-size:10px;",
+                                "{match_count}"
+                            }
+                            button {
+                                r#type: "button",
+                                title: "Find next match (Enter)",
+                                aria_label: "Find next match",
+                                class: "cw-text-accent cw-shrink-0",
+                                style: "cursor:pointer;display:inline-flex;",
+                                onclick: move |_| {
+                                    if let Some(hit) = next_local_in_slice {
+                                        active_idx.set(hit);
+                                    } else if let Some(cb) = &on_search_pattern {
+                                        cb.call((needle_for_btn.clone(), scan_from_disk));
+                                    } else if let Some(abs_hit) = in_mem_hit {
+                                        let aligned = (abs_hit / cols) * cols;
+                                        local_offset.set(aligned as u64);
+                                        active_idx.set(abs_hit - aligned);
+                                    }
+                                },
+                                Icon { name: IconName::ChevronDown, size: 12 }
+                            }
+                        }
+                    }
+                    div {
+                        class: "cw-explorer-search",
+                        style: "width:106px;flex:0 1 106px;height:26px;",
                         input {
                             r#type: "text",
                             placeholder: "0xOffset...",
@@ -278,6 +356,7 @@ pub fn HexViewer(
                                                 {
                                                     let idx = row_start + c;
                                                     let is_sel = idx == sel_i;
+                                                    let is_match = match_mask.get(idx).copied().unwrap_or(false);
                                                     let gap_cls = if c == 8 { " cw-hex-gap" } else { "" };
                                                     let tone_cls = if b == 0 {
                                                         "cw-hex-zero"
@@ -290,6 +369,7 @@ pub fn HexViewer(
                                                         span {
                                                             key: "hb-{c}",
                                                             "data-selected": "{is_sel}",
+                                                            "data-match": "{is_match}",
                                                             class: "cw-hex-cell {tone_cls}{gap_cls}",
                                                             onclick: move |_| active_idx.set(idx),
                                                             "{b:02X}"
@@ -311,11 +391,13 @@ pub fn HexViewer(
                                             {
                                                 let idx = row_start + c;
                                                 let is_sel = idx == sel_i;
+                                                let is_match = match_mask.get(idx).copied().unwrap_or(false);
                                                 let ch = decode_ascii_byte(b);
                                                 rsx! {
                                                     span {
                                                         key: "ha-{c}",
                                                         "data-selected": "{is_sel}",
+                                                        "data-match": "{is_match}",
                                                         class: if b == 0 { "cw-hex-ascii-ch cw-hex-zero" } else { "cw-hex-ascii-ch" },
                                                         onclick: move |_| active_idx.set(idx),
                                                         "{ch}"

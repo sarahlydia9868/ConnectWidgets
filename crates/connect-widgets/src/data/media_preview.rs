@@ -114,6 +114,7 @@ pub fn MediaPreviewer(
     #[props(default)] on_prev: Option<EventHandler<()>>,
     #[props(default)] on_next: Option<EventHandler<()>>,
     #[props(default)] on_seek_offset: Option<EventHandler<u64>>,
+    #[props(default)] on_search_pattern: Option<EventHandler<(Vec<u8>, u64)>>,
     #[props(default)] header_actions: Option<Element>,
     #[props(default)] on_drop_files: Option<EventHandler<std::sync::Arc<dyn dioxus::html::FileEngine>>>,
 ) -> Element {
@@ -166,6 +167,7 @@ pub fn MediaPreviewer(
                     title: Some(item.name),
                     max_height_px: height_px,
                     on_seek_offset,
+                    on_search_pattern,
                 }
             }
         }

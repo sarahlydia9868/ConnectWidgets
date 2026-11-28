@@ -10,7 +10,8 @@ use dioxus::html::FileEngine;
 use dioxus::prelude::*;
 
 use super::file_importer::{
-    import_files_from_engine, open_path_zero_copy, scan_directory_zero_copy, seek_entry_window,
+    import_files_from_engine, open_path_zero_copy, scan_directory_zero_copy,
+    search_entry_pattern_on_disk, seek_entry_window,
 };
 use super::media_samples::{discover_explorer_entries, ExplorerEntry};
 use super::media_server::use_sample_media_server;
@@ -444,6 +445,27 @@ pub fn ExplorerAndMediaSection() -> Element {
                             let cid = selected_file_id();
                             if let Some(ent) = entries.write().iter_mut().find(|e| e.source.id == cid) {
                                 seek_entry_window(ent, new_off);
+                            }
+                        })),
+                        on_search_pattern: Some(EventHandler::new(move |(needle, from_off): (Vec<u8>, u64)| {
+                            let cid = selected_file_id();
+                            let hit = entries
+                                .write()
+                                .iter_mut()
+                                .find(|e| e.source.id == cid)
+                                .and_then(|ent| search_entry_pattern_on_disk(ent, &needle, from_off));
+                            if let Some(off) = hit {
+                                toast.push(
+                                    "Pattern match found",
+                                    Some(format!("Offset 0x{off:08X} ({off})")),
+                                    StatusSeverity::Success,
+                                );
+                            } else {
+                                toast.push(
+                                    "Pattern not found",
+                                    Some("Reached scan boundary".to_string()),
+                                    StatusSeverity::Informational,
+                                );
                             }
                         })),
                         on_drop_files: Some(EventHandler::new(handle_drop_preview)),
