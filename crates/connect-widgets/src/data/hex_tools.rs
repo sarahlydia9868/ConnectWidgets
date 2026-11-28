@@ -8,6 +8,55 @@ pub struct HexBookmark {
     pub preview_byte: u8,
 }
 
+/// Identifies common binary & container formats from their leading magic header bytes.
+pub fn detect_magic_signature(bytes: &[u8]) -> Option<&'static str> {
+    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        Some("PNG")
+    } else if bytes.starts_with(b"\xFF\xD8\xFF") {
+        Some("JPEG")
+    } else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
+        Some("GIF")
+    } else if bytes.len() >= 12 && bytes.starts_with(b"RIFF") && &bytes[8..12] == b"WEBP" {
+        Some("WEBP")
+    } else if bytes.len() >= 12 && bytes.starts_with(b"RIFF") && &bytes[8..12] == b"WAVE" {
+        Some("WAV")
+    } else if bytes.len() >= 12 && bytes.starts_with(b"RIFF") && &bytes[8..12] == b"AVI " {
+        Some("AVI")
+    } else if bytes.starts_with(b"%PDF-") {
+        Some("PDF")
+    } else if bytes.starts_with(b"PK\x03\x04") || bytes.starts_with(b"PK\x05\x06") {
+        Some("ZIP/APK")
+    } else if bytes.starts_with(b"SQLite format 3\0") {
+        Some("SQLite")
+    } else if bytes.starts_with(b"\x1A\x45\xDF\xA3") {
+        Some("MKV/EBML")
+    } else if bytes.len() >= 8 && &bytes[4..8] == b"ftyp" {
+        Some("MP4/MOV")
+    } else if bytes.starts_with(b"fLaC") {
+        Some("FLAC")
+    } else if bytes.starts_with(b"OggS") {
+        Some("OGG")
+    } else if bytes.starts_with(b"ID3") || (bytes.len() >= 2 && bytes[0] == 0xFF && (bytes[1] & 0xE0) == 0xE0) {
+        Some("MP3")
+    } else if bytes.starts_with(b"\x1F\x8B") {
+        Some("GZIP")
+    } else if bytes.starts_with(b"7z\xBC\xAF\x27\x1C") {
+        Some("7Z")
+    } else if bytes.starts_with(b"Rar!\x1A\x07") {
+        Some("RAR")
+    } else if bytes.starts_with(b"\0asm") {
+        Some("WASM")
+    } else if bytes.starts_with(b"\x7FELF") {
+        Some("ELF")
+    } else if bytes.starts_with(b"MZ") {
+        Some("PE/EXE")
+    } else if bytes.starts_with(b"\xCA\xFE\xBA\xBE") || bytes.starts_with(b"\xCF\xFA\xED\xFE") {
+        Some("Mach-O")
+    } else {
+        None
+    }
+}
+
 /// Parses a user search query into raw pattern bytes:
 /// - `0x4D5A90` or `hex:4D 5A 90` -> exact hex bytes
 /// - Space-separated 2-nibble hex tokens (`4D 5A` or `89 50 4E 47`) -> exact hex bytes

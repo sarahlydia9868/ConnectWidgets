@@ -1,6 +1,7 @@
 use dioxus::html::HasFileData;
 use dioxus::prelude::*;
 
+use super::hex_tools::detect_magic_signature;
 use super::hex_viewer::HexViewer;
 use super::media_av::{AudioPlayer, VideoPlayer};
 use super::media_image_text::{ImageViewer, TextDataViewer};
@@ -64,6 +65,7 @@ pub struct MediaSource {
     pub raw_bytes: Option<Vec<u8>>,
     pub base_offset: u64,
     pub total_bytes: Option<u64>,
+    pub magic_signature: Option<String>,
 }
 
 impl MediaSource {
@@ -83,6 +85,7 @@ impl MediaSource {
             raw_bytes: None,
             base_offset: 0,
             total_bytes: None,
+            magic_signature: None,
         }
     }
 
@@ -97,6 +100,9 @@ impl MediaSource {
     }
 
     pub fn with_hex_window(mut self, bytes: Vec<u8>, base_offset: u64, total_bytes: u64) -> Self {
+        if base_offset == 0 && self.magic_signature.is_none() {
+            self.magic_signature = detect_magic_signature(&bytes).map(str::to_string);
+        }
         self.raw_bytes = Some(bytes);
         self.base_offset = base_offset;
         self.total_bytes = Some(total_bytes);
@@ -165,6 +171,7 @@ pub fn MediaPreviewer(
                     base_offset: item.base_offset,
                     total_size: total,
                     title: Some(item.name),
+                    magic_signature: item.magic_signature,
                     max_height_px: height_px,
                     on_seek_offset,
                     on_search_pattern,

@@ -1,8 +1,8 @@
 use dioxus::prelude::*;
 
 use super::hex_tools::{
-    compute_diff_mask, compute_match_mask, find_pattern_in_slice, parse_hex_or_ascii_pattern,
-    render_hex_subbar, HexBookmark,
+    compute_diff_mask, compute_match_mask, detect_magic_signature, find_pattern_in_slice,
+    parse_hex_or_ascii_pattern, render_hex_subbar, HexBookmark,
 };
 use crate::feedback::{BadgeSeverity, InfoBadge};
 use crate::icons::{Icon, IconName};
@@ -64,6 +64,7 @@ pub fn HexViewer(
     #[props(default = 0)] base_offset: u64,
     #[props(default = 0)] total_size: u64,
     #[props(default)] title: Option<String>,
+    #[props(default)] magic_signature: Option<String>,
     #[props(default = 4096)] page_size: usize,
     #[props(default = 340.0)] max_height_px: f64,
     #[props(default)] on_seek_offset: Option<EventHandler<u64>>,
@@ -167,6 +168,13 @@ pub fn HexViewer(
         None => (vec![false; slice.len()], 0, None),
     };
 
+    let detected_sig = magic_signature.or_else(|| {
+        if eff_base == 0 {
+            detect_magic_signature(slice).map(str::to_string)
+        } else {
+            None
+        }
+    });
     let row_count = slice.len().div_ceil(cols);
 
     rsx! {
@@ -178,6 +186,9 @@ pub fn HexViewer(
                     class: "cw-row cw-truncate",
                     style: "gap:8px;min-width:0;",
                     InfoBadge { value: "HEX".to_string(), severity: BadgeSeverity::Caution }
+                    if let Some(sig) = detected_sig {
+                        InfoBadge { value: sig, severity: BadgeSeverity::Accent }
+                    }
                     if let Some(t) = title {
                         span { class: "cw-text-sm cw-text-fg cw-truncate", style: "font-weight:700;", "{t}" }
                     }
