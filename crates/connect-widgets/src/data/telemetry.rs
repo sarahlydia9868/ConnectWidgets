@@ -85,6 +85,7 @@ pub fn Sparkline(
             class: "cw-shrink-0",
             if show_area && !area_d.is_empty() {
                 path {
+                    class: "cw-svg-area-fade",
                     d: "{area_d}",
                     fill: "rgba(var(--cw-accent-rgb), 0.2)",
                     stroke: "none",
@@ -92,6 +93,8 @@ pub fn Sparkline(
             }
             if !line_d.is_empty() {
                 path {
+                    "pathLength": "1",
+                    class: "cw-svg-line-draw",
                     d: "{line_d}",
                     fill: "none",
                     stroke: "var(--cw-accent-primary)",
@@ -160,7 +163,8 @@ pub fn StatCard(
                 div {
                     class: "cw-stack-xs",
                     div {
-                        class: "cw-tabular cw-text-fg",
+                        key: "{value}",
+                        class: "cw-tabular cw-text-fg cw-animate-number-pop",
                         style: "font-size:24px;font-weight:800;letter-spacing:-0.02em;line-height:1.15;",
                         "{value}"
                     }

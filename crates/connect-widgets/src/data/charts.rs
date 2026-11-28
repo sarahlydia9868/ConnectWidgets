@@ -138,8 +138,10 @@ pub fn LineAreaChart(
                 }
 
                 if !area_d.is_empty() {
-                    path { d: "{area_d}", fill: "url(#cw-area-grad)" }
+                    path { class: "cw-svg-area-fade", d: "{area_d}", fill: "url(#cw-area-grad)" }
                     path {
+                        "pathLength": "1",
+                        class: "cw-svg-line-draw",
                         d: "{line_d}",
                         fill: "none",
                         stroke: "var(--cw-accent-primary)",
@@ -242,6 +244,7 @@ pub fn BarChart(
                     {
                         let pct = ((b.value / max_val) * 100.0).clamp(4.0, 100.0);
                         let is_hov = hovered() == Some(i);
+                        let delay_ms = (i.min(10)) * 28;
                         rsx! {
                             div {
                                 key: "{b.label}",
@@ -252,7 +255,7 @@ pub fn BarChart(
                                     div {
                                         "data-hovered": "{is_hov}",
                                         class: "cw-barchart-fill",
-                                        style: "height:{pct:.1}%;",
+                                        style: "height:{pct:.1}%;--cw-bar-delay:{delay_ms}ms;",
                                     }
                                 }
                                 span { class: "cw-mono cw-text-subtle", style: "font-size:10.5px;", "{b.label}" }

@@ -63,6 +63,8 @@ pub fn GaugeMeter(
                     }
                     if !fill_d.is_empty() {
                         path {
+                            "pathLength": "1",
+                            class: "cw-svg-line-draw",
                             d: "{fill_d}",
                             fill: "none",
                             stroke: "{stroke_color}",

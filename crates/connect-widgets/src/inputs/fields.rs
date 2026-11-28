@@ -32,6 +32,7 @@ pub fn TextBox(
                 label { class: "cw-field-label", "{lbl}" }
             }
             div {
+                "data-invalid": "{has_error}",
                 class: "cw-input-surface cw-input-wrap",
                 style: "{wrap_style}",
                 if let Some(ic) = left_icon {
@@ -50,7 +51,7 @@ pub fn TextBox(
                     button {
                         r#type: "button",
                         aria_label: "Clear text",
-                        class: "cw-text-subtle",
+                        class: "cw-text-subtle cw-anim-pop",
                         style: "cursor:pointer;display:flex;padding:2px;",
                         onclick: move |_| on_change.call(String::new()),
                         Icon { name: IconName::X, size: 14 }
@@ -58,7 +59,7 @@ pub fn TextBox(
                 }
             }
             if let Some(err) = &error_text {
-                p { class: "cw-text-xs", style: "color:#fb7185;", "{err}" }
+                p { class: "cw-text-xs cw-anim-fade", style: "color:#fb7185;", "{err}" }
             } else if let Some(help) = &helper_text {
                 p { class: "cw-text-xs cw-text-muted", "{help}" }
             }
