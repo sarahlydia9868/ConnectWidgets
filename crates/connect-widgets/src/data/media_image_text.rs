@@ -1,0 +1,382 @@
+use dioxus::prelude::*;
+
+use crate::feedback::{BadgeSeverity, InfoBadge};
+use crate::icons::{Icon, IconName};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum ImageBackdrop {
+    #[default]
+    Checkerboard,
+    Dark,
+    Light,
+}
+
+impl ImageBackdrop {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Checkerboard => "checker",
+            Self::Dark => "dark",
+            Self::Light => "light",
+        }
+    }
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Checkerboard => "Grid",
+            Self::Dark => "Dark",
+            Self::Light => "Light",
+        }
+    }
+}
+
+#[component]
+pub fn ImageViewer(
+    src: String,
+    #[props(default)] title: Option<String>,
+    #[props(default)] meta: Option<String>,
+    #[props(default = 320.0)] height_px: f64,
+) -> Element {
+    let mut prev_src = use_signal(|| src.clone());
+    let mut zoom_pct = use_signal(|| 100.0_f64);
+    let mut rot_deg = use_signal(|| 0_i32);
+    let mut pan = use_signal(|| (0.0_f64, 0.0_f64));
+    let mut drag_origin: Signal<Option<(f64, f64, f64, f64)>> = use_signal(|| None);
+    let mut backdrop = use_signal(ImageBackdrop::default);
+
+    if *prev_src.peek() != src {
+        prev_src.set(src.clone());
+        zoom_pct.set(100.0);
+        rot_deg.set(0);
+        pan.set((0.0, 0.0));
+    }
+
+    let z = zoom_pct();
+    let scale_val = z / 100.0;
+    let r = rot_deg();
+    let (px, py) = pan();
+    let is_panning = drag_origin().is_some();
+    let safe_h = height_px.max(180.0);
+    let cursor_css = if is_panning {
+        "var(--cw-cursor-grabbing)"
+    } else {
+        "var(--cw-cursor-grab)"
+    };
+    let img_trans = if is_panning {
+        "none"
+    } else {
+        "transform 0.16s cubic-bezier(0.22,1,0.36,1)"
+    };
+
+    rsx! {
+        div {
+            class: "cw-card cw-media-shell",
+            div {
+                class: "cw-media-header",
+                div {
+                    class: "cw-row cw-truncate",
+                    style: "gap:8px;min-width:0;",
+                    Icon { name: IconName::Palette, size: 15, class: "cw-text-accent cw-shrink-0".to_string() }
+                    if let Some(t) = title.clone() {
+                        span { class: "cw-text-sm cw-text-fg cw-truncate", style: "font-weight:700;", "{t}" }
+                    }
+                    if let Some(m) = meta {
+                        span { class: "cw-mono cw-text-xs cw-text-subtle cw-shrink-0", "{m}" }
+                    }
+                }
+                div {
+                    class: "cw-row-wrap",
+                    style: "gap:4px;",
+                    button {
+                        r#type: "button",
+                        aria_label: "Zoom out",
+                        class: "cw-icon-btn cw-icon-btn-sm cw-btn-subtle",
+                        onclick: move |_| zoom_pct.set((zoom_pct() - 25.0).clamp(25.0, 400.0)),
+                        Icon { name: IconName::Minus, size: 13 }
+                    }
+                    span {
+                        class: "cw-mono cw-text-xs cw-tabular cw-text-fg",
+                        style: "min-width:44px;text-align:center;font-weight:700;",
+                        "{z:.0}%"
+                    }
+                    button {
+                        r#type: "button",
+                        aria_label: "Zoom in",
+                        class: "cw-icon-btn cw-icon-btn-sm cw-btn-subtle",
+                        onclick: move |_| zoom_pct.set((zoom_pct() + 25.0).clamp(25.0, 400.0)),
+                        Icon { name: IconName::Plus, size: 13 }
+                    }
+                    button {
+                        r#type: "button",
+                        title: "Rotate 90°",
+                        aria_label: "Rotate image",
+                        class: "cw-icon-btn cw-icon-btn-sm cw-btn-subtle",
+                        onclick: move |_| rot_deg.set((rot_deg() - 90).rem_euclid(360)),
+                        Icon { name: IconName::RotateCcw, size: 13 }
+                    }
+                    button {
+                        r#type: "button",
+                        class: "cw-btn-subtle cw-text-xs",
+                        style: "height:26px;padding:0 8px;border-radius:7px;font-weight:600;cursor:pointer;",
+                        onclick: move |_| {
+                            zoom_pct.set(100.0);
+                            rot_deg.set(0);
+                            pan.set((0.0, 0.0));
+                        },
+                        "Fit"
+                    }
+                    span { style: "width:1px;height:16px;background:var(--cw-border);margin:0 2px;" }
+                    for bg in [ImageBackdrop::Checkerboard, ImageBackdrop::Dark, ImageBackdrop::Light] {
+                        button {
+                            key: "{bg.as_str()}",
+                            r#type: "button",
+                            class: if backdrop() == bg { "cw-btn-accent cw-text-xs" } else { "cw-btn-subtle cw-text-xs" },
+                            style: "height:24px;padding:0 7px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;",
+                            onclick: move |_| backdrop.set(bg),
+                            "{bg.label()}"
+                        }
+                    }
+                }
+            }
+
+            div {
+                "data-backdrop": "{backdrop().as_str()}",
+                class: "cw-image-stage",
+                style: "height:{safe_h:.0}px;cursor:{cursor_css};",
+                onwheel: move |evt| {
+                    evt.prevent_default();
+                    let dy = evt.data().delta().strip_units().y;
+                    let step = if dy < 0.0 { 15.0 } else { -15.0 };
+                    zoom_pct.set((zoom_pct() + step).clamp(25.0, 400.0));
+                },
+                onmousedown: move |evt| {
+                    evt.prevent_default();
+                    let c = evt.data().client_coordinates();
+                    let (ox, oy) = pan();
+                    drag_origin.set(Some((c.x, c.y, ox, oy)));
+                },
+                onmousemove: move |evt| {
+                    if let Some((sx, sy, ox, oy)) = drag_origin() {
+                        if evt.data().held_buttons().is_empty() {
+                            drag_origin.set(None);
+                        } else {
+                            let c = evt.data().client_coordinates();
+                            pan.set((ox + c.x - sx, oy + c.y - sy));
+                        }
+                    }
+                },
+                onmouseup: move |_| drag_origin.set(None),
+                onmouseleave: move |_| drag_origin.set(None),
+                ondoubleclick: move |_| {
+                    zoom_pct.set(100.0);
+                    rot_deg.set(0);
+                    pan.set((0.0, 0.0));
+                },
+                img {
+                    src: "{src}",
+                    alt: title.unwrap_or_else(|| "Preview image".to_string()),
+                    draggable: "false",
+                    class: "cw-image-el",
+                    style: "transform:translate3d({px:.1}px, {py:.1}px, 0) scale({scale_val:.3}) rotate({r}deg);transition:{img_trans};",
+                }
+            }
+        }
+    }
+}
+
+pub fn parse_delimited_table(text: &str, delimiter: char) -> (Vec<String>, Vec<Vec<String>>) {
+    let mut lines = text.lines().filter(|l| !l.trim().is_empty());
+    let parse_row = |line: &str| -> Vec<String> {
+        let mut cells = Vec::new();
+        let mut cur = String::new();
+        let mut in_quotes = false;
+        for ch in line.chars() {
+            if ch == '"' {
+                in_quotes = !in_quotes;
+            } else if ch == delimiter && !in_quotes {
+                cells.push(cur.trim().to_string());
+                cur.clear();
+            } else {
+                cur.push(ch);
+            }
+        }
+        cells.push(cur.trim().to_string());
+        cells
+    };
+    let Some(first) = lines.next() else {
+        return (Vec::new(), Vec::new());
+    };
+    let headers = parse_row(first);
+    let rows = lines.map(parse_row).collect();
+    (headers, rows)
+}
+
+fn format_byte_size(bytes: usize) -> String {
+    if bytes < 1024 {
+        format!("{bytes} B")
+    } else if bytes < 1024 * 1024 {
+        format!("{:.1} KB", bytes as f64 / 1024.0)
+    } else {
+        format!("{:.2} MB", bytes as f64 / (1024.0 * 1024.0))
+    }
+}
+
+#[component]
+pub fn TextDataViewer(
+    content: String,
+    #[props(default)] title: Option<String>,
+    #[props(default = "txt".to_string())] format: String,
+    #[props(default = 320.0)] max_height_px: f64,
+) -> Element {
+    let fmt_low = format.trim().trim_start_matches('.').to_ascii_lowercase();
+    let is_tabular = fmt_low == "csv" || fmt_low == "tsv";
+    let mut table_view = use_signal(|| is_tabular);
+    let mut prev_fmt = use_signal(|| fmt_low.clone());
+    let mut show_lines = use_signal(|| true);
+    let mut wrap_lines = use_signal(|| true);
+    let mut filter_q = use_signal(String::new);
+    let mut copied = use_signal(|| false);
+
+    if *prev_fmt.peek() != fmt_low {
+        prev_fmt.set(fmt_low.clone());
+        table_view.set(is_tabular);
+    }
+
+    let total_lines = content.lines().count().max(1);
+    let size_lbl = format_byte_size(content.len());
+    let q = filter_q();
+    let q_low = q.trim().to_ascii_lowercase();
+    let safe_h = max_height_px.max(160.0);
+    let copy_buf = content.clone();
+
+    let filtered_lines: Vec<(usize, &str)> = content
+        .lines()
+        .enumerate()
+        .filter(|(_, l)| q_low.is_empty() || l.to_ascii_lowercase().contains(&q_low))
+        .collect();
+
+    rsx! {
+        div {
+            class: "cw-card cw-media-shell",
+            div {
+                class: "cw-media-header",
+                div {
+                    class: "cw-row cw-truncate",
+                    style: "gap:8px;min-width:0;",
+                    InfoBadge { value: fmt_low.to_ascii_uppercase(), severity: BadgeSeverity::Accent }
+                    if let Some(t) = title {
+                        span { class: "cw-text-sm cw-text-fg cw-truncate", style: "font-weight:700;", "{t}" }
+                    }
+                    span {
+                        class: "cw-mono cw-text-xs cw-text-subtle cw-shrink-0",
+                        "{total_lines} lines · {size_lbl}"
+                    }
+                }
+                div {
+                    class: "cw-row-wrap",
+                    style: "gap:5px;",
+                    div {
+                        class: "cw-explorer-search",
+                        style: "width:150px;flex:0 1 150px;height:26px;",
+                        Icon { name: IconName::Search, size: 12, class: "cw-text-muted cw-shrink-0".to_string() }
+                        input {
+                            r#type: "text",
+                            placeholder: "Find line...",
+                            aria_label: "Filter text lines",
+                            value: "{q}",
+                            oninput: move |evt| filter_q.set(evt.value()),
+                        }
+                    }
+                    if is_tabular {
+                        button {
+                            r#type: "button",
+                            class: if table_view() { "cw-btn-accent cw-text-xs" } else { "cw-btn-subtle cw-text-xs" },
+                            style: "height:26px;padding:0 9px;border-radius:7px;font-weight:600;cursor:pointer;",
+                            onclick: move |_| table_view.set(!table_view()),
+                            if table_view() { "Table" } else { "Raw" }
+                        }
+                    } else {
+                        button {
+                            r#type: "button",
+                            class: if show_lines() { "cw-btn-accent cw-text-xs" } else { "cw-btn-subtle cw-text-xs" },
+                            style: "height:26px;padding:0 8px;border-radius:7px;font-weight:600;cursor:pointer;",
+                            onclick: move |_| show_lines.set(!show_lines()),
+                            "Lines"
+                        }
+                        button {
+                            r#type: "button",
+                            class: if wrap_lines() { "cw-btn-accent cw-text-xs" } else { "cw-btn-subtle cw-text-xs" },
+                            style: "height:26px;padding:0 8px;border-radius:7px;font-weight:600;cursor:pointer;",
+                            onclick: move |_| wrap_lines.set(!wrap_lines()),
+                            "Wrap"
+                        }
+                    }
+                    button {
+                        r#type: "button",
+                        class: "cw-btn-subtle cw-row cw-text-xs",
+                        style: "height:26px;padding:0 8px;border-radius:7px;font-weight:600;cursor:pointer;gap:4px;",
+                        onclick: move |_| {
+                            copied.set(true);
+                            let js_str = format!("{copy_buf:?}");
+                            let _ = document::eval(&format!(
+                                "if (navigator.clipboard && navigator.clipboard.writeText) {{ navigator.clipboard.writeText({js_str}).catch(() => {{}}); }}"
+                            ));
+                        },
+                        Icon { name: if copied() { IconName::Check } else { IconName::Copy }, size: 12 }
+                        span { if copied() { "Copied" } else { "Copy" } }
+                    }
+                }
+            }
+
+            if is_tabular && table_view() {
+                {
+                    let delim = if fmt_low == "tsv" { '\t' } else { ',' };
+                    let (headers, rows) = parse_delimited_table(&content, delim);
+                    rsx! {
+                        div {
+                            class: "cw-data-text-scroll",
+                            style: "max-height:{safe_h:.0}px;",
+                            table {
+                                class: "cw-csv-table",
+                                thead {
+                                    tr {
+                                        for (hi, h) in headers.iter().enumerate() {
+                                            th { key: "h-{hi}", "{h}" }
+                                        }
+                                    }
+                                }
+                                tbody {
+                                    for (ri, row) in rows.iter().enumerate() {
+                                        if q_low.is_empty() || row.iter().any(|c| c.to_ascii_lowercase().contains(&q_low)) {
+                                            tr {
+                                                key: "r-{ri}",
+                                                for (ci, cell) in row.iter().enumerate() {
+                                                    td { key: "c-{ci}", class: "cw-mono cw-text-xs", "{cell}" }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                div {
+                    class: "cw-data-text-scroll cw-mono cw-text-xs",
+                    style: "max-height:{safe_h:.0}px;",
+                    for (idx, line) in filtered_lines {
+                        div {
+                            key: "ln-{idx}",
+                            class: "cw-data-line",
+                            style: if wrap_lines() { "white-space:pre-wrap;word-break:break-word;" } else { "white-space:pre;" },
+                            if show_lines() {
+                                span { class: "cw-data-lineno cw-tabular", "{idx + 1}" }
+                            }
+                            span { class: "cw-text-fg", if line.is_empty() { " " } else { "{line}" } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
