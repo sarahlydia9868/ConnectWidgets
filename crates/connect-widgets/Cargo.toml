@@ -7,7 +7,11 @@ license.workspace = true
 authors.workspace = true
 
 [features]
-default = []
+default = ["full"]
+full = ["data", "code", "studio"]
+data = []
+code = []
+studio = []
 desktop = ["dioxus/desktop"]
 web = ["dioxus/web", "dep:web-sys"]
 mobile = ["dioxus/mobile"]

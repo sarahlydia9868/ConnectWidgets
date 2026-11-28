@@ -1,6 +1,42 @@
 use dioxus::prelude::*;
 
-use crate::data::TagChip;
+use crate::icons::{Icon, IconName};
+
+#[component]
+pub fn TagChip(
+    label: String,
+    #[props(default = false)] selected: bool,
+    #[props(default)] on_remove: Option<EventHandler<MouseEvent>>,
+) -> Element {
+    let chip_cls = if selected {
+        "cw-btn-accent cw-row cw-text-xs"
+    } else {
+        "cw-card cw-row cw-text-xs cw-text-fg"
+    };
+
+    rsx! {
+        span {
+            class: "{chip_cls}",
+            style: "display:inline-flex;padding:4px 11px;border-radius:999px;font-weight:600;gap:6px;",
+            span { "{label}" }
+            if let Some(rm) = &on_remove {
+                {
+                    let rm_handler = *rm;
+                    rsx! {
+                        button {
+                            r#type: "button",
+                            aria_label: "Remove {label}",
+                            class: "cw-text-muted",
+                            style: "display:flex;cursor:pointer;padding:1px;",
+                            onclick: move |evt| rm_handler.call(evt),
+                            Icon { name: IconName::X, size: 12 }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 pub fn normalize_range_bounds(low: f64, high: f64, min: f64, max: f64) -> (f64, f64) {
     let safe_max = max.max(min);

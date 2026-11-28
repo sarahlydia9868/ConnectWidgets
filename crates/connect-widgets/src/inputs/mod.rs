@@ -14,7 +14,8 @@ pub mod slider_color;
 pub mod suggest_number;
 
 pub use advanced_inputs::{
-    normalize_range_bounds, sanitize_pin_value, try_append_tag, PinInput, RangeSlider, TagInput,
+    normalize_range_bounds, sanitize_pin_value, try_append_tag, PinInput, RangeSlider, TagChip,
+    TagInput,
 };
 pub use button::{
     Button, ButtonVariant, ControlSize, DropDownButton, HyperlinkButton, IconButton,
@@ -24,7 +25,7 @@ pub use color_studio::{ColorReadoutMode, ColorSwatchPopover, HsvColorPicker, Hsv
 pub use fields::{PasswordBox, SearchBox, TextArea, TextBox};
 pub use gradient_editor::{AngleDial, GradientBarEditor, GradientKind, GradientSpec, GradientStop};
 pub use harmony_strip::{compute_harmony_swatches, ColorHarmonyStrip, HarmonyRule};
-pub use hotkey_recorder::{capture_chord_from_key, HotkeyRecorder, ShortcutChord};
+pub use hotkey_recorder::{capture_chord_from_key, HotkeyRecorder, Kbd, ShortcutChord};
 pub use levels_histogram::{map_levels_value, LevelsHistogram, LevelsParams};
 pub use morph_button::{MorphButtonState, MorphingButton};
 pub use rotary_xy::{compute_rotary_arc_path, RotaryKnob, XyVectorPad};

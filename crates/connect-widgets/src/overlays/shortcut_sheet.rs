@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::icons::{Icon, IconName};
-use crate::code::Kbd;
+use crate::inputs::Kbd;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct ShortcutBinding {

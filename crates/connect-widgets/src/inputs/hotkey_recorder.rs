@@ -1,7 +1,18 @@
 use dioxus::prelude::*;
 
 use crate::icons::{Icon, IconName};
-use crate::code::Kbd;
+
+#[component]
+pub fn Kbd(children: Element) -> Element {
+    rsx! {
+        kbd {
+            class: "cw-card cw-mono cw-text-xs cw-text-fg",
+            style: "display:inline-flex;align-items:center;padding:2px 7px;border-radius:8px;font-weight:700;\
+                    border-bottom-width:2px;border-bottom-color:var(--cw-border-strong);",
+            {children}
+        }
+    }
+}
 
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct ShortcutChord {

@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::feedback::{Avatar, BadgeSeverity, InfoBadge};
-use crate::studio::timeline::track_color_rgb;
+use crate::theme::compute_accent_palette;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct KanbanCard {
@@ -116,7 +116,7 @@ pub fn KanbanBoard(
                 {
                     let col_id = col.id.clone();
                     let col_hover_id = col.id.clone();
-                    let rgb = track_color_rgb(&col.accent_hex);
+                    let rgb = compute_accent_palette(&col.accent_hex).rgb;
                     let is_col_targeted = cur_drag.is_some()
                         && cur_hover.as_ref().map(|(c, _)| c == &col.id).unwrap_or(false);
 
