@@ -46,7 +46,7 @@ theme.backdrop.write().style = BackdropStyle::Snow;
 - `blur_px: f64` (`6.0..=44.0`, default `26.0`)
 - `radius_scale: f64` (`0.5..=1.5`, default `1.0`)
 - `density: UiDensity` (`Comfortable` | `Compact`)
-- `transition: ViewTransition` — `Slide` (default), `Glide`, `Scale`, `Flip`, `Fade`
+- `transition: ViewTransition` — `Glide` (default), `Float`, `Drift`, `Cascade`, `Fade`
 
 `BackdropSettings` controls the animated stage rendered behind `NavigationView` or any `AnimatedBackdrop`:
 - `ambient_enabled: bool` (default `true` — toggles the drifting radial ambient layer independently of particles)
