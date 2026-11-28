@@ -300,6 +300,8 @@ pub fn CanvasMotionPage() -> Element {
 
                 crate::pages::ik_rig_demo::IkRigDemoSection {}
 
+                crate::pages::spring_physics_demo::SpringPhysicsDemoSection {}
+
                 crate::pages::pixel_and_nineslice_demo::PixelAndNineSliceDemoSection {}
 
                 StudioPanelsDemoSection {}

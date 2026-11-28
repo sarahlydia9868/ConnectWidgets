@@ -11,6 +11,7 @@ mod model;
 mod nine_slice;
 mod node_graph;
 mod rulers_marquee;
+mod spring_physics;
 mod tile_painter;
 mod transform_math;
 mod view;
@@ -44,6 +45,11 @@ pub use rulers_marquee::{
     build_motion_path_svg, compute_ruler_ticks, items_intersecting_marquee, normalize_marquee_rect,
     CanvasRuler, CustomCanvasGuide, MarqueeBox, MotionPathOverlay, MotionPathPoint, OnionSkinRange,
     OnionSkinRangeBar,
+};
+pub use spring_physics::{
+    build_spring_svg_path, compute_emitter_particles, estimate_spring_settling_ms,
+    evaluate_spring_response, ParticleEmitterCard, ParticleSample, SpringConfig,
+    SpringPhysicsPlayground,
 };
 pub use tile_painter::{
     flood_fill_tile_grid, paint_tile_cell, PaintTool, TileGridEditor, TileGridModel,

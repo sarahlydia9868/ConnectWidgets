@@ -1,15 +1,17 @@
 use connect_widgets::{
     apply_alignment_action, apply_canvas_quick_action, apply_canvas_resize, apply_canvas_resize_2d,
-    apply_canvas_skew, clamp_nine_slice_insets, compute_context_bar_anchor,
-    compute_delta_rotation_deg, compute_grid_slices, compute_local_pivot, compute_rotation_deg,
-    compute_scrubbed_value, embedded_stylesheet, filter_asset_tiles, flatten_visible_hierarchy,
-    flood_fill_tile_grid, local_point_to_stage, paint_tile_cell, project_stage_delta_to_local,
-    relocate_canvas_pivot, reorder_hierarchy_node, set_canvas_pivot_stationary,
-    snap_canvas_item_guides, solve_two_bone_ik, AlignAction, AssetTile, AssetTileGrid, BlendMode,
-    CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem, CanvasQuickAction, ConnectThemeProvider,
-    CubicBezierCurve, CubicBezierEditor, GridSlicePreview, HierarchyNode, HierarchyTree, IconName,
-    IkChainPreview, InteractiveCanvas, LayerStackEntry, LayerStackPanel, NineSliceEditor,
-    NineSliceInsets, SliceGridSpec, TileGridEditor, TileGridModel, ToolDock, ToolDockItem,
+    apply_canvas_skew, build_spring_svg_path, clamp_nine_slice_insets, compute_context_bar_anchor,
+    compute_delta_rotation_deg, compute_emitter_particles, compute_grid_slices,
+    compute_local_pivot, compute_rotation_deg, compute_scrubbed_value, embedded_stylesheet,
+    estimate_spring_settling_ms, evaluate_spring_response, filter_asset_tiles,
+    flatten_visible_hierarchy, flood_fill_tile_grid, local_point_to_stage, paint_tile_cell,
+    project_stage_delta_to_local, relocate_canvas_pivot, reorder_hierarchy_node,
+    set_canvas_pivot_stationary, snap_canvas_item_guides, solve_two_bone_ik, AlignAction,
+    AssetTile, AssetTileGrid, BlendMode, CanvasBackdrop, CanvasGhost, CanvasHandle, CanvasItem,
+    CanvasQuickAction, ConnectThemeProvider, CubicBezierCurve, CubicBezierEditor, GridSlicePreview,
+    HierarchyNode, HierarchyTree, IconName, IkChainPreview, InteractiveCanvas, LayerStackEntry,
+    LayerStackPanel, NineSliceEditor, NineSliceInsets, ParticleEmitterCard, SliceGridSpec,
+    SpringConfig, SpringPhysicsPlayground, TileGridEditor, TileGridModel, ToolDock, ToolDockItem,
     TransformInspector, TransformValues, BEZIER_PRESETS, MAX_SKEW_DEG,
 };
 use dioxus::prelude::*;
@@ -249,6 +251,8 @@ fn CanvasProbe() -> Element {
                 value: NineSliceInsets::default(),
             }
             IkChainPreview {}
+            SpringPhysicsPlayground {}
+            ParticleEmitterCard { count: 16 }
         }
     }
 }
@@ -405,6 +409,16 @@ fn renders_interactive_canvas_gizmo_handles_and_ghosts() {
     let stretched = solve_two_bone_ik((0.0, 0.0), (500.0, 0.0), 90.0, 80.0, false);
     assert!(!stretched.reachable);
     assert!((stretched.effector.0 - 170.0).abs() < 1e-3);
+
+    let spring_under = SpringConfig::new(260.0, 10.0, 1.0);
+    assert_eq!(spring_under.regime_label(), "Underdamped");
+    assert!((evaluate_spring_response(spring_under, 0.0)).abs() < 1e-9);
+    assert!((evaluate_spring_response(spring_under, 2.5) - 1.0).abs() < 0.02);
+    assert!(estimate_spring_settling_ms(spring_under) > 200);
+    assert!(build_spring_svg_path(spring_under, 1.2, 300.0, 120.0).starts_with("M "));
+    assert_eq!(compute_emitter_particles((100.0, 100.0), 12, 90.0, 80.0, 0.5).len(), 12);
+    assert!(html.contains("Spring Harmonic Oscillator"));
+    assert!(html.contains("2D VFX Particle Emitter"));
 
     let mut action_items = vec![
         CanvasItem::new("a", "Base", 10.0, 20.0, 80.0, 60.0).with_rotation(15.0),
