@@ -42,7 +42,10 @@ pub use telemetry::{
 };
 pub use transfer_list::{transfer_selected_ids, TransferItem, TransferList};
 pub use crate::inputs::TagChip;
-pub use tree_list::{ListItem, ListView, TreeNode, TreeView};
+pub use tree_list::{
+    collect_tree_folder_ids, filter_tree_nodes, ListItem, ListView, ListViewLayout, TreeNode,
+    TreeView,
+};
 pub use virtual_log::{
     compute_virtual_window, LogConsoleViewer, VirtualLogEntry, VirtualScrollList,
 };
