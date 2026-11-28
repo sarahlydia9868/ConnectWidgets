@@ -30,9 +30,9 @@
 - `JsonTreeInspector`: Collapsible syntax-colored JSON viewer (`title: String`, `json_source: String`).
 - `TransferList`: Dual-list shuttle (`available: Vec<TransferItem>`, `assigned: Vec<TransferItem>`, `on_change`).
 - `KanbanBoard`: Cross-column drag-and-drop board (`columns: Vec<KanbanColumn>`, `on_change: Option<EventHandler<Vec<KanbanColumn>>>`).
-- `TreeView`: Hierarchical explorer (`nodes: Vec<TreeNode>` with `.with_meta(...)`, `.with_badge(...)`, `searchable: bool`, `show_toolbar: bool`, `show_guides: bool`, plus `filter_tree_nodes` & `collect_tree_folder_ids`).
-- `ListView`: Multi-layout explorer list (`items: Vec<ListItem>` with `.with_icon(...)`, `.with_meta(...)`, `.with_badge(...)`, `layout: ListViewLayout::{List, Compact, Grid}`, `searchable: bool`, `show_layout_switcher: bool`) and `TagChip` (`label`, `on_remove`).
-- `MediaPreviewer`: Unified multi-format file viewer (`source: Option<MediaSource>`, `detect_media_kind`), backed by standalone `ImageViewer` (zoom/pan/rotate/checkerboard), `TextDataViewer` (line numbers, filter, CSV `Table`/`Raw` toggle, copy), `VideoPlayer` (custom timeline/speed/loop/volume/fullscreen), and `AudioPlayer` (animated EQ bars + transport).
+- `TreeView`: Hierarchical explorer (`nodes: Vec<TreeNode>` with `.with_meta(...)`, `.with_badge(...)`, `searchable: bool`, `show_toolbar: bool`, `show_guides: bool`, `context_items: Vec<FlyoutMenuItem>`, `on_context_action`, plus `filter_tree_nodes` & `collect_tree_folder_ids`).
+- `ListView`: Multi-layout explorer list (`items: Vec<ListItem>` with `.with_icon(...)`, `.with_meta(...)`, `.with_badge(...)`, `layout: ListViewLayout::{List, Compact, Grid}`, `searchable: bool`, `show_layout_switcher: bool`, `context_items`, `on_context_action`) and `TagChip` (`label`, `on_remove`).
+- `MediaPreviewer`: Unified multi-format file viewer (`source: Option<MediaSource>`, `on_drop_files`, `detect_media_kind`), backed by standalone `ImageViewer` (zoom/pan/rotate/checkerboard), `TextDataViewer` (line numbers, filter, CSV `Table`, JSON `Tree`, and Markdown `Rendered` toggles + copy), `VideoPlayer` (custom timeline/speed/loop/volume/fullscreen), and `AudioPlayer` (animated EQ bars + transport).
 - `LogConsoleViewer` & `VirtualScrollList`: Windowed 60 FPS virtualized list (`entries: Vec<VirtualLogEntry>`, `viewport_height_px: f64`).
 
 ## Charts, Meters & Telemetry (`data`)
