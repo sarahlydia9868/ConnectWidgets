@@ -1,5 +1,7 @@
 /* Buttons, Inputs, Selection, Pickers, Tables, Overlays & Windows */
 .cw-btn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -14,12 +16,26 @@
 .cw-btn-lg { height: 44px; padding: 0 20px; font-size: 15px; border-radius: 16px; gap: 10px; }
 
 .cw-icon-btn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   user-select: none;
   cursor: pointer;
+}
+.cw-btn-ripple {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: currentColor;
+  opacity: 0;
+  animation: cw-ripple-bloom 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .cw-icon-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .cw-icon-btn-sm { width: 32px; height: 32px; border-radius: 12px; }
@@ -109,11 +125,17 @@
   border-radius: 9999px;
   background: #ffffff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 0.28s cubic-bezier(0.24, 1.24, 0.42, 1),
+    width 0.16s ease;
 }
 .cw-switch-track[data-sm="true"] .cw-switch-thumb { width: 16px; height: 16px; }
+.cw-switch-track:active:not(:disabled) .cw-switch-thumb { width: 22px; }
+.cw-switch-track[data-sm="true"]:active:not(:disabled) .cw-switch-thumb { width: 19px; }
 .cw-switch-track[data-checked="true"] .cw-switch-thumb { transform: translateX(20px); }
+.cw-switch-track[data-checked="true"]:active:not(:disabled) .cw-switch-thumb { transform: translateX(16px); }
 .cw-switch-track[data-sm="true"][data-checked="true"] .cw-switch-thumb { transform: translateX(18px); }
+.cw-switch-track[data-sm="true"][data-checked="true"]:active:not(:disabled) .cw-switch-thumb { transform: translateX(15px); }
 
 .cw-checkbox-box {
   width: 20px;

@@ -142,7 +142,7 @@ pub fn ProgressBar(
     } else {
         format!(
             "height:100%;width:{pct}%;border-radius:999px;background:linear-gradient(90deg,var(--cw-accent-primary),var(--cw-accent-light));\
-             transition:width 0.24s cubic-bezier(0.22,1,0.36,1);"
+             box-shadow:0 0 10px rgba(var(--cw-accent-rgb),0.42);transition:width 0.32s cubic-bezier(0.22,1,0.36,1);"
         )
     };
     let bar_cls = if indeterminate { "cw-anim-indeterminate" } else { "" };

@@ -109,18 +109,32 @@
   cursor: pointer;
 }
 
+.cw-card-interactive[data-spot="true"]::before {
+  background:
+    radial-gradient(
+      240px circle at var(--cw-spot-x, 50%) var(--cw-spot-y, 50%),
+      rgba(var(--cw-accent-rgb), 0.12),
+      transparent 72%
+    ),
+    var(--cw-bg-card-hover);
+}
+
 .cw-card-interactive[data-spot="true"]::after {
   content: "";
   position: absolute;
-  inset: 0;
-  z-index: -1;
+  inset: -1px;
+  padding: 1.25px;
   border-radius: inherit;
   pointer-events: none;
   background: radial-gradient(
-    240px circle at var(--cw-spot-x, 50%) var(--cw-spot-y, 50%),
-    rgba(var(--cw-accent-rgb), 0.16),
-    transparent 72%
+    210px circle at var(--cw-spot-x, 50%) var(--cw-spot-y, 50%),
+    rgba(var(--cw-accent-light-rgb), 0.78),
+    rgba(var(--cw-accent-rgb), 0.28) 46%,
+    transparent 74%
   );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
 }
 
 .cw-card-interactive:hover,
@@ -216,6 +230,30 @@ button.cw-card:hover:not(:disabled)::before {
   );
   border-color: rgba(255, 255, 255, 0.32);
   transform: translateY(-1px);
+}
+
+.cw-btn.cw-btn-accent {
+  position: relative;
+  overflow: hidden;
+}
+
+.cw-btn.cw-btn-accent::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    108deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.24) 50%,
+    transparent 76%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cw-btn.cw-btn-accent:hover:not(:disabled)::after {
+  transform: translateX(130%);
 }
 
 .cw-btn-accent:active:not(:disabled),

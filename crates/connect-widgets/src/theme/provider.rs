@@ -238,6 +238,21 @@ pub fn ConnectThemeProvider(
                     }
                 }, { passive: true });
                 window.addEventListener('pointerleave', clearSpot, { passive: true });
+                window.addEventListener('pointerdown', (e) => {
+                    if (e.button !== 0) return;
+                    const btn = e.target && e.target.closest ? e.target.closest('.cw-btn:not(:disabled), .cw-icon-btn:not(:disabled)') : null;
+                    if (!btn) return;
+                    const root = btn.closest('[data-cw-reduced-motion]');
+                    if (root && root.getAttribute('data-cw-reduced-motion') === 'true') return;
+                    const r = btn.getBoundingClientRect();
+                    const rip = document.createElement('span');
+                    rip.className = 'cw-btn-ripple';
+                    rip.style.left = (e.clientX - r.left).toFixed(1) + 'px';
+                    rip.style.top = (e.clientY - r.top).toFixed(1) + 'px';
+                    btn.appendChild(rip);
+                    rip.addEventListener('animationend', () => rip.remove(), { once: true });
+                    setTimeout(() => { if (rip.parentNode) rip.remove(); }, 600);
+                }, { passive: true });
             }
             "#,
         );

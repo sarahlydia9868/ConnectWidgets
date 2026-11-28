@@ -274,6 +274,23 @@
   100% { transform: none; }
 }
 
+@keyframes cw-ripple-bloom {
+  0% { opacity: 0.24; transform: scale(0.25); }
+  100% { opacity: 0; transform: scale(3.4); }
+}
+
+@keyframes cw-check-draw {
+  0% { stroke-dashoffset: 24; }
+  100% { stroke-dashoffset: 0; }
+}
+
+.cw-checkbox-box svg path,
+.cw-checkbox-box svg polyline,
+.cw-checkbox-box svg line {
+  stroke-dasharray: 24;
+  animation: cw-check-draw 0.24s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
 .cw-view-stage,
 .cw-tab-stage {
   --cw-stage-dur: 0.25s;
@@ -405,6 +422,9 @@ button[role="tab"][aria-selected="true"] svg {
   .cw-window.cw-anim-pop::before,
   .cw-tab-chip,
   .cw-nav-pill,
+  .cw-btn-ripple,
+  .cw-checkbox-box svg path,
+  .cw-checkbox-box svg polyline,
   .cw-spin {
     animation: none !important;
   }
@@ -441,6 +461,9 @@ button[role="tab"][aria-selected="true"] svg {
 [data-cw-reduced-motion="true"] .cw-window.cw-anim-pop::before,
 [data-cw-reduced-motion="true"] .cw-tab-chip,
 [data-cw-reduced-motion="true"] .cw-nav-pill,
+[data-cw-reduced-motion="true"] .cw-btn-ripple,
+[data-cw-reduced-motion="true"] .cw-checkbox-box svg path,
+[data-cw-reduced-motion="true"] .cw-checkbox-box svg polyline,
 [data-cw-reduced-motion="true"] .cw-spin {
   animation: none !important;
 }
