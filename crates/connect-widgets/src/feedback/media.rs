@@ -148,6 +148,7 @@ pub fn FileDropzone(
     #[props(default = "browse".to_string())] browse_label: String,
     #[props(default = "Supports common project assets".to_string())] hint: String,
     #[props(default = false)] multiple: bool,
+    #[props(default = false)] directory: bool,
     #[props(default = false)] compact: bool,
     #[props(default)] on_file_selected: EventHandler<String>,
     #[props(default)] on_files_engine: Option<EventHandler<std::sync::Arc<dyn dioxus::html::FileEngine>>>,
@@ -197,6 +198,7 @@ pub fn FileDropzone(
                 r#type: "file",
                 accept: "{accept}",
                 multiple,
+                directory,
                 style: "position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;",
                 onchange: move |evt| {
                     if let Some(engine) = evt.files() {

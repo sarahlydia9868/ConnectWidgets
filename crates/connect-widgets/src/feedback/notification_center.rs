@@ -27,13 +27,13 @@ pub fn NotificationCenterPopover() -> Element {
     rsx! {
         div {
             class: "cw-anchor-wrap",
+            style: "position:relative;display:inline-flex;",
             button {
                 r#type: "button",
                 title: "Notification Center",
                 aria_label: "Notification center",
                 aria_expanded: "{open()}",
                 class: "cw-icon-btn cw-icon-btn-sm cw-btn-standard",
-                style: "position:relative;",
                 onclick: move |_| {
                     let next = !open();
                     open.set(next);
@@ -42,15 +42,17 @@ pub fn NotificationCenterPopover() -> Element {
                     }
                 },
                 Icon { name: IconName::Bell, size: 15 }
-                if unread > 0 {
-                    span {
-                        aria_label: "{unread} unread notifications",
-                        style: "position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;\
-                                border-radius:999px;background:var(--cw-accent-primary);color:var(--cw-on-accent);\
-                                font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;\
-                                box-shadow:0 2px 6px rgba(0,0,0,0.4);",
-                        "{unread.min(99)}"
-                    }
+            }
+            if unread > 0 {
+                span {
+                    aria_label: "{unread} unread notifications",
+                    style: "position:absolute;top:-5px;right:-5px;z-index:6;pointer-events:none;\
+                            min-width:17px;height:17px;padding:0 4px;border-radius:999px;\
+                            background:var(--cw-accent-primary);color:var(--cw-on-accent);\
+                            border:1.5px solid var(--cw-bg-app);font-size:10px;font-weight:800;\
+                            display:flex;align-items:center;justify-content:center;\
+                            box-shadow:0 2px 6px rgba(0,0,0,0.36);",
+                    "{unread.min(99)}"
                 }
             }
 

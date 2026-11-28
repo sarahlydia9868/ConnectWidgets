@@ -9,6 +9,31 @@
   width: 100%;
 }
 
+/* Flatten inner cards inside ResizableSplitPane & sample frames to prevent multi-layer card nesting */
+.cw-split-pane > .cw-split-first > .cw-tree-card,
+.cw-split-pane > .cw-split-second > .cw-listview-card {
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.cw-split-pane > .cw-split-first > .cw-tree-card::before,
+.cw-split-pane > .cw-split-second > .cw-listview-card::before {
+  display: none;
+}
+
+.cw-split-pane:has(> .cw-split-first > .cw-tree-card) > .cw-split-first,
+.cw-split-pane:has(> .cw-split-second > .cw-listview-card) > .cw-split-second {
+  padding: 10px 12px !important;
+}
+
+.cw-sample-canvas .cw-split-pane,
+.cw-sample-canvas .cw-media-shell {
+  box-shadow: none;
+}
+
 .cw-explorer-toolbar {
   display: flex;
   align-items: center;
