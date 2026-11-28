@@ -40,6 +40,7 @@ fn GalleryShell() -> Element {
     let mut search_query = use_signal(String::new);
     let mut palette_open = use_signal(|| false);
     let mut shortcuts_open = use_signal(|| false);
+    let win_maximized = use_signal(|| false);
 
     let shortcut_groups = vec![
         ShortcutGroup::new(
@@ -183,16 +184,28 @@ fn GalleryShell() -> Element {
                 footer_items: vec![NavItem::new("appearance", "Appearance").with_icon(IconName::Palette)],
                 active_item_id: current.as_id().to_string(),
                 on_select_item: move |id: String| active_page.set(GalleryPageId::from_id(&id)),
+                on_header_mousedown: Some(EventHandler::new(move |evt: MouseEvent| {
+                    crate::window_chrome::start_header_drag(&evt);
+                })),
+                on_header_doubleclick: Some(EventHandler::new(move |_| {
+                    crate::window_chrome::toggle_header_maximize(win_maximized);
+                })),
                 top_bar_slot: Some(rsx! {
                     div {
                         class: "cw-row-between cw-flex-1",
-                        BreadcrumbBar {
-                            items: crumbs,
-                            on_navigate: Some(EventHandler::new(move |_| active_page.set(GalleryPageId::Home))),
+                        div {
+                            onmousedown: move |evt| evt.stop_propagation(),
+                            ondoubleclick: move |evt| evt.stop_propagation(),
+                            BreadcrumbBar {
+                                items: crumbs,
+                                on_navigate: Some(EventHandler::new(move |_| active_page.set(GalleryPageId::Home))),
+                            }
                         }
 
                         div {
                             class: "cw-row",
+                            onmousedown: move |evt| evt.stop_propagation(),
+                            ondoubleclick: move |evt| evt.stop_propagation(),
                             Button {
                                 size: ControlSize::Sm,
                                 variant: ButtonVariant::Standard,
@@ -278,6 +291,10 @@ fn GalleryShell() -> Element {
                                 value: format!("v{CONNECT_WIDGETS_VERSION}"),
                                 severity: BadgeSeverity::Neutral,
                             }
+
+                            crate::window_chrome::DesktopWindowControls {
+                                is_maximized: win_maximized,
+                            }
                         }
                     }
                 }),
@@ -324,6 +341,10 @@ fn GalleryShell() -> Element {
                 on_close: move |_| shortcuts_open.set(false),
                 groups: shortcut_groups,
             }
+
+            crate::window_chrome::DesktopResizeBorders {
+                is_maximized: win_maximized,
+            }
         }
     }
 }
@@ -342,5 +363,8 @@ mod tests {
         assert!(html.contains("Inputs &amp; Pickers") || html.contains("Inputs & Pickers"));
         assert!(html.contains("Windows &amp; Workspace") || html.contains("Windows & Workspace"));
         assert!(html.contains("ResizableWindow"));
+        assert!(html.contains("Minimize window"));
+        assert!(html.contains("Maximize window"));
+        assert!(html.contains("Close window"));
     }
 }

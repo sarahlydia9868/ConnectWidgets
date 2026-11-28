@@ -1,0 +1,158 @@
+use connect_widgets::{Icon, IconName};
+use dioxus::html::input_data::MouseButton;
+use dioxus::prelude::*;
+
+#[cfg(feature = "desktop")]
+fn desktop_ctx() -> Option<dioxus::desktop::DesktopContext> {
+    try_consume_context::<dioxus::desktop::DesktopContext>()
+}
+
+#[cfg(feature = "desktop")]
+pub fn start_header_drag(evt: &MouseEvent) {
+    if evt.data().trigger_button() != Some(MouseButton::Primary) {
+        return;
+    }
+    if let Some(desktop) = desktop_ctx() {
+        desktop.drag();
+    }
+}
+
+#[cfg(not(feature = "desktop"))]
+pub fn start_header_drag(_evt: &MouseEvent) {
+    let _ = MouseButton::Primary;
+}
+
+#[cfg(feature = "desktop")]
+pub fn toggle_header_maximize(mut max_sig: Signal<bool>) {
+    if let Some(desktop) = desktop_ctx() {
+        let next = !desktop.window.is_maximized();
+        desktop.window.set_maximized(next);
+        max_sig.set(next);
+    }
+}
+
+#[cfg(not(feature = "desktop"))]
+pub fn toggle_header_maximize(mut max_sig: Signal<bool>) {
+    max_sig.set(!max_sig());
+}
+
+#[component]
+pub fn DesktopWindowControls(is_maximized: Signal<bool>) -> Element {
+    let maxed = is_maximized();
+    let max_label = if maxed { "Restore window" } else { "Maximize window" };
+
+    rsx! {
+        div {
+            class: "cw-app-win-controls",
+            onmousedown: move |evt| evt.stop_propagation(),
+            ondoubleclick: move |evt| evt.stop_propagation(),
+            span { class: "cw-app-win-sep", aria_hidden: "true" }
+            button {
+                r#type: "button",
+                title: "Minimize window",
+                aria_label: "Minimize window",
+                class: "cw-app-win-btn",
+                onclick: move |_| {
+                    #[cfg(feature = "desktop")]
+                    if let Some(ctx) = desktop_ctx() {
+                        ctx.window.set_minimized(true);
+                    }
+                },
+                Icon { name: IconName::Minus, size: 14 }
+            }
+            button {
+                r#type: "button",
+                title: "{max_label}",
+                aria_label: "{max_label}",
+                class: "cw-app-win-btn",
+                onclick: move |_| {
+                    #[cfg(feature = "desktop")]
+                    if let Some(ctx) = desktop_ctx() {
+                        let next = !ctx.window.is_maximized();
+                        ctx.window.set_maximized(next);
+                        is_maximized.set(next);
+                        return;
+                    }
+                    is_maximized.set(!maxed);
+                },
+                Icon {
+                    name: if maxed { IconName::Minimize } else { IconName::Maximize },
+                    size: 13,
+                }
+            }
+            button {
+                r#type: "button",
+                title: "Close window",
+                aria_label: "Close window",
+                class: "cw-app-win-btn cw-app-win-btn-close",
+                onclick: move |_| {
+                    #[cfg(feature = "desktop")]
+                    if let Some(ctx) = desktop_ctx() {
+                        ctx.close();
+                    }
+                },
+                Icon { name: IconName::X, size: 15 }
+            }
+        }
+    }
+}
+
+#[component]
+pub fn DesktopResizeBorders(is_maximized: ReadOnlySignal<bool>) -> Element {
+    #[cfg(not(feature = "desktop"))]
+    {
+        let _ = is_maximized;
+        rsx! {}
+    }
+
+    #[cfg(feature = "desktop")]
+    {
+        use dioxus::desktop::tao::window::ResizeDirection;
+
+        let desktop = try_use_context::<dioxus::desktop::DesktopContext>();
+        if is_maximized() || desktop.is_none() {
+            return rsx! {};
+        }
+
+        let start_resize = move |dir: ResizeDirection| {
+            if let Some(ctx) = desktop_ctx() {
+                let _ = ctx.window.drag_resize_window(dir);
+            }
+        };
+
+        rsx! {
+            div {
+                style: "position:fixed;top:0;left:10px;right:10px;height:5px;z-index:9998;cursor:ns-resize;",
+                onmousedown: move |e| { e.prevent_default(); start_resize(ResizeDirection::North); },
+            }
+            div {
+                style: "position:fixed;bottom:0;left:10px;right:10px;height:5px;z-index:9998;cursor:ns-resize;",
+                onmousedown: move |e| { e.prevent_default(); start_resize(ResizeDirection::South); },
+            }
+            div {
+                style: "position:fixed;left:0;top:10px;bottom:10px;width:5px;z-index:9998;cursor:ew-resize;",
+                onmousedown: move |e| { e.prevent_default(); start_resize(ResizeDirection::West); },
+            }
+            div {
+                style: "position:fixed;right:0;top:10px;bottom:10px;width:5px;z-index:9998;cursor:ew-resize;",
+                onmousedown: move |e| { e.prevent_default(); start_resize(ResizeDirection::East); },
+            }
+            div {
+                style: "position:fixed;top:0;left:0;width:10px;height:10px;z-index:9999;cursor:nwse-resize;",
+                onmousedown: move |e| { e.prevent_default(); start_resize(ResizeDirection::NorthWest); },
+            }
+            div {
+                style: "position:fixed;top:0;right:0;width:10px;height:10px;z-index:9999;cursor:nesw-resize;",
+                onmousedown: move |e| { e.prevent_default(); start_resize(ResizeDirection::NorthEast); },
+            }
+            div {
+                style: "position:fixed;bottom:0;left:0;width:10px;height:10px;z-index:9999;cursor:nesw-resize;",
+                onmousedown: move |e| { e.prevent_default(); start_resize(ResizeDirection::SouthWest); },
+            }
+            div {
+                style: "position:fixed;bottom:0;right:0;width:10px;height:10px;z-index:9999;cursor:nwse-resize;",
+                onmousedown: move |e| { e.prevent_default(); start_resize(ResizeDirection::SouthEast); },
+            }
+        }
+    }
+}

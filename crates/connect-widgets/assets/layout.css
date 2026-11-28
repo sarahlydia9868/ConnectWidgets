@@ -110,7 +110,7 @@
 
 @media (min-width: 1280px) {
   .cw-topbar {
-    padding: 0 40px;
+    padding: 0 18px 0 36px;
   }
   .cw-main-scroll {
     padding: 30px 40px 56px;
@@ -301,4 +301,45 @@
   .cw-accent-dots {
     display: flex;
   }
+}
+
+.cw-app-win-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 2px;
+}
+
+.cw-app-win-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--cw-border);
+  margin: 0 4px 0 2px;
+  flex-shrink: 0;
+}
+
+.cw-app-win-btn {
+  width: 32px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--cw-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.cw-app-win-btn:hover {
+  background: var(--cw-bg-subtle);
+  border-color: var(--cw-border);
+  color: var(--cw-text-primary);
+}
+
+.cw-app-win-btn-close:hover {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
 }
