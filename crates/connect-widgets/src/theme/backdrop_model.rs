@@ -204,6 +204,8 @@ pub struct BackdropSettings {
     pub speed_pct: f64,
     /// Whether active layers respond to pointer movement.
     pub mouse_reactive: bool,
+    /// Whether canvas animation automatically pauses when the window loses focus.
+    pub pause_on_blur: bool,
 }
 
 impl Default for BackdropSettings {
@@ -215,6 +217,7 @@ impl Default for BackdropSettings {
             intensity_pct: 78.0,
             speed_pct: 100.0,
             mouse_reactive: true,
+            pause_on_blur: true,
         }
     }
 }
@@ -228,6 +231,7 @@ impl BackdropSettings {
             intensity_pct: self.intensity_pct.clamp(10.0, 100.0),
             speed_pct: self.speed_pct.clamp(20.0, 200.0),
             mouse_reactive: self.mouse_reactive,
+            pause_on_blur: self.pause_on_blur,
         }
     }
 }

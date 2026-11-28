@@ -156,6 +156,7 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
             let w = 1, h = 1, dpr = 1;
             let tx = -9999, ty = -9999, mx = -9999, my = -9999, pmx = -9999, pmy = -9999, hasPtr = false;
             let phase = 0, lastTs = 0, lastDrawTs = 0, rafId = 0, canvasClean = true;
+            let winFocused = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
             const trail = [];
             const ripples = [];
             const sparks = [];
@@ -257,6 +258,8 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                 if (rafId) {{ cancelAnimationFrame(rafId); rafId = 0; }}
                 window.removeEventListener('mousemove', onMove);
                 window.removeEventListener('mouseleave', onLeave);
+                window.removeEventListener('blur', onBlur);
+                window.removeEventListener('focus', onFocus);
                 document.removeEventListener('visibilitychange', onVis);
                 ro.disconnect();
                 mo.disconnect();
@@ -266,6 +269,7 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                 rafId = 0;
                 if (!document.body.contains(host)) {{ cleanup(); return; }}
                 if (document.visibilityState === 'hidden') return;
+                if (host.dataset.pauseBlur === 'true' && !winFocused) return;
                 const minInterval = (host.dataset.style === 'none' && !hasPtr) ? 31.0 : 15.8;
                 if (lastDrawTs && ts - lastDrawTs < minInterval) {{
                     rafId = requestAnimationFrame(loop);
@@ -306,16 +310,20 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                 hasPtr = false;
             }};
             const onVis = () => {{ if (document.visibilityState === 'visible') {{ lastTs = 0; ensureLoop(); }} }};
+            const onBlur = () => {{ winFocused = false; }};
+            const onFocus = () => {{ winFocused = true; lastTs = 0; ensureLoop(); }};
 
             window.addEventListener('mousemove', onMove, {{ passive: true }});
             window.addEventListener('mouseleave', onLeave, {{ passive: true }});
+            window.addEventListener('blur', onBlur, {{ passive: true }});
+            window.addEventListener('focus', onFocus, {{ passive: true }});
             document.addEventListener('visibilitychange', onVis);
             const ro = new ResizeObserver(() => {{ syncSize(); drawFrame(0.016); ensureLoop(); }});
             ro.observe(host);
             const mo = new MutationObserver(() => {{ drawFrame(0.016); ensureLoop(); }});
             mo.observe(host, {{
                 attributes: true,
-                attributeFilter: ['data-ambient', 'data-style', 'data-mouse', 'data-mouse-effect', 'data-intensity', 'data-speed', 'data-mode', 'data-rgb', 'data-light-rgb', 'data-reduced']
+                attributeFilter: ['data-ambient', 'data-style', 'data-mouse', 'data-mouse-effect', 'data-pause-blur', 'data-intensity', 'data-speed', 'data-mode', 'data-rgb', 'data-light-rgb', 'data-reduced']
             }});
             ensureLoop();
         }})();

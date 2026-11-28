@@ -166,6 +166,7 @@ fn renders_theme_provider_and_embedded_css() {
             intensity_pct: 80.0,
             speed_pct: 120.0,
             mouse_reactive: false,
+            pause_on_blur: false,
         },
     };
     let roundtrip = PersistedThemeConfig::from_kv_str(&cfg.to_kv_string()).expect("theme config");
@@ -180,6 +181,7 @@ fn renders_theme_provider_and_embedded_css() {
     assert_eq!(roundtrip.backdrop.mouse_effect, MouseEffect::Trail);
     assert_eq!(roundtrip.backdrop.intensity_pct, 80.0);
     assert!(!roundtrip.backdrop.mouse_reactive);
+    assert!(!roundtrip.backdrop.pause_on_blur);
 
     let win = PersistedWindowState {
         width: 1440.0,

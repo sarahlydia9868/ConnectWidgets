@@ -37,6 +37,14 @@ pub fn BackdropPanel() -> Element {
                         aria_label: Some("Mouse reactive background".to_string()),
                         on_toggle: move |next| theme.backdrop.write().mouse_reactive = next,
                     }
+                    ToggleSwitch {
+                        small: true,
+                        checked: b.pause_on_blur,
+                        on_label: Some("Eco".to_string()),
+                        off_label: Some("Eco".to_string()),
+                        aria_label: Some("Pause background on window blur".to_string()),
+                        on_toggle: move |next| theme.backdrop.write().pause_on_blur = next,
+                    }
                     button {
                         r#type: "button",
                         class: "cw-btn-subtle cw-row cw-text-xs cw-text-accent",

@@ -42,7 +42,8 @@ impl PersistedThemeConfig {
              backdrop_mouse_effect={}\n\
              backdrop_intensity={:.0}\n\
              backdrop_speed={:.0}\n\
-             backdrop_mouse={}\n",
+             backdrop_mouse={}\n\
+             backdrop_pause_blur={}\n",
             self.mode_preference.as_str(),
             self.auto_accent,
             normalize_hex(&self.accent_hex),
@@ -58,6 +59,7 @@ impl PersistedThemeConfig {
             self.backdrop.intensity_pct,
             self.backdrop.speed_pct,
             self.backdrop.mouse_reactive,
+            self.backdrop.pause_on_blur,
         )
     }
 
@@ -147,6 +149,10 @@ impl PersistedThemeConfig {
                 }
                 "backdrop_mouse" => {
                     cfg.backdrop.mouse_reactive = val == "true";
+                    parsed_any = true;
+                }
+                "backdrop_pause_blur" => {
+                    cfg.backdrop.pause_on_blur = val == "true";
                     parsed_any = true;
                 }
                 _ => {}

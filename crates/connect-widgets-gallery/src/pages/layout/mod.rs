@@ -92,6 +92,7 @@ pub fn LayoutPage() -> Element {
                                     intensity_pct: 84.0,
                                     speed_pct: 100.0,
                                     mouse_reactive: true,
+                                    pause_on_blur: true,
                                 }),
                             }
                             Panel {

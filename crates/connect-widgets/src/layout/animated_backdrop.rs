@@ -42,6 +42,7 @@ pub fn AnimatedBackdrop(
             "data-intensity": "{intensity_norm:.2}",
             "data-speed": "{speed_norm:.2}",
             "data-mouse": "{cfg.mouse_reactive}",
+            "data-pause-blur": "{cfg.pause_on_blur}",
             "data-mode": "{mode_str}",
             "data-rgb": "{pal.rgb}",
             "data-light-rgb": "{pal.light_rgb}",
