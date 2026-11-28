@@ -1,6 +1,7 @@
 use dioxus::html::HasFileData;
 use dioxus::prelude::*;
 
+use super::hex_viewer::HexViewer;
 use super::media_av::{AudioPlayer, VideoPlayer};
 use super::media_image_text::{ImageViewer, TextDataViewer};
 use crate::feedback::EmptyState;
@@ -60,6 +61,9 @@ pub struct MediaSource {
     pub src: String,
     pub subtitle: Option<String>,
     pub meta: Option<String>,
+    pub raw_bytes: Option<Vec<u8>>,
+    pub base_offset: u64,
+    pub total_bytes: Option<u64>,
 }
 
 impl MediaSource {
@@ -76,6 +80,9 @@ impl MediaSource {
             src: src.into(),
             subtitle: None,
             meta: None,
+            raw_bytes: None,
+            base_offset: 0,
+            total_bytes: None,
         }
     }
 
@@ -86,6 +93,13 @@ impl MediaSource {
 
     pub fn with_meta(mut self, meta: impl Into<String>) -> Self {
         self.meta = Some(meta.into());
+        self
+    }
+
+    pub fn with_hex_window(mut self, bytes: Vec<u8>, base_offset: u64, total_bytes: u64) -> Self {
+        self.raw_bytes = Some(bytes);
+        self.base_offset = base_offset;
+        self.total_bytes = Some(total_bytes);
         self
     }
 }
@@ -99,13 +113,35 @@ pub fn MediaPreviewer(
     #[props(default = false)] has_next: bool,
     #[props(default)] on_prev: Option<EventHandler<()>>,
     #[props(default)] on_next: Option<EventHandler<()>>,
+    #[props(default)] on_seek_offset: Option<EventHandler<u64>>,
     #[props(default)] header_actions: Option<Element>,
     #[props(default)] on_drop_files: Option<EventHandler<std::sync::Arc<dyn dioxus::html::FileEngine>>>,
 ) -> Element {
     let mut drag_over = use_signal(|| false);
+    let mut hex_mode = use_signal(|| false);
+    let mut prev_id = use_signal(String::new);
+
+    let cur_id = source.as_ref().map(|s| s.id.clone()).unwrap_or_default();
+    if *prev_id.peek() != cur_id {
+        prev_id.set(cur_id);
+        hex_mode.set(false);
+    }
+
     let can_drop = on_drop_files.is_some();
     let is_over = can_drop && drag_over();
-    let show_nav = on_prev.is_some() || on_next.is_some() || header_actions.is_some();
+    let is_binary = source
+        .as_ref()
+        .map(|s| s.kind == MediaKind::Binary)
+        .unwrap_or(false);
+    let can_toggle_hex = source
+        .as_ref()
+        .map(|s| {
+            !is_binary && (s.raw_bytes.is_some() || matches!(s.kind, MediaKind::Text { .. }))
+        })
+        .unwrap_or(false);
+    let show_hex = is_binary || (can_toggle_hex && hex_mode());
+    let show_nav =
+        on_prev.is_some() || on_next.is_some() || header_actions.is_some() || can_toggle_hex;
 
     let inner = match source {
         None => rsx! {
@@ -115,6 +151,24 @@ pub fn MediaPreviewer(
                 description: "Choose an item from the tree or drop a file here to preview.".to_string(),
             }
         },
+        Some(item) if show_hex => {
+            let total = item
+                .total_bytes
+                .unwrap_or_else(|| item.raw_bytes.as_ref().map(|b| b.len() as u64).unwrap_or(item.src.len() as u64));
+            let bytes = item
+                .raw_bytes
+                .unwrap_or_else(|| item.src.into_bytes());
+            rsx! {
+                HexViewer {
+                    bytes,
+                    base_offset: item.base_offset,
+                    total_size: total,
+                    title: Some(item.name),
+                    max_height_px: height_px,
+                    on_seek_offset,
+                }
+            }
+        }
         Some(item) => match item.kind {
             MediaKind::Image => rsx! {
                 ImageViewer {
@@ -148,13 +202,7 @@ pub fn MediaPreviewer(
                     max_height_px: height_px,
                 }
             },
-            MediaKind::Binary => rsx! {
-                EmptyState {
-                    icon: IconName::Info,
-                    title: item.name,
-                    description: item.meta.unwrap_or_else(|| "Binary file preview unavailable.".to_string()),
-                }
-            },
+            MediaKind::Binary => unreachable!(),
         },
     };
 
@@ -245,10 +293,19 @@ pub fn MediaPreviewer(
                             }
                         }
                     }
-                    if let Some(act) = header_actions {
-                        div {
-                            class: "cw-row",
-                            style: "gap:6px;",
+                    div {
+                        class: "cw-row",
+                        style: "gap:6px;",
+                        if can_toggle_hex {
+                            button {
+                                r#type: "button",
+                                class: if hex_mode() { "cw-btn-accent cw-mono cw-text-xs" } else { "cw-btn-standard cw-mono cw-text-xs" },
+                                style: "height:28px;padding:0 10px;border-radius:8px;font-weight:700;cursor:pointer;",
+                                onclick: move |_| hex_mode.set(!hex_mode()),
+                                "Hex (HxD)"
+                            }
+                        }
+                        if let Some(act) = header_actions {
                             {act}
                         }
                     }

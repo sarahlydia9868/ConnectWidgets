@@ -3,6 +3,7 @@ pub mod data_table;
 pub mod data_table_model;
 pub mod filter_bar;
 pub mod gauge_meter;
+pub mod hex_viewer;
 pub mod json_inspector;
 pub mod kanban;
 pub mod list_view;
@@ -31,6 +32,9 @@ pub use filter_bar::{
     matches_filter_criteria, FilterCriterion, FilterFieldDef, FilterOperator, FilterPillBar,
 };
 pub use gauge_meter::{compute_gauge_arc_path, GaugeMeter};
+pub use hex_viewer::{
+    decode_ascii_byte, format_hex_offset, parse_hex_offset_input, HexViewer,
+};
 pub use json_inspector::{parse_json_str, JsonTreeInspector, JsonValue};
 pub use kanban::{move_kanban_card, KanbanBoard, KanbanCard, KanbanColumn};
 pub use master_detail::{MasterDetailView, MasterItem};
