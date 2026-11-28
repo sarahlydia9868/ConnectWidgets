@@ -161,6 +161,7 @@ fn renders_navigation_and_layout_components() {
     assert!(html.contains("Responsive Breakpoint Simulator"));
     assert!(html.contains("Viewport Child"));
     assert!(html.contains("cw-backdrop-stage"));
+    assert!(html.contains("data-ambient=\"true\""));
     assert!(html.contains("data-style=\"stars\""));
     assert!(html.contains("data-style=\"snow\""));
 }

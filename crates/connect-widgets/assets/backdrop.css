@@ -49,7 +49,7 @@
   height: 56%;
   top: -14%;
   left: -8%;
-  background: radial-gradient(circle, rgba(var(--cw-accent-rgb), 0.34) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(var(--cw-accent-rgb), 0.38) 0%, transparent 70%);
   animation: cw-bd-float-1 var(--cw-bd-dur-1, 20s) ease-in-out infinite;
 }
 
@@ -58,7 +58,7 @@
   height: 50%;
   top: 6%;
   right: -10%;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.24) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.28) 0%, transparent 70%);
   animation: cw-bd-float-2 var(--cw-bd-dur-2, 25s) ease-in-out infinite;
 }
 
@@ -67,35 +67,35 @@
   height: 52%;
   bottom: -18%;
   left: 22%;
-  background: radial-gradient(circle, rgba(var(--cw-accent-light-rgb), 0.26) 0%, transparent 72%);
+  background: radial-gradient(circle, rgba(var(--cw-accent-light-rgb), 0.30) 0%, transparent 72%);
   animation: cw-bd-float-3 var(--cw-bd-dur-3, 22s) ease-in-out infinite;
 }
 
 [data-cw-mode="light"] .cw-bd-orb-1 {
-  background: radial-gradient(circle, rgba(var(--cw-accent-rgb), 0.24) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(var(--cw-accent-rgb), 0.30) 0%, transparent 70%);
 }
 [data-cw-mode="light"] .cw-bd-orb-2 {
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.16) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.20) 0%, transparent 70%);
 }
 [data-cw-mode="light"] .cw-bd-orb-3 {
-  background: radial-gradient(circle, rgba(var(--cw-accent-light-rgb), 0.22) 0%, transparent 72%);
+  background: radial-gradient(circle, rgba(var(--cw-accent-light-rgb), 0.26) 0%, transparent 72%);
 }
 
 .cw-bd-cursor-glow {
   position: absolute;
-  width: 420px;
-  height: 420px;
+  width: 440px;
+  height: 440px;
   left: 0;
   top: 0;
   border-radius: 9999px;
   pointer-events: none;
-  transform: translate3d(calc(var(--cw-bd-mx, -999px) - 210px), calc(var(--cw-bd-my, -999px) - 210px), 0);
-  background: radial-gradient(circle, rgba(var(--cw-accent-rgb), 0.18) 0%, transparent 68%);
+  transform: translate3d(calc(var(--cw-bd-mx, -999px) - 220px), calc(var(--cw-bd-my, -999px) - 220px), 0);
+  background: radial-gradient(circle, rgba(var(--cw-accent-rgb), 0.22) 0%, transparent 68%);
   opacity: 0;
   transition: opacity 0.25s ease;
 }
 
-.cw-backdrop-stage[data-mouse="true"][data-has-pointer="true"] .cw-bd-cursor-glow {
+.cw-backdrop-stage[data-ambient="true"][data-mouse="true"][data-has-pointer="true"] .cw-bd-cursor-glow {
   opacity: var(--cw-bd-orb-alpha, 0.85);
 }
 
