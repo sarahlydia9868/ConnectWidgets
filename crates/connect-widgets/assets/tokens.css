@@ -110,6 +110,8 @@ input[type="number"] {
     rgba(12, 14, 22, var(--cw-surface-alpha-flyout-bottom)) 100%
   );
   --cw-radial-wedge-fill: rgba(18, 21, 32, var(--cw-surface-alpha-window-bottom));
+  --cw-bg-flyout-solid: rgba(18, 21, 32, 0.96);
+  --cw-bg-sticky-header: rgba(14, 16, 24, 0.97);
   --cw-radial-shadow: drop-shadow(0 18px 38px rgba(0, 0, 0, 0.52));
   --cw-bg-card: rgba(255, 255, 255, 0.048);
   --cw-bg-card-hover: rgba(255, 255, 255, 0.085);
@@ -165,6 +167,8 @@ input[type="number"] {
     rgba(240, 245, 253, var(--cw-surface-alpha-flyout-bottom)) 100%
   );
   --cw-radial-wedge-fill: rgba(255, 255, 255, var(--cw-surface-alpha-window-bottom));
+  --cw-bg-flyout-solid: rgba(248, 250, 253, 0.97);
+  --cw-bg-sticky-header: rgba(246, 249, 253, 0.97);
   --cw-radial-shadow: drop-shadow(0 14px 30px rgba(15, 23, 42, 0.16));
   --cw-bg-card: rgba(255, 255, 255, 0.58);
   --cw-bg-card-hover: rgba(255, 255, 255, 0.84);

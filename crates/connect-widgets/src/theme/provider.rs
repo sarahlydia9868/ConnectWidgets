@@ -31,6 +31,7 @@ const NODE_GRAPH_CSS: &str = include_str!("../../assets/node_graph.css");
 const STUDIO_SHELL_CSS: &str = include_str!("../../assets/studio_shell.css");
 const DATA_MEDIA_CSS: &str = include_str!("../../assets/data_media.css");
 const EXPLORER_MEDIA_CSS: &str = include_str!("../../assets/explorer_media.css");
+const HEX_VIEWER_CSS: &str = include_str!("../../assets/hex_viewer.css");
 const STUDIO_EXTRA_CSS: &str = include_str!("../../assets/studio_extra.css");
 const STUDIO_PRO_CSS: &str = include_str!("../../assets/studio_pro.css");
 const STUDIO_WIDGETS_CSS: &str = include_str!("../../assets/studio_widgets.css");
@@ -39,7 +40,7 @@ pub fn embedded_stylesheet() -> String {
     let base = format!(
         "{TOKENS_CSS}\n{SURFACES_CSS}\n{KEYFRAMES_CSS}\n{LAYOUT_CSS}\n{DOCK_CSS}\n{BACKDROP_CSS}\n\
          {CONTROLS_CSS}\n{STUDIO_PANELS_CSS}\n{COLOR_STUDIO_CSS}\n{STUDIO_SHELL_CSS}\n\
-         {DATA_MEDIA_CSS}\n{EXPLORER_MEDIA_CSS}\n{STUDIO_EXTRA_CSS}\n{STUDIO_PRO_CSS}\n{STUDIO_WIDGETS_CSS}"
+         {DATA_MEDIA_CSS}\n{EXPLORER_MEDIA_CSS}\n{HEX_VIEWER_CSS}\n{STUDIO_EXTRA_CSS}\n{STUDIO_PRO_CSS}\n{STUDIO_WIDGETS_CSS}"
     );
     #[cfg(feature = "studio")]
     {

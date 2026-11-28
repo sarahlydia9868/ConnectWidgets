@@ -209,35 +209,31 @@ pub fn HexViewer(
                 }
             }
 
-            if effective_total > win_cap as u64 {
-                div {
-                    class: "cw-row",
-                    style: "padding:6px 14px;gap:10px;border-bottom:1px solid var(--cw-border);background:var(--cw-bg-subtle);",
-                    span { class: "cw-mono cw-text-xs cw-text-muted cw-shrink-0", "Seek" }
-                    input {
-                        r#type: "range",
-                        min: "0",
-                        max: "{max_seek}",
-                        step: "{cols}",
-                        value: "{eff_base.min(max_seek)}",
-                        aria_label: "File byte offset scrubber",
-                        class: "cw-range cw-flex-1",
-                        oninput: move |evt| {
-                            if let Ok(v) = evt.value().parse::<u64>() {
-                                emit_seek(v);
-                            }
-                        },
-                    }
-                    span {
-                        class: "cw-mono cw-text-xs cw-tabular cw-text-accent cw-shrink-0",
-                        "{((eff_base as f64 / effective_total.max(1) as f64) * 100.0):.1}%"
-                    }
-                }
-            }
-
             div {
+                tabindex: "0",
                 class: "cw-hex-scroll cw-mono",
                 style: "max-height:{safe_h:.0}px;",
+                onkeydown: move |evt| {
+                    match evt.key() {
+                        Key::PageDown if can_next => {
+                            evt.prevent_default();
+                            emit_seek(eff_base.saturating_add(win_cap as u64));
+                        }
+                        Key::PageUp if can_prev => {
+                            evt.prevent_default();
+                            emit_seek(eff_base.saturating_sub(win_cap as u64));
+                        }
+                        Key::Home if can_prev && evt.modifiers().ctrl() => {
+                            evt.prevent_default();
+                            emit_seek(0);
+                        }
+                        Key::End if can_next && evt.modifiers().ctrl() => {
+                            evt.prevent_default();
+                            emit_seek(max_seek);
+                        }
+                        _ => {}
+                    }
+                },
                 div {
                     class: "cw-hex-header-row",
                     span { class: "cw-hex-offset-col", "Offset(h)" }

@@ -358,6 +358,36 @@ pub fn TextDataViewer(
                             "Wrap"
                         }
                     }
+                    if is_streamed && on_seek_offset.is_some() {
+                        span {
+                            class: "cw-mono cw-text-xs cw-text-subtle cw-shrink-0",
+                            "0x{base_offset:X}"
+                        }
+                        button {
+                            r#type: "button",
+                            disabled: base_offset == 0,
+                            aria_label: "Previous window",
+                            class: "cw-icon-btn cw-icon-btn-sm cw-btn-subtle",
+                            onclick: move |_| {
+                                if let Some(cb) = &on_seek_offset {
+                                    cb.call(base_offset.saturating_sub(win_len));
+                                }
+                            },
+                            Icon { name: IconName::ChevronLeft, size: 13 }
+                        }
+                        button {
+                            r#type: "button",
+                            disabled: base_offset >= max_seek,
+                            aria_label: "Next window",
+                            class: "cw-icon-btn cw-icon-btn-sm cw-btn-subtle",
+                            onclick: move |_| {
+                                if let Some(cb) = &on_seek_offset {
+                                    cb.call((base_offset + win_len).min(max_seek));
+                                }
+                            },
+                            Icon { name: IconName::ChevronRight, size: 13 }
+                        }
+                    }
                     button {
                         r#type: "button",
                         class: "cw-btn-subtle cw-row cw-text-xs",
@@ -371,57 +401,6 @@ pub fn TextDataViewer(
                         },
                         Icon { name: if copied() { IconName::Check } else { IconName::Copy }, size: 12 }
                         span { if copied() { "Copied" } else { "Copy" } }
-                    }
-                }
-            }
-
-            if is_streamed && on_seek_offset.is_some() {
-                div {
-                    class: "cw-row",
-                    style: "padding:6px 14px;gap:8px;border-bottom:1px solid var(--cw-border);background:var(--cw-bg-subtle);",
-                    span {
-                        class: "cw-mono cw-text-xs cw-text-muted cw-shrink-0",
-                        "Window 0x{base_offset:X}"
-                    }
-                    button {
-                        r#type: "button",
-                        disabled: base_offset == 0,
-                        class: "cw-icon-btn cw-icon-btn-sm cw-btn-subtle",
-                        onclick: move |_| {
-                            if let Some(cb) = &on_seek_offset {
-                                cb.call(base_offset.saturating_sub(win_len));
-                            }
-                        },
-                        Icon { name: IconName::ChevronLeft, size: 13 }
-                    }
-                    input {
-                        r#type: "range",
-                        min: "0",
-                        max: "{max_seek}",
-                        step: "4096",
-                        value: "{base_offset.min(max_seek)}",
-                        aria_label: "Seek large file window",
-                        class: "cw-range cw-flex-1",
-                        oninput: move |evt| {
-                            if let (Ok(v), Some(cb)) = (evt.value().parse::<u64>(), &on_seek_offset) {
-                                cb.call(v);
-                            }
-                        },
-                    }
-                    button {
-                        r#type: "button",
-                        disabled: base_offset >= max_seek,
-                        class: "cw-icon-btn cw-icon-btn-sm cw-btn-subtle",
-                        onclick: move |_| {
-                            if let Some(cb) = &on_seek_offset {
-                                cb.call((base_offset + win_len).min(max_seek));
-                            }
-                        },
-                        Icon { name: IconName::ChevronRight, size: 13 }
-                    }
-                    span {
-                        class: "cw-mono cw-text-xs cw-tabular cw-text-accent cw-shrink-0",
-                        "{((base_offset as f64 / eff_total.max(1) as f64) * 100.0):.1}%"
                     }
                 }
             }
