@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use dioxus::prelude::*;
 
 use super::backdrop_script::build_backdrop_init_script;
-use crate::theme::{use_connect_theme, BackdropSettings};
+use crate::theme::{use_connect_theme, BackdropSettings, MouseEffect};
 
 static NEXT_BACKDROP_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -40,8 +40,8 @@ pub fn AnimatedBackdrop(
     let dur_2 = 25.0 / speed_norm;
     let dur_3 = 22.0 / speed_norm;
     let inline_vars = format!(
-        "--cw-bd-orb-alpha:{show_orbs:.2};--cw-bd-dur-1:{dur_1:.1}s;\
-         --cw-bd-dur-2:{dur_2:.1}s;--cw-bd-dur-3:{dur_3:.1}s;{style}"
+        "--cw-bd-orb-alpha:{show_orbs:.2};--cw-bd-spot-alpha:{intensity_norm:.2};\
+         --cw-bd-dur-1:{dur_1:.1}s;--cw-bd-dur-2:{dur_2:.1}s;--cw-bd-dur-3:{dur_3:.1}s;{style}"
     );
 
     rsx! {
@@ -51,6 +51,7 @@ pub fn AnimatedBackdrop(
             "data-fullscreen": "{fullscreen}",
             "data-ambient": "{cfg.ambient_enabled}",
             "data-style": "{cfg.style.as_id()}",
+            "data-mouse-effect": "{cfg.mouse_effect.as_id()}",
             "data-intensity": "{intensity_norm:.2}",
             "data-speed": "{speed_norm:.2}",
             "data-mouse": "{cfg.mouse_reactive}",
@@ -66,8 +67,10 @@ pub fn AnimatedBackdrop(
                     div { class: "cw-bd-orb cw-bd-orb-1" }
                     div { class: "cw-bd-orb cw-bd-orb-2" }
                     div { class: "cw-bd-orb cw-bd-orb-3" }
-                    div { class: "cw-bd-cursor-glow" }
                 }
+            }
+            if cfg.mouse_reactive && cfg.mouse_effect == MouseEffect::Spotlight {
+                div { class: "cw-bd-cursor-glow" }
             }
             canvas { class: "cw-backdrop-canvas" }
         }

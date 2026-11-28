@@ -3,9 +3,9 @@ use connect_widgets::{
     Accordion, AccordionItem, AnimatedBackdrop, AnnouncementBar, AspectRatioBox, BackdropSettings,
     BackdropStyle, BentoGrid, BentoTile, BreadcrumbBar, BreadcrumbEntry, Card, Carousel,
     CarouselSlide, CommandAction, CommandBar, ConnectThemeProvider, DevicePreset, Divider,
-    Expander, IconName, NavGroup, NavItem, NavigationView, Pagination, Panel, PivotTabs,
-    ResizableSplitPane, ResponsiveViewportFrame, SectionHeader, SegmentedControl, SplitDirection,
-    SplitView, StepItem, Stepper, TabOption, TabView, TabViewItem,
+    Expander, IconName, MouseEffect, NavGroup, NavItem, NavigationView, Pagination, Panel,
+    PivotTabs, ResizableSplitPane, ResponsiveViewportFrame, SectionHeader, SegmentedControl,
+    SplitDirection, SplitView, StepItem, Stepper, TabOption, TabView, TabViewItem,
 };
 use dioxus::prelude::*;
 
@@ -105,13 +105,15 @@ fn NavLayoutProbe() -> Element {
                 }
                 AnimatedBackdrop {
                     settings: Some(BackdropSettings {
-                        style: BackdropStyle::Stars,
+                        style: BackdropStyle::Aurora,
+                        mouse_effect: MouseEffect::Ripples,
                         ..Default::default()
                     }),
                 }
                 AnimatedBackdrop {
                     settings: Some(BackdropSettings {
-                        style: BackdropStyle::Snow,
+                        style: BackdropStyle::Constellation,
+                        mouse_effect: MouseEffect::Sparkles,
                         ..Default::default()
                     }),
                 }
@@ -162,6 +164,8 @@ fn renders_navigation_and_layout_components() {
     assert!(html.contains("Viewport Child"));
     assert!(html.contains("cw-backdrop-stage"));
     assert!(html.contains("data-ambient=\"true\""));
-    assert!(html.contains("data-style=\"stars\""));
-    assert!(html.contains("data-style=\"snow\""));
+    assert!(html.contains("data-style=\"aurora\""));
+    assert!(html.contains("data-mouse-effect=\"ripples\""));
+    assert!(html.contains("data-style=\"constellation\""));
+    assert!(html.contains("data-mouse-effect=\"sparkles\""));
 }

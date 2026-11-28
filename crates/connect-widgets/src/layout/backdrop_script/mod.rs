@@ -1,0 +1,228 @@
+mod cursor;
+mod scenes_classic;
+mod scenes_extra;
+
+use cursor::CURSOR_FX_JS;
+use scenes_classic::SCENES_CLASSIC_JS;
+use scenes_extra::SCENES_EXTRA_JS;
+
+const HELPERS_JS: &str = r#"
+    const wrap = (val, pad) => {
+        if (val < -pad) return 1 + pad;
+        if (val > 1 + pad) return -pad;
+        return val;
+    };
+
+    const repel = (px, py, radius, strength) => {
+        if (!hasPtr) return [px, py];
+        const dx = px - mx, dy = py - my;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < radius * radius && d2 > 1) {
+            const d = Math.sqrt(d2);
+            const k = 1 - d / radius;
+            return [px + (dx / d) * k * strength, py + (dy / d) * k * strength];
+        }
+        return [px, py];
+    };
+
+    const drawSnowflake = (px, py, rad, ang, col, haloCol, alpha) => {
+        const glow = ctx.createRadialGradient(px, py, 0, px, py, rad * 1.55);
+        glow.addColorStop(0, `rgba(${haloCol}, ${(alpha * 0.42).toFixed(3)})`);
+        glow.addColorStop(1, `rgba(${haloCol}, 0)`);
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(px, py, rad * 1.55, 0, 6.283);
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(${col}, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = rad > 9.5 ? 1.65 : (rad > 6.0 ? 1.35 : 1.1);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+            const a = ang + k * 1.04719755;
+            const ux = Math.cos(a), uy = Math.sin(a);
+            const nx = -uy, ny = ux;
+            ctx.moveTo(px, py);
+            ctx.lineTo(px + ux * rad, py + uy * rad);
+            if (rad >= 4.4) {
+                const b1 = rad * 0.62, t1 = rad * 0.87, s1 = rad * 0.24;
+                ctx.moveTo(px + ux * t1 - nx * s1, py + uy * t1 - ny * s1);
+                ctx.lineTo(px + ux * b1, py + uy * b1);
+                ctx.lineTo(px + ux * t1 + nx * s1, py + uy * t1 + ny * s1);
+            }
+            if (rad >= 7.2) {
+                const b2 = rad * 0.34, t2 = rad * 0.57, s2 = rad * 0.27;
+                ctx.moveTo(px + ux * t2 - nx * s2, py + uy * t2 - ny * s2);
+                ctx.lineTo(px + ux * b2, py + uy * b2);
+                ctx.lineTo(px + ux * t2 + nx * s2, py + uy * t2 + ny * s2);
+            }
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = `rgba(${col}, ${Math.min(0.98, alpha * 1.12).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(1.2, rad * 0.14), 0, 6.283);
+        ctx.fill();
+    };
+
+    const drawStarSparkle = (px, py, arm, col, alpha) => {
+        const w0 = arm * 0.22;
+        ctx.fillStyle = `rgba(${col}, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(px, py - arm);
+        ctx.quadraticCurveTo(px + w0, py - w0, px + arm, py);
+        ctx.quadraticCurveTo(px + w0, py + w0, px, py + arm);
+        ctx.quadraticCurveTo(px - w0, py + w0, px - arm, py);
+        ctx.quadraticCurveTo(px - w0, py - w0, px, py - arm);
+        ctx.fill();
+    };
+"#;
+
+pub fn build_backdrop_init_script(host_id: &str) -> String {
+    format!(
+        r#"
+        (() => {{
+            const host = document.querySelector('[data-cw-backdrop-id="{host_id}"]');
+            if (!host || host.__cwBdInit) return;
+            host.__cwBdInit = true;
+            const canvas = host.querySelector('canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            let w = 1, h = 1, dpr = 1;
+            let tx = -9999, ty = -9999, mx = -9999, my = -9999, pmx = -9999, pmy = -9999, hasPtr = false;
+            let phase = 0, lastTs = 0;
+            const trail = [];
+            const ripples = [];
+            const sparks = [];
+            let lastRippleX = -9999, lastRippleY = -9999, idlePulseTimer = 0, sparkCarry = 0, sparkSeq = 0;
+
+            const pts = Array.from({{ length: 68 }}, (_, i) => ({{
+                u: (i * 0.754877666 + 0.13) % 1,
+                v: (i * 0.569840291 + 0.29) % 1,
+                r: 2.2 + ((i * 19) % 10) * 0.32,
+                z: 0.38 + ((i * 41) % 11) * 0.062,
+                tw: (i * 1.37) % 6.283,
+                rot: (i * 0.91) % 6.283
+            }}));
+
+            const syncSize = () => {{
+                const r = host.getBoundingClientRect();
+                w = Math.max(1, r.width);
+                h = Math.max(1, r.height);
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.floor(w * dpr);
+                canvas.height = Math.floor(h * dpr);
+            }};
+            syncSize();
+
+            const onMove = (e) => {{
+                const r = host.getBoundingClientRect();
+                const x = e.clientX - r.left;
+                const y = e.clientY - r.top;
+                if (x >= -40 && x <= r.width + 40 && y >= -40 && y <= r.height + 40) {{
+                    if (!hasPtr) {{
+                        mx = x; my = y; pmx = x; pmy = y;
+                        hasPtr = true;
+                        host.setAttribute('data-has-pointer', 'true');
+                    }}
+                    tx = x; ty = y;
+                }} else if (hasPtr) {{
+                    hasPtr = false;
+                    host.setAttribute('data-has-pointer', 'false');
+                }}
+            }};
+            const onLeave = () => {{
+                hasPtr = false;
+                host.setAttribute('data-has-pointer', 'false');
+            }};
+            window.addEventListener('mousemove', onMove, {{ passive: true }});
+            window.addEventListener('mouseleave', onLeave, {{ passive: true }});
+            const ro = new ResizeObserver(() => {{ syncSize(); drawFrame(0.016); }});
+            ro.observe(host);
+
+            {HELPERS_JS}
+            {SCENES_CLASSIC_JS}
+            {SCENES_EXTRA_JS}
+            {CURSOR_FX_JS}
+
+            const drawFrame = (dt) => {{
+                const ds = host.dataset;
+                const style = ds.style || 'particles';
+                const mouseFx = ds.mouseEffect || 'spotlight';
+                const intensity = Math.max(0.1, Math.min(1.0, parseFloat(ds.intensity || '0.78')));
+                const vis = 0.42 + 0.58 * intensity;
+                const reduced = ds.reduced === 'true';
+                const rawSpeed = Math.max(0.2, Math.min(2.0, parseFloat(ds.speed || '1.0')));
+                const speed = reduced ? 0 : rawSpeed;
+                const mouseOn = ds.mouse === 'true' && hasPtr;
+                const isLight = ds.mode === 'light';
+                const rgb = ds.rgb || '56, 189, 248';
+                const lightRgb = ds.lightRgb || '125, 211, 252';
+                const baseInk = isLight ? '30, 41, 59' : '255, 255, 255';
+
+                let moveDist = 0;
+                if (mouseOn) {{
+                    pmx = mx; pmy = my;
+                    const k = 1 - Math.exp(-dt * 18);
+                    mx += (tx - mx) * k;
+                    my += (ty - my) * k;
+                    moveDist = Math.hypot(mx - pmx, my - pmy);
+                    host.style.setProperty('--cw-bd-mx', mx.toFixed(1) + 'px');
+                    host.style.setProperty('--cw-bd-my', my.toFixed(1) + 'px');
+                }}
+
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.clearRect(0, 0, w, h);
+
+                const hasScene = style !== 'none' && style !== 'ambient';
+                const hasResidual = trail.length > 0 || ripples.length > 0 || sparks.length > 0;
+                if (!hasScene && !mouseOn && !hasResidual) return;
+
+                phase += dt * (reduced ? 0 : rawSpeed);
+
+                if (hasScene) {{
+                    if (!drawClassicScene(style, dt, speed, vis, mouseOn, isLight, rgb, lightRgb, baseInk)) {{
+                        drawExtraScene(style, dt, speed, vis, mouseOn, isLight, rgb, lightRgb, baseInk);
+                    }}
+                }}
+
+                drawCursorFx(mouseFx, mouseOn, reduced, dt, rawSpeed, vis, moveDist, isLight, rgb, lightRgb);
+            }};
+
+            const loop = (ts) => {{
+                if (!document.body.contains(host)) {{
+                    window.removeEventListener('mousemove', onMove);
+                    window.removeEventListener('mouseleave', onLeave);
+                    ro.disconnect();
+                    return;
+                }}
+                const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+                lastTs = ts;
+                if (document.visibilityState !== 'hidden') {{
+                    drawFrame(dt);
+                }}
+                requestAnimationFrame(loop);
+            }};
+            requestAnimationFrame(loop);
+        }})();
+        "#
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::build_backdrop_init_script;
+
+    #[test]
+    fn backdrop_script_has_balanced_delimiters_and_presets() {
+        let js = build_backdrop_init_script("cw-bd-test");
+        assert_eq!(js.chars().filter(|&c| c == '{').count(), js.chars().filter(|&c| c == '}').count());
+        assert_eq!(js.chars().filter(|&c| c == '(').count(), js.chars().filter(|&c| c == ')').count());
+        assert_eq!(js.chars().filter(|&c| c == '[').count(), js.chars().filter(|&c| c == ']').count());
+        for token in ["aurora", "constellation", "meteors", "rain", "spotlight", "trail", "ripples", "sparkles", "orbit", "field"] {
+            assert!(js.contains(token), "missing {token}");
+        }
+    }
+}
