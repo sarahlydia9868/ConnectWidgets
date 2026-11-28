@@ -124,7 +124,8 @@ fn renders_theme_provider_and_embedded_css() {
     assert!(html.contains("--cw-accent-primary:#6366f1;"));
     assert!(html.contains("Theme Ready"));
     assert!(html.contains("Animated Background"));
-    assert!(html.contains("Constellation"));
+    assert!(html.contains("Stars"));
+    assert!(html.contains("Snow"));
     assert!(html.contains(".cw-panel"));
 
     let css = embedded_stylesheet();
@@ -150,7 +151,7 @@ fn renders_theme_provider_and_embedded_css() {
             density: UiDensity::Compact,
         },
         backdrop: BackdropSettings {
-            style: BackdropStyle::Constellation,
+            style: BackdropStyle::Snow,
             intensity_pct: 80.0,
             speed_pct: 120.0,
             mouse_reactive: false,
@@ -162,7 +163,7 @@ fn renders_theme_provider_and_embedded_css() {
     assert_eq!(roundtrip.accent_hex, "#10b981");
     assert!(roundtrip.reduced_motion);
     assert_eq!(roundtrip.surface.density, UiDensity::Compact);
-    assert_eq!(roundtrip.backdrop.style, BackdropStyle::Constellation);
+    assert_eq!(roundtrip.backdrop.style, BackdropStyle::Snow);
     assert_eq!(roundtrip.backdrop.intensity_pct, 80.0);
     assert!(!roundtrip.backdrop.mouse_reactive);
 

@@ -9,7 +9,6 @@ use crate::inputs::ToggleSwitch;
 pub fn BackdropPanel() -> Element {
     let mut theme = use_connect_theme();
     let b = *theme.backdrop.read();
-    let is_solid = b.style == BackdropStyle::Solid;
 
     rsx! {
         div {
@@ -24,7 +23,6 @@ pub fn BackdropPanel() -> Element {
                     ToggleSwitch {
                         small: true,
                         checked: b.mouse_reactive,
-                        disabled: is_solid,
                         on_label: Some("Mouse".to_string()),
                         off_label: Some("Mouse".to_string()),
                         aria_label: Some("Mouse reactive background".to_string()),
@@ -62,7 +60,6 @@ pub fn BackdropPanel() -> Element {
 
             div {
                 class: "cw-grid-2",
-                style: if is_solid { "opacity:0.45;pointer-events:none;" } else { "" },
                 div {
                     class: "cw-stack-xs",
                     div {
@@ -75,7 +72,6 @@ pub fn BackdropPanel() -> Element {
                         min: "10",
                         max: "100",
                         step: "1",
-                        disabled: is_solid,
                         aria_label: "Background intensity percent",
                         value: "{b.intensity_pct:.0}",
                         class: "cw-range",
@@ -99,7 +95,6 @@ pub fn BackdropPanel() -> Element {
                         min: "20",
                         max: "200",
                         step: "5",
-                        disabled: is_solid,
                         aria_label: "Background animation speed percent",
                         value: "{b.speed_pct:.0}",
                         class: "cw-range",

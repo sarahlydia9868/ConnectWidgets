@@ -32,11 +32,14 @@ pub fn AnimatedBackdrop(
     let speed_norm = (cfg.speed_pct / 100.0).clamp(0.2, 2.0);
     let show_orbs = match cfg.style {
         BackdropStyle::Ambient => intensity_norm,
-        BackdropStyle::Particles | BackdropStyle::Constellation | BackdropStyle::Meteor => {
-            (intensity_norm * 0.42).clamp(0.08, 0.45)
+        BackdropStyle::Bokeh => (intensity_norm * 0.62).clamp(0.12, 0.68),
+        BackdropStyle::Stars | BackdropStyle::Fireflies => {
+            (intensity_norm * 0.54).clamp(0.10, 0.60)
         }
-        BackdropStyle::DotMatrix | BackdropStyle::WaveFlow => (intensity_norm * 0.28).clamp(0.05, 0.3),
-        BackdropStyle::Solid => 0.0,
+        BackdropStyle::Particles | BackdropStyle::Bubbles | BackdropStyle::Petals => {
+            (intensity_norm * 0.48).clamp(0.10, 0.55)
+        }
+        BackdropStyle::Snow => (intensity_norm * 0.44).clamp(0.08, 0.50),
     };
 
     let dur_1 = 20.0 / speed_norm;
@@ -62,14 +65,12 @@ pub fn AnimatedBackdrop(
             "data-reduced": "{reduced}",
             class: "cw-backdrop-stage {class}",
             style: "{inline_vars}",
-            if show_orbs > 0.01 {
-                div {
-                    class: "cw-backdrop-orbs",
-                    div { class: "cw-bd-orb cw-bd-orb-1" }
-                    div { class: "cw-bd-orb cw-bd-orb-2" }
-                    div { class: "cw-bd-orb cw-bd-orb-3" }
-                    div { class: "cw-bd-cursor-glow" }
-                }
+            div {
+                class: "cw-backdrop-orbs",
+                div { class: "cw-bd-orb cw-bd-orb-1" }
+                div { class: "cw-bd-orb cw-bd-orb-2" }
+                div { class: "cw-bd-orb cw-bd-orb-3" }
+                div { class: "cw-bd-cursor-glow" }
             }
             canvas { class: "cw-backdrop-canvas" }
         }

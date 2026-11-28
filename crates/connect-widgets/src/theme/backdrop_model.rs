@@ -3,33 +3,36 @@ pub enum BackdropStyle {
     #[default]
     Ambient,
     Particles,
-    Constellation,
-    DotMatrix,
-    WaveFlow,
-    Meteor,
-    Solid,
+    Stars,
+    Snow,
+    Fireflies,
+    Bokeh,
+    Bubbles,
+    Petals,
 }
 
 impl BackdropStyle {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Ambient,
         Self::Particles,
-        Self::Constellation,
-        Self::DotMatrix,
-        Self::WaveFlow,
-        Self::Meteor,
-        Self::Solid,
+        Self::Stars,
+        Self::Snow,
+        Self::Fireflies,
+        Self::Bokeh,
+        Self::Bubbles,
+        Self::Petals,
     ];
 
     pub const fn as_id(self) -> &'static str {
         match self {
             Self::Ambient => "ambient",
             Self::Particles => "particles",
-            Self::Constellation => "constellation",
-            Self::DotMatrix => "dot-matrix",
-            Self::WaveFlow => "wave-flow",
-            Self::Meteor => "meteor",
-            Self::Solid => "solid",
+            Self::Stars => "stars",
+            Self::Snow => "snow",
+            Self::Fireflies => "fireflies",
+            Self::Bokeh => "bokeh",
+            Self::Bubbles => "bubbles",
+            Self::Petals => "petals",
         }
     }
 
@@ -37,22 +40,24 @@ impl BackdropStyle {
         match self {
             Self::Ambient => "Ambient",
             Self::Particles => "Particles",
-            Self::Constellation => "Constellation",
-            Self::DotMatrix => "Dot Matrix",
-            Self::WaveFlow => "Wave Flow",
-            Self::Meteor => "Meteor",
-            Self::Solid => "Solid",
+            Self::Stars => "Stars",
+            Self::Snow => "Snow",
+            Self::Fireflies => "Fireflies",
+            Self::Bokeh => "Bokeh",
+            Self::Bubbles => "Bubbles",
+            Self::Petals => "Petals",
         }
     }
 
     pub fn from_id(id: &str) -> Self {
         match id.trim() {
             "particles" => Self::Particles,
-            "constellation" => Self::Constellation,
-            "dot-matrix" => Self::DotMatrix,
-            "wave-flow" => Self::WaveFlow,
-            "meteor" => Self::Meteor,
-            "solid" => Self::Solid,
+            "stars" => Self::Stars,
+            "snow" => Self::Snow,
+            "fireflies" => Self::Fireflies,
+            "bokeh" => Self::Bokeh,
+            "bubbles" => Self::Bubbles,
+            "petals" => Self::Petals,
             _ => Self::Ambient,
         }
     }
@@ -65,7 +70,7 @@ pub struct BackdropSettings {
     pub intensity_pct: f64,
     /// Animation speed percentage (`20.0..=200.0`).
     pub speed_pct: f64,
-    /// Whether interactive presets respond subtly to pointer movement.
+    /// Whether presets respond subtly to pointer movement.
     pub mouse_reactive: bool,
 }
 
