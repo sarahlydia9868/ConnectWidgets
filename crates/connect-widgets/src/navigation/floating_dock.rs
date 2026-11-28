@@ -43,6 +43,7 @@ pub fn FloatingDock(
     items: Vec<DockAppItem>,
     active_id: String,
     on_select: EventHandler<String>,
+    #[props(default = false)] vertical: bool,
     #[props(default = false)] fixed_bottom: bool,
 ) -> Element {
     let mut hovered_idx = use_signal(|| None::<usize>);
@@ -54,6 +55,7 @@ pub fn FloatingDock(
     rsx! {
         nav {
             aria_label: "Application dock",
+            "data-vertical": "{vertical}",
             "data-fixed": "{fixed_bottom}",
             class: "cw-floating-dock",
             onmouseleave: move |_| hovered_idx.set(None),
@@ -65,7 +67,13 @@ pub fn FloatingDock(
                     let badge = item.badge.clone();
                     let is_active = id == active_id;
                     let is_hovered = hovered_idx() == Some(idx);
-                    let (scale, lift_y) = compute_dock_item_scale(idx, hovered_idx());
+                    let (scale, lift) = compute_dock_item_scale(idx, hovered_idx());
+                    let btn_transform = if vertical {
+                        let lift_x = -lift;
+                        format!("transform:translate3d({lift_x:.1}px, 0, 0) scale({scale:.2});")
+                    } else {
+                        format!("transform:translate3d(0, {lift:.1}px, 0) scale({scale:.2});")
+                    };
                     rsx! {
                         div {
                             key: "{id}",
@@ -83,7 +91,7 @@ pub fn FloatingDock(
                                 aria_current: if is_active { "page" } else { "" },
                                 "data-active": "{is_active}",
                                 class: "cw-floating-dock-btn",
-                                style: "transform:translate3d(0, {lift_y:.1}px, 0) scale({scale:.2});",
+                                style: "{btn_transform}",
                                 onmouseenter: move |_| hovered_idx.set(Some(idx)),
                                 onfocus: move |_| hovered_idx.set(Some(idx)),
                                 onblur: move |_| {

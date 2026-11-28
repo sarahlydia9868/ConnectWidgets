@@ -28,6 +28,7 @@ pub fn NavigationPage() -> Element {
     let mut last_cmd = use_signal(|| "Ready".to_string());
     let mut snap_checked = use_signal(|| true);
     let mut dock_active = use_signal(|| "code".to_string());
+    let mut dock_vertical = use_signal(|| false);
 
     let current_buf = tabs
         .read()
@@ -298,20 +299,35 @@ pub fn NavigationPage() -> Element {
                 ControlSampleCard {
                     full_span: true,
                     title: "FloatingDock".to_string(),
-                    code: "FloatingDock {\n    items,\n    active_id: dock_active(),\n    on_select: move |id| dock_active.set(id),\n}".to_string(),
+                    code: "FloatingDock {\n    vertical: dock_vertical(),\n    items,\n    active_id: dock_active(),\n    on_select: move |id| dock_active.set(id),\n}".to_string(),
                     div {
-                        style: "display:flex;justify-content:center;padding:12px 0 4px;width:100%;",
-                        FloatingDock {
-                            items: vec![
-                                DockAppItem::new("home", "Home", IconName::Home),
-                                DockAppItem::new("files", "Explorer", IconName::Folder),
-                                DockAppItem::new("code", "Editor", IconName::Code),
-                                DockAppItem::new("canvas", "Studio", IconName::Sparkles),
-                                DockAppItem::new("alerts", "Inbox", IconName::Bell).with_badge("4"),
-                                DockAppItem::new("prefs", "Settings", IconName::Sliders),
-                            ],
-                            active_id: dock_active(),
-                            on_select: move |id| dock_active.set(id),
+                        class: "cw-stack-md cw-w-full",
+                        div {
+                            style: "display:flex;justify-content:center;align-items:center;min-height:84px;padding:12px 0 4px;width:100%;",
+                            FloatingDock {
+                                vertical: dock_vertical(),
+                                items: vec![
+                                    DockAppItem::new("home", "Home", IconName::Home),
+                                    DockAppItem::new("files", "Explorer", IconName::Folder),
+                                    DockAppItem::new("code", "Editor", IconName::Code),
+                                    DockAppItem::new("canvas", "Studio", IconName::Sparkles),
+                                    DockAppItem::new("alerts", "Inbox", IconName::Bell).with_badge("4"),
+                                    DockAppItem::new("prefs", "Settings", IconName::Sliders),
+                                ],
+                                active_id: dock_active(),
+                                on_select: move |id| dock_active.set(id),
+                            }
+                        }
+                        div {
+                            class: "cw-row-between",
+                            span { class: "cw-mono cw-text-xs cw-text-muted", "Active: {dock_active}" }
+                            ToggleSwitch {
+                                small: true,
+                                checked: dock_vertical(),
+                                on_toggle: move |v| dock_vertical.set(v),
+                                on_label: Some("Vertical".to_string()),
+                                off_label: Some("Horizontal".to_string()),
+                            }
                         }
                     }
                 }

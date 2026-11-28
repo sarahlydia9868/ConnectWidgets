@@ -108,6 +108,15 @@ fn NavLayoutProbe() -> Element {
                     active_id: "home".to_string(),
                     on_select: move |_| {},
                 }
+                FloatingDock {
+                    vertical: true,
+                    items: vec![
+                        DockAppItem::new("code", "Code", IconName::Code),
+                        DockAppItem::new("prefs", "Settings", IconName::Sliders),
+                    ],
+                    active_id: "code".to_string(),
+                    on_select: move |_| {},
+                }
                 ResponsiveViewportFrame {
                     default_preset: DevicePreset::Mobile,
                     AspectRatioBox { ratio: 1.5, "Viewport Child" }
@@ -163,6 +172,7 @@ fn renders_navigation_and_layout_components() {
     assert!(html.contains("Bento Metric"));
     assert!(html.contains("Studio Ribbon Active"));
     assert!(html.contains("cw-floating-dock"));
+    assert!(html.contains("data-vertical=\"true\""));
     assert!(html.contains("Alerts"));
     assert_eq!(compute_dock_item_scale(2, Some(2)), (1.22, -7.0));
     assert_eq!(compute_dock_item_scale(1, Some(2)), (1.10, -3.0));
