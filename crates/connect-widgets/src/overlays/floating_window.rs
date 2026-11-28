@@ -74,7 +74,13 @@ pub fn FloatingWindow(
     };
 
     let header_border = if is_collapsed { "" } else { "border-bottom:1px solid var(--cw-border);" };
-    let header_cursor = if is_inline { "cursor:default;" } else { "cursor:grab;" };
+    let header_cursor = if is_inline {
+        "cursor:default;"
+    } else if is_dragging {
+        "cursor:grabbing;"
+    } else {
+        "cursor:grab;"
+    };
     let collapse_label = if is_collapsed { "Expand window" } else { "Collapse window" };
 
     rsx! {
@@ -127,6 +133,7 @@ pub fn FloatingWindow(
                         f.call(());
                     }
                     if !is_inline {
+                        evt.prevent_default();
                         let coords = evt.data().client_coordinates();
                         drag.set(MoveState::Active {
                             start_x: coords.x,
@@ -228,7 +235,8 @@ pub fn FloatingWindow(
                 }
                 if let Some(ft) = footer {
                     div {
-                        style: "padding:11px 18px;border-top:1px solid var(--cw-border);background:var(--cw-bg-subtle);flex-shrink:0;",
+                        style: "padding:11px 18px;border-top:1px solid var(--cw-border);background:var(--cw-bg-subtle);\
+                                border-bottom-left-radius:22px;border-bottom-right-radius:22px;flex-shrink:0;",
                         {ft}
                     }
                 }

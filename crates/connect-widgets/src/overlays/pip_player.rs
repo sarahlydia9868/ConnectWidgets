@@ -64,13 +64,15 @@ pub fn PipMiniPlayer(
 
     let cur_corner = corner();
     let is_ghost = ghost();
+    let is_dragging = drag_pt().is_some();
+    let header_cursor = if is_dragging { "cursor:grabbing;" } else { "cursor:grab;" };
     let pos_style = match drag_pt() {
         Some((x, y)) => format!("left:{:.0}px;top:{:.0}px;", (x - 134.0).max(8.0), (y - 20.0).max(8.0)),
         None => cur_corner.position_css().to_string(),
     };
 
     rsx! {
-        if drag_pt().is_some() {
+        if is_dragging {
             div {
                 style: "position:fixed;inset:0;z-index:9999;cursor:grabbing;user-select:none;touch-action:none;",
                 onmousemove: move |evt| {
@@ -87,6 +89,20 @@ pub fn PipMiniPlayer(
                     corner.set(nearest_pip_corner(c.x, c.y, vw, vh));
                     drag_pt.set(None);
                 },
+                ontouchmove: move |evt| {
+                    if let Some(t) = evt.data().touches().first() {
+                        let c = t.client_coordinates();
+                        drag_pt.set(Some((c.x, c.y)));
+                    }
+                },
+                ontouchend: move |_| {
+                    if let Some((cx, cy)) = drag_pt() {
+                        let (vw, vh) = vp_dims();
+                        corner.set(nearest_pip_corner(cx, cy, vw, vh));
+                    }
+                    drag_pt.set(None);
+                },
+                ontouchcancel: move |_| drag_pt.set(None),
             }
         }
 
@@ -94,11 +110,13 @@ pub fn PipMiniPlayer(
             role: "dialog",
             aria_label: "Picture in picture mini window",
             "data-ghost": "{is_ghost}",
-            "data-snapped": "{drag_pt().is_none()}",
+            "data-dragging": "{is_dragging}",
+            "data-snapped": "{!is_dragging}",
             class: "cw-window cw-pip-window cw-anim-pop",
             style: "{pos_style}",
             div {
                 class: "cw-pip-header",
+                style: "{header_cursor}",
                 onmousedown: move |evt| {
                     evt.prevent_default();
                     let c = evt.data().client_coordinates();
@@ -106,6 +124,15 @@ pub fn PipMiniPlayer(
                     spawn(async move {
                         vp_dims.set(theme.viewport_size().await);
                     });
+                },
+                ontouchstart: move |evt| {
+                    if let Some(t) = evt.data().touches().first() {
+                        let c = t.client_coordinates();
+                        drag_pt.set(Some((c.x, c.y)));
+                        spawn(async move {
+                            vp_dims.set(theme.viewport_size().await);
+                        });
+                    }
                 },
                 div {
                     class: "cw-row cw-truncate",
@@ -121,10 +148,11 @@ pub fn PipMiniPlayer(
                     class: "cw-row",
                     style: "gap:3px;",
                     onmousedown: move |evt| evt.stop_propagation(),
+                    ontouchstart: move |evt| evt.stop_propagation(),
                     button {
                         r#type: "button",
                         aria_label: "Toggle PiP ghost mode",
-                        class: "cw-btn-subtle",
+                        class: if is_ghost { "cw-btn-accent" } else { "cw-btn-subtle" },
                         style: "width:24px;height:24px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;",
                         onclick: move |_| ghost.set(!is_ghost),
                         Icon { name: if is_ghost { IconName::EyeOff } else { IconName::Eye }, size: 12 }

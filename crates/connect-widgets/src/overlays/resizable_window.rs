@@ -151,7 +151,13 @@ pub fn ResizableWindow(
 
     let size_text = format!("{} × {}", r.width.round() as i32, r.height.round() as i32);
     let header_border = if is_min { "" } else { "border-bottom:1px solid var(--cw-border);" };
-    let header_cursor = if is_max || inline_mode { "cursor:default;" } else { "cursor:grab;" };
+    let header_cursor = if is_max || inline_mode {
+        "cursor:default;"
+    } else if matches!(active_drag, DragAction::Move { .. }) {
+        "cursor:grabbing;"
+    } else {
+        "cursor:grab;"
+    };
     let min_label = if is_min { "Expand window" } else { "Minimize window" };
     let max_label = if is_max { "Restore window" } else { "Maximize window" };
     let ghost_label = if is_ghost { "Disable ghost see-through" } else { "Enable ghost see-through" };
@@ -232,6 +238,7 @@ pub fn ResizableWindow(
                         f.call(());
                     }
                     if !maximized() && !inline_mode {
+                        evt.prevent_default();
                         let (cx, cy) = mouse_xy(&evt);
                         let cur = rect();
                         drag.set(DragAction::Move {
