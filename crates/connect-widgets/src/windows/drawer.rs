@@ -39,6 +39,16 @@ pub fn DrawerShell(
     children: Element,
 ) -> Element {
     let trap_id = use_dialog_focus_trap(is_open);
+    let mut prev_tab = use_signal(|| active_tab.clone());
+    let mut nav_dir = use_signal(|| "down");
+    if *prev_tab.peek() != active_tab {
+        let prev = prev_tab.peek().clone();
+        let old_i = tabs.iter().position(|t| t.id == prev).unwrap_or(0);
+        let new_i = tabs.iter().position(|t| t.id == active_tab).unwrap_or(0);
+        nav_dir.set(if new_i < old_i { "up" } else { "down" });
+        prev_tab.set(active_tab.clone());
+    }
+    let cur_dir = *nav_dir.peek();
     if !is_open {
         return rsx! {};
     }
@@ -117,8 +127,12 @@ pub fn DrawerShell(
                                         "data-active": "{active}",
                                         class: "cw-nav-item",
                                         onclick: move |_| on_tab_change.call(tab_id.clone()),
+                                        if active {
+                                            span { class: "cw-nav-pill" }
+                                        }
                                         span {
                                             class: "cw-row",
+                                            style: if active { "padding-left:4px;" } else { "" },
                                             if let Some(ic) = tab_icon {
                                                 Icon { name: ic, size: 15, class: icon_cls.to_string() }
                                             }
@@ -137,7 +151,12 @@ pub fn DrawerShell(
 
                 div {
                     style: "flex:1 1 0%;min-width:0;overflow-y:auto;padding:24px 28px;",
-                    {children}
+                    div {
+                        key: "{active_tab}",
+                        "data-nav-dir": "{cur_dir}",
+                        class: "cw-view-stage cw-w-full",
+                        {children}
+                    }
                 }
             }
         }

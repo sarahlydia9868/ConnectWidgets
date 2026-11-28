@@ -161,7 +161,7 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 9] = [
         controls: &[
             "ConnectThemeProvider", "AppearancePanel", "AppearancePopover",
             "BackdropPanel", "BackdropSettings", "BackdropStyle", "MouseEffect",
-            "SurfaceSettings", "ThemePreference", "use_connect_theme",
+            "SurfaceSettings", "ViewTransition", "ThemePreference", "use_connect_theme",
             "detect_system_accent_hex", "compute_accent_palette",
         ],
     },
@@ -171,7 +171,7 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 9] = [
 pub fn HomeOverviewPage(on_navigate: EventHandler<GalleryPageId>) -> Element {
     rsx! {
         div {
-            class: "cw-stack-lg cw-w-full cw-anim-fade",
+            class: "cw-stack-lg cw-w-full",
             Panel {
                 style: "border-radius:24px;padding:24px 28px;position:relative;overflow:hidden;".to_string(),
                 div {

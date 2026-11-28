@@ -12,7 +12,7 @@ use crate::sample_card::{ControlSampleCard, SampleGrid};
 pub fn NavigationPage() -> Element {
     let mut seg = use_signal(|| "week".to_string());
     let mut pivot = use_signal(|| "overview".to_string());
-    let mut slide_cls = use_signal(|| "cw-anim-slide-right");
+    let mut tab_dir = use_signal(|| "right");
     let mut tabs = use_signal(|| {
         vec![
             TabViewItem::new("t1", "main.rs").with_icon(IconName::FileCode),
@@ -113,7 +113,7 @@ pub fn NavigationPage() -> Element {
                                 let order = ["day", "week", "month"];
                                 let prev_i = order.iter().position(|x| *x == seg()).unwrap_or(0);
                                 let next_i = order.iter().position(|x| *x == next).unwrap_or(0);
-                                slide_cls.set(if next_i >= prev_i { "cw-anim-slide-right" } else { "cw-anim-slide-left" });
+                                tab_dir.set(if next_i >= prev_i { "right" } else { "left" });
                                 seg.set(next);
                             },
                         }
@@ -128,13 +128,14 @@ pub fn NavigationPage() -> Element {
                                 let order = ["overview", "metrics", "logs"];
                                 let prev_i = order.iter().position(|x| *x == pivot()).unwrap_or(0);
                                 let next_i = order.iter().position(|x| *x == next).unwrap_or(0);
-                                slide_cls.set(if next_i >= prev_i { "cw-anim-slide-right" } else { "cw-anim-slide-left" });
+                                tab_dir.set(if next_i >= prev_i { "right" } else { "left" });
                                 pivot.set(next);
                             },
                         }
                         div {
                             key: "{seg()}-{pivot()}",
-                            class: "cw-card {slide_cls()} cw-row-between cw-text-xs",
+                            "data-tab-dir": "{tab_dir()}",
+                            class: "cw-card cw-tab-stage cw-row-between cw-text-xs",
                             style: "border-radius:12px;padding:10px 14px;",
                             span { class: "cw-text-muted", "Active view" }
                             span { class: "cw-mono cw-text-accent", style: "font-weight:700;", "{seg()} / {pivot()}" }

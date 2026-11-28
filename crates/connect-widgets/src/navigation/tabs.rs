@@ -268,41 +268,72 @@ pub fn TabView(
         "padding:0 15px;"
     };
 
+    let glider_opts: Vec<TabOption> = tabs
+        .iter()
+        .map(|t| TabOption::new(t.id.clone(), t.title.clone()))
+        .collect();
+    let (mut bar_el, btn_els, geo) = use_tab_glider(&glider_opts, &active_tab_id, 0.0);
+    let glider_vis = if geo.ready { "opacity:1;" } else { "opacity:0;" };
+    let glider_style = format!(
+        "width:{:.1}px;transform:translate3d({:.1}px,0,0);{glider_vis}",
+        geo.width, geo.left
+    );
+
+    let mut prev_tab_id = use_signal(|| active_tab_id.clone());
+    let mut tab_dir = use_signal(|| "right");
+    if *prev_tab_id.peek() != active_tab_id {
+        let prev = prev_tab_id.peek().clone();
+        let old_i = tabs.iter().position(|t| t.id == prev).unwrap_or(0);
+        let new_i = tabs.iter().position(|t| t.id == active_tab_id).unwrap_or(0);
+        tab_dir.set(if new_i < old_i { "left" } else { "right" });
+        prev_tab_id.set(active_tab_id.clone());
+    }
+    let cur_tab_dir = *tab_dir.peek();
+
     rsx! {
         div {
             class: "cw-card cw-w-full",
             style: "border-radius:18px;overflow:hidden;",
             div {
                 role: "tablist",
-                class: "cw-no-scrollbar",
-                style: "display:flex;align-items:flex-end;gap:6px;padding:8px 10px 0;background:var(--cw-bg-subtle);border-bottom:1px solid var(--cw-border);overflow-x:auto;",
+                class: "cw-tabview-strip cw-no-scrollbar",
+                onmounted: move |evt| bar_el.set(Some(evt.data())),
+                span {
+                    aria_hidden: "true",
+                    "data-animated": "{geo.animated}",
+                    class: "cw-tabview-glider",
+                    style: "{glider_style}",
+                }
                 for tab in tabs.iter() {
                     {
                         let active = tab.id == active_tab_id;
                         let tab_id = tab.id.clone();
+                        let mount_id = tab.id.clone();
                         let close_id = tab.id.clone();
                         let tab_title = tab.title.clone();
                         let tab_icon = tab.icon;
-                        let tab_style = if active {
-                            format!(
-                                "display:inline-flex;align-items:center;gap:8px;height:36px;{item_pad}border-top-left-radius:11px;border-top-right-radius:11px;\
-                                 background:var(--cw-bg-card-hover);border:1px solid var(--cw-border);border-bottom:0;font-weight:600;cursor:pointer;flex-shrink:0;"
-                            )
-                        } else {
-                            format!(
-                                "display:inline-flex;align-items:center;gap:8px;height:36px;{item_pad}border-top-left-radius:11px;border-top-right-radius:11px;\
-                                 border:1px solid transparent;border-bottom:0;color:var(--cw-text-secondary);cursor:pointer;flex-shrink:0;"
-                            )
-                        };
                         rsx! {
                             div {
                                 key: "{tab_id}",
-                                style: "{tab_style}",
+                                role: "tab",
+                                aria_selected: "{active}",
+                                "data-active": "{active}",
+                                class: "cw-tab-chip",
+                                style: "{item_pad}",
+                                onmounted: move |evt| register_tab_mount(btn_els, mount_id.clone(), evt.data()),
                                 onclick: move |_| on_select_tab.call(tab_id.clone()),
                                 if let Some(ic) = tab_icon {
-                                    Icon { name: ic, size: 14, class: "cw-text-accent".to_string() }
+                                    span {
+                                        class: "cw-tab-chip-icon cw-row",
+                                        Icon { name: ic, size: 14, class: "cw-text-accent".to_string() }
+                                    }
                                 }
                                 span { class: "cw-text-xs", "{tab_title}" }
+                                if active && !geo.ready {
+                                    span {
+                                        style: "position:absolute;left:8px;right:8px;bottom:0;height:2.5px;border-radius:999px;background:var(--cw-accent-primary);",
+                                    }
+                                }
                                 if let Some(close_fn) = &on_close_tab {
                                     {
                                         let close_handler = *close_fn;
@@ -343,7 +374,8 @@ pub fn TabView(
             }
             div {
                 key: "{active_tab_id}",
-                class: "cw-anim-fade",
+                "data-tab-dir": "{cur_tab_dir}",
+                class: "cw-tab-stage",
                 style: "padding:16px 18px;",
                 {children}
             }

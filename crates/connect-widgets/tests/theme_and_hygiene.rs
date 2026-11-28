@@ -6,7 +6,8 @@ use connect_widgets::{
     normalize_hex, parse_android_hex_token, parse_android_overlay_accent_hex,
     parse_css_color_to_hex, BackdropPanel, BackdropSettings, BackdropStyle, ColorSwatchPicker,
     ConnectThemeProvider, Icon, IconName, MouseEffect, PersistedThemeConfig, PersistedWindowState,
-    SurfaceSettings, ThemeMode, ThemePreference, UiDensity, ACCENT_PRESETS, DEFAULT_ACCENT_HEX,
+    SurfaceSettings, ThemeMode, ThemePreference, UiDensity, ViewTransition, ACCENT_PRESETS,
+    DEFAULT_ACCENT_HEX,
 };
 use dioxus::prelude::*;
 
@@ -156,6 +157,7 @@ fn renders_theme_provider_and_embedded_css() {
             blur_px: 18.0,
             radius_scale: 1.1,
             density: UiDensity::Compact,
+            transition: ViewTransition::Flip,
         },
         backdrop: BackdropSettings {
             ambient_enabled: false,
@@ -172,6 +174,7 @@ fn renders_theme_provider_and_embedded_css() {
     assert_eq!(roundtrip.accent_hex, "#10b981");
     assert!(roundtrip.reduced_motion);
     assert_eq!(roundtrip.surface.density, UiDensity::Compact);
+    assert_eq!(roundtrip.surface.transition, ViewTransition::Flip);
     assert!(!roundtrip.backdrop.ambient_enabled);
     assert_eq!(roundtrip.backdrop.style, BackdropStyle::Aurora);
     assert_eq!(roundtrip.backdrop.mouse_effect, MouseEffect::Trail);

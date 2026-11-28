@@ -125,6 +125,25 @@ pub fn NavigationView(
 ) -> Element {
     let mut collapsed = use_signal(|| default_collapsed);
     let mut mobile_open = use_signal(|| false);
+    let mut prev_item_id = use_signal(|| active_item_id.clone());
+    let mut nav_dir = use_signal(|| "down");
+
+    if *prev_item_id.peek() != active_item_id {
+        let prev = prev_item_id.peek().clone();
+        let ordered: Vec<&str> = groups
+            .iter()
+            .flat_map(|g| g.items.iter().map(|i| i.id.as_str()))
+            .chain(footer_items.iter().map(|i| i.id.as_str()))
+            .collect();
+        let old_i = ordered.iter().position(|id| *id == prev.as_str()).unwrap_or(0);
+        let new_i = ordered
+            .iter()
+            .position(|id| *id == active_item_id.as_str())
+            .unwrap_or(0);
+        nav_dir.set(if new_i < old_i { "up" } else { "down" });
+        prev_item_id.set(active_item_id.clone());
+    }
+    let cur_nav_dir = *nav_dir.peek();
 
     let is_collapsed = collapsed();
     let header_style = if is_collapsed {
@@ -315,7 +334,8 @@ pub fn NavigationView(
                     class: "cw-main-scroll",
                     div {
                         key: "{active_item_id}",
-                        class: "cw-anim-fade cw-w-full",
+                        "data-nav-dir": "{cur_nav_dir}",
+                        class: "cw-view-stage cw-w-full",
                         {children}
                     }
                 }

@@ -1,4 +1,4 @@
-use super::appearance::{SurfaceSettings, UiDensity};
+use super::appearance::{SurfaceSettings, UiDensity, ViewTransition};
 use super::backdrop_model::{BackdropSettings, BackdropStyle, MouseEffect};
 use super::palette::{normalize_hex, ThemePreference, DEFAULT_ACCENT_HEX};
 
@@ -36,6 +36,7 @@ impl PersistedThemeConfig {
              blur_px={:.1}\n\
              radius_scale={:.2}\n\
              density={}\n\
+             view_transition={}\n\
              backdrop_ambient={}\n\
              backdrop_style={}\n\
              backdrop_mouse_effect={}\n\
@@ -50,6 +51,7 @@ impl PersistedThemeConfig {
             self.surface.blur_px,
             self.surface.radius_scale,
             self.surface.density.as_str(),
+            self.surface.transition.as_id(),
             self.backdrop.ambient_enabled,
             self.backdrop.style.as_id(),
             self.backdrop.mouse_effect.as_id(),
@@ -113,6 +115,10 @@ impl PersistedThemeConfig {
                     } else {
                         UiDensity::Comfortable
                     };
+                    parsed_any = true;
+                }
+                "view_transition" => {
+                    cfg.surface.transition = ViewTransition::from_id(val);
                     parsed_any = true;
                 }
                 "backdrop_ambient" => {

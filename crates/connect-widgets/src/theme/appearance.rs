@@ -21,6 +21,57 @@ impl UiDensity {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum ViewTransition {
+    #[default]
+    Slide,
+    Glide,
+    Scale,
+    Flip,
+    Fade,
+}
+
+impl ViewTransition {
+    pub const ALL: [Self; 5] = [
+        Self::Slide,
+        Self::Glide,
+        Self::Scale,
+        Self::Flip,
+        Self::Fade,
+    ];
+
+    pub const fn as_id(self) -> &'static str {
+        match self {
+            Self::Slide => "slide",
+            Self::Glide => "glide",
+            Self::Scale => "scale",
+            Self::Flip => "flip",
+            Self::Fade => "fade",
+        }
+    }
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Slide => "Slide",
+            Self::Glide => "Glide",
+            Self::Scale => "Scale",
+            Self::Flip => "Flip",
+            Self::Fade => "Fade",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Self {
+        match id.trim() {
+            "slide" => Self::Slide,
+            "glide" | "spring" => Self::Glide,
+            "scale" | "zoom" => Self::Scale,
+            "flip" => Self::Flip,
+            "fade" => Self::Fade,
+            _ => Self::Slide,
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct SurfaceSettings {
     /// Surface opacity percentage (`25..=92`).
@@ -30,6 +81,7 @@ pub struct SurfaceSettings {
     /// Corner roundness multiplier (`0.5..=1.5`).
     pub radius_scale: f64,
     pub density: UiDensity,
+    pub transition: ViewTransition,
 }
 
 impl Default for SurfaceSettings {
@@ -39,6 +91,7 @@ impl Default for SurfaceSettings {
             blur_px: 26.0,
             radius_scale: 1.0,
             density: UiDensity::Comfortable,
+            transition: ViewTransition::Slide,
         }
     }
 }
@@ -161,6 +214,30 @@ pub fn AppearancePanel() -> Element {
                                 onclick: move |_| theme.surface.write().density = d,
                                 "{lbl}"
                             }
+                        }
+                    }
+                }
+            }
+
+            div {
+                class: "cw-stack-xs",
+                style: "padding-top:4px;",
+                span { class: "cw-text-xs cw-text-muted", style: "font-weight:600;", "View & Tab Transition" }
+                div {
+                    class: "cw-preset-grid",
+                    for tr in ViewTransition::ALL {
+                        button {
+                            key: "{tr.as_id()}",
+                            r#type: "button",
+                            aria_pressed: "{s.transition == tr}",
+                            class: if s.transition == tr {
+                                "cw-btn-accent cw-text-xs"
+                            } else {
+                                "cw-btn-standard cw-text-xs"
+                            },
+                            style: "height:28px;padding:0 12px;border-radius:9px;font-weight:600;cursor:pointer;",
+                            onclick: move |_| theme.surface.write().transition = tr,
+                            "{tr.label()}"
                         }
                     }
                 }

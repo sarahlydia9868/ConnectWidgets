@@ -338,6 +338,7 @@ pub fn ConnectThemeProvider(
     let is_auto_attr = if *auto_accent.read() { "true" } else { "false" };
     let gs = *surface.read();
     let density_str = gs.density.as_str();
+    let transition_str = gs.transition.as_id();
     let palette = compute_accent_palette(&accent_hex.read());
     let inline_vars = format!("{}{}", palette.to_inline_css_vars(), gs.to_inline_css_vars());
     let stylesheet = use_hook(embedded_stylesheet);
@@ -349,6 +350,7 @@ pub fn ConnectThemeProvider(
             "data-cw-mode": "{current_mode}",
             "data-cw-mode-pref": "{current_pref}",
             "data-cw-density": "{density_str}",
+            "data-cw-transition": "{transition_str}",
             "data-cw-auto-accent": "{is_auto_attr}",
             "data-cw-reduced-motion": if *reduced.read() { "true" } else { "false" },
             class: "cw-root {class}",

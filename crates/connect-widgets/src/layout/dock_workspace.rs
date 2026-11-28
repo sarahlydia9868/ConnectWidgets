@@ -97,6 +97,18 @@ fn DockZonePane(
         .or_else(|| tabs.first().cloned());
     let is_drop_highlight = dragging_tab.is_some() && hovered_zone == Some(zone);
 
+    let sel_id = selected.as_ref().map(|s| s.id.clone()).unwrap_or_default();
+    let mut prev_sel = use_signal(|| sel_id.clone());
+    let mut dock_dir = use_signal(|| "right");
+    if *prev_sel.peek() != sel_id {
+        let prev = prev_sel.peek().clone();
+        let old_i = tabs.iter().position(|t| t.id == prev).unwrap_or(0);
+        let new_i = tabs.iter().position(|t| t.id == sel_id).unwrap_or(0);
+        dock_dir.set(if new_i < old_i { "left" } else { "right" });
+        prev_sel.set(sel_id);
+    }
+    let cur_dock_dir = *dock_dir.peek();
+
     rsx! {
         div {
             "data-zone": "{zone.as_str()}",
@@ -114,7 +126,7 @@ fn DockZonePane(
                             div {
                                 key: "{tab.id}",
                                 "data-active": "{is_active}",
-                                class: "cw-dock-tab",
+                                class: "cw-dock-tab cw-tab-chip",
                                 title: "Drag tab to dock into another split zone",
                                 onmousedown: move |evt| {
                                     evt.prevent_default();
@@ -146,7 +158,9 @@ fn DockZonePane(
                 class: "cw-dock-body",
                 if let Some(cur) = selected {
                     div {
-                        class: "cw-stack-xs",
+                        key: "{cur.id}",
+                        "data-tab-dir": "{cur_dock_dir}",
+                        class: "cw-tab-stage cw-stack-xs",
                         div {
                             class: "cw-row",
                             style: "gap:6px;",

@@ -141,6 +141,10 @@ fn renders_navigation_and_layout_components() {
     assert!(html.contains("All Controls"));
     assert!(html.contains("cw-seg-glider"));
     assert!(html.contains("cw-pivot-glider"));
+    assert!(html.contains("cw-tabview-glider"));
+    assert!(html.contains("cw-view-stage"));
+    assert!(html.contains("cw-tab-stage"));
+    assert!(html.contains("cw-tab-chip"));
     assert!(html.contains("Buffer Ready"));
     assert!(html.contains("Surface Elevation"));
     assert!(html.contains("Explorer Pane"));

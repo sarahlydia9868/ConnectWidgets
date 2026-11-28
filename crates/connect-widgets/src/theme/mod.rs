@@ -6,7 +6,7 @@ pub mod persistence;
 pub mod provider;
 pub mod system_accent;
 
-pub use appearance::{AppearancePanel, AppearancePopover, SurfaceSettings, UiDensity};
+pub use appearance::{AppearancePanel, AppearancePopover, SurfaceSettings, UiDensity, ViewTransition};
 pub use backdrop_model::{BackdropSettings, BackdropStyle, MouseEffect};
 pub use backdrop_panel::BackdropPanel;
 pub use persistence::{
