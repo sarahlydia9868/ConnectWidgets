@@ -1,6 +1,9 @@
 use dioxus::prelude::*;
 
-use super::hex_tools::{compute_match_mask, find_pattern_in_slice, parse_hex_or_ascii_pattern};
+use super::hex_tools::{
+    compute_diff_mask, compute_match_mask, find_pattern_in_slice, parse_hex_or_ascii_pattern,
+    render_hex_subbar, HexBookmark,
+};
 use crate::feedback::{BadgeSeverity, InfoBadge};
 use crate::icons::{Icon, IconName};
 
@@ -71,6 +74,8 @@ pub fn HexViewer(
     let mut active_idx = use_signal(|| 0_usize);
     let mut jump_input = use_signal(String::new);
     let mut search_query = use_signal(String::new);
+    let mut bookmarks: Signal<Vec<HexBookmark>> = use_signal(Vec::new);
+    let mut diff_ref: Signal<Option<(u64, Vec<u8>)>> = use_signal(|| None);
     let mut copied = use_signal(|| false);
 
     let cols: usize = if cols_8() { 8 } else { 16 };
@@ -151,6 +156,16 @@ pub fn HexViewer(
     let scan_from_disk = eff_base + (slice.len() as u64);
     let needle_for_enter = needle.clone();
     let needle_for_btn = needle.clone();
+    let snap_vec = slice.to_vec();
+    let has_bm = bookmarks.read().iter().any(|x| x.offset == sel_abs_offset);
+    let has_diff = diff_ref.read().is_some();
+    let (diff_mask, diff_count, ref_sel_byte) = match diff_ref.read().as_ref() {
+        Some((_, ref_bytes)) => {
+            let (m, cnt) = compute_diff_mask(slice, ref_bytes);
+            (m, cnt, ref_bytes.get(sel_i).copied())
+        }
+        None => (vec![false; slice.len()], 0, None),
+    };
 
     let row_count = slice.len().div_ceil(cols);
 
@@ -265,6 +280,38 @@ pub fn HexViewer(
                     }
                     button {
                         r#type: "button",
+                        title: "Bookmark selected offset",
+                        aria_label: "Bookmark offset",
+                        class: if has_bm { "cw-icon-btn cw-icon-btn-sm cw-btn-accent" } else { "cw-icon-btn cw-icon-btn-sm cw-btn-subtle" },
+                        onclick: move |_| {
+                            let mut list = bookmarks.write();
+                            if let Some(pos) = list.iter().position(|x| x.offset == sel_abs_offset) {
+                                list.remove(pos);
+                            } else {
+                                list.push(HexBookmark {
+                                    offset: sel_abs_offset,
+                                    preview_byte: sel_byte.unwrap_or(0),
+                                });
+                            }
+                        },
+                        Icon { name: IconName::Bookmark, size: 13 }
+                    }
+                    button {
+                        r#type: "button",
+                        title: "Pin current window as Diff reference",
+                        class: if has_diff { "cw-btn-accent cw-mono cw-text-xs" } else { "cw-btn-subtle cw-mono cw-text-xs" },
+                        style: "height:26px;padding:0 8px;border-radius:7px;font-weight:700;cursor:pointer;",
+                        onclick: move |_| {
+                            if diff_ref.read().is_some() {
+                                diff_ref.set(None);
+                            } else {
+                                diff_ref.set(Some((eff_base, snap_vec.clone())));
+                            }
+                        },
+                        "Diff"
+                    }
+                    button {
+                        r#type: "button",
                         class: "cw-btn-subtle cw-mono cw-text-xs",
                         style: "height:26px;padding:0 8px;border-radius:7px;font-weight:700;cursor:pointer;",
                         onclick: move |_| cols_8.set(!cols_8()),
@@ -286,6 +333,13 @@ pub fn HexViewer(
                     }
                 }
             }
+
+            {render_hex_subbar(bookmarks, diff_ref, diff_count, EventHandler::new(move |target_off| {
+                let aligned = (target_off / cols as u64) * cols as u64;
+                let rem = (target_off - aligned) as usize;
+                emit_seek(aligned);
+                active_idx.set(rem);
+            }))}
 
             div {
                 tabindex: "0",
@@ -357,6 +411,7 @@ pub fn HexViewer(
                                                     let idx = row_start + c;
                                                     let is_sel = idx == sel_i;
                                                     let is_match = match_mask.get(idx).copied().unwrap_or(false);
+                                                    let is_diff = diff_mask.get(idx).copied().unwrap_or(false);
                                                     let gap_cls = if c == 8 { " cw-hex-gap" } else { "" };
                                                     let tone_cls = if b == 0 {
                                                         "cw-hex-zero"
@@ -370,6 +425,7 @@ pub fn HexViewer(
                                                             key: "hb-{c}",
                                                             "data-selected": "{is_sel}",
                                                             "data-match": "{is_match}",
+                                                            "data-diff": "{is_diff}",
                                                             class: "cw-hex-cell {tone_cls}{gap_cls}",
                                                             onclick: move |_| active_idx.set(idx),
                                                             "{b:02X}"
@@ -392,12 +448,14 @@ pub fn HexViewer(
                                                 let idx = row_start + c;
                                                 let is_sel = idx == sel_i;
                                                 let is_match = match_mask.get(idx).copied().unwrap_or(false);
+                                                let is_diff = diff_mask.get(idx).copied().unwrap_or(false);
                                                 let ch = decode_ascii_byte(b);
                                                 rsx! {
                                                     span {
                                                         key: "ha-{c}",
                                                         "data-selected": "{is_sel}",
                                                         "data-match": "{is_match}",
+                                                        "data-diff": "{is_diff}",
                                                         class: if b == 0 { "cw-hex-ascii-ch cw-hex-zero" } else { "cw-hex-ascii-ch" },
                                                         onclick: move |_| active_idx.set(idx),
                                                         "{ch}"
@@ -422,6 +480,9 @@ pub fn HexViewer(
                     span { "Bin: {b:08b}" }
                     if let Some(v32) = sel_i32_le {
                         span { "Int32 LE: {v32}" }
+                    }
+                    if let Some(rb) = ref_sel_byte {
+                        span { class: "cw-text-accent", "Ref: 0x{rb:02X}" }
                     }
                 }
             }

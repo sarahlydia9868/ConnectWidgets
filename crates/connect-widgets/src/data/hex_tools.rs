@@ -1,3 +1,13 @@
+use dioxus::prelude::*;
+
+use crate::icons::{Icon, IconName};
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct HexBookmark {
+    pub offset: u64,
+    pub preview_byte: u8,
+}
+
 /// Parses a user search query into raw pattern bytes:
 /// - `0x4D5A90` or `hex:4D 5A 90` -> exact hex bytes
 /// - Space-separated 2-nibble hex tokens (`4D 5A` or `89 50 4E 47`) -> exact hex bytes
@@ -92,4 +102,82 @@ pub fn compute_match_mask(slice: &[u8], needle: &[u8]) -> (Vec<bool>, usize) {
         }
     }
     (mask, count)
+}
+
+/// Compares `slice` byte-by-byte against a pinned `reference` window, returning a
+/// per-byte difference mask and total changed byte count.
+pub fn compute_diff_mask(slice: &[u8], reference: &[u8]) -> (Vec<bool>, usize) {
+    if reference.is_empty() {
+        return (vec![false; slice.len()], 0);
+    }
+    let mut mask = vec![false; slice.len()];
+    let mut diffs = 0_usize;
+    for (i, &b) in slice.iter().enumerate() {
+        if reference.get(i).copied() != Some(b) {
+            mask[i] = true;
+            diffs += 1;
+        }
+    }
+    (mask, diffs)
+}
+
+pub(super) fn render_hex_subbar(
+    mut bookmarks: Signal<Vec<HexBookmark>>,
+    mut diff_ref: Signal<Option<(u64, Vec<u8>)>>,
+    diff_count: usize,
+    on_jump: EventHandler<u64>,
+) -> Element {
+    let bms = bookmarks.read().clone();
+    let ref_off = diff_ref.read().as_ref().map(|(off, _)| *off);
+    if bms.is_empty() && ref_off.is_none() {
+        return rsx! {};
+    }
+
+    rsx! {
+        div {
+            class: "cw-hex-subbar cw-mono",
+            if let Some(ro) = ref_off {
+                span {
+                    class: "cw-hex-bookmark-chip",
+                    style: "border-color:rgba(244,63,94,0.48);background:rgba(244,63,94,0.14);",
+                    span { "Diff vs 0x{ro:08X} · {diff_count} Δ" }
+                    span {
+                        role: "button",
+                        tabindex: "0",
+                        aria_label: "Clear diff snapshot",
+                        onclick: move |evt| {
+                            evt.stop_propagation();
+                            diff_ref.set(None);
+                        },
+                        Icon { name: IconName::X, size: 11 }
+                    }
+                }
+            }
+            for bm in bms {
+                {
+                    let boff = bm.offset;
+                    let bval = bm.preview_byte;
+                    rsx! {
+                        span {
+                            key: "bm-{boff}",
+                            class: "cw-hex-bookmark-chip",
+                            onclick: move |_| on_jump.call(boff),
+                            Icon { name: IconName::Bookmark, size: 11 }
+                            span { "0x{boff:06X} ({bval:02X})" }
+                            span {
+                                role: "button",
+                                tabindex: "0",
+                                aria_label: "Remove bookmark",
+                                onclick: move |evt| {
+                                    evt.stop_propagation();
+                                    bookmarks.write().retain(|x| x.offset != boff);
+                                },
+                                Icon { name: IconName::X, size: 10 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
