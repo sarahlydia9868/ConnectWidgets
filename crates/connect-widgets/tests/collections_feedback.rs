@@ -1,9 +1,10 @@
 use connect_widgets::{
     build_sparkline_paths, cap_active_toasts, clamp_column_width, collect_tree_folder_ids,
     compute_gauge_arc_path, compute_radar_polygon_points, compute_radar_vertex,
-    compute_storage_fractions, decode_ascii_byte, detect_media_kind, filter_tree_nodes,
-    format_hex_offset, format_media_timestamp, group_property_rows, matches_filter_criteria,
-    paginate_slice_bounds, parse_approx_bytes, parse_delimited_table, parse_hex_offset_input,
+    compute_diff_mask, compute_match_mask, compute_storage_fractions, decode_ascii_byte,
+    detect_media_kind, filter_tree_nodes, find_pattern_in_slice, format_hex_offset,
+    format_media_timestamp, group_property_rows, matches_filter_criteria, paginate_slice_bounds,
+    parse_approx_bytes, parse_delimited_table, parse_hex_offset_input, parse_hex_or_ascii_pattern,
     parse_json_str, scan_json_window_outline, transfer_selected_ids, AudioPlayer, Avatar,
     AvatarGroup, BadgeSeverity, BeforeAfterSlider, ColumnAlign, ConnectThemeProvider, DataTable,
     EmptyState, FileDropzone, FilterCriterion, FilterFieldDef, FilterOperator, FilterPillBar,
@@ -416,4 +417,16 @@ fn renders_collections_and_feedback_controls() {
     assert_eq!(outline[1].kind, JsonPreviewKind::Number);
     assert_eq!(outline[2].kind, JsonPreviewKind::Bool);
     assert_eq!(outline[3].kind, JsonPreviewKind::Array);
+
+    assert_eq!(parse_hex_or_ascii_pattern("4D 5A 90"), vec![0x4D, 0x5A, 0x90]);
+    assert_eq!(parse_hex_or_ascii_pattern("0x89504E47"), vec![0x89, 0x50, 0x4E, 0x47]);
+    assert_eq!(parse_hex_or_ascii_pattern("ftyp"), b"ftyp".to_vec());
+    assert_eq!(find_pattern_in_slice(b"xxMZyyMZ", b"MZ", 3), Some(6));
+    assert_eq!(find_pattern_in_slice(b"MZxxxx", b"MZ", 2), Some(0));
+    let (mmask, mcnt) = compute_match_mask(b"aMZba", b"MZ");
+    assert_eq!(mcnt, 1);
+    assert_eq!(mmask, vec![false, true, true, false, false]);
+    let (dmask, dcnt) = compute_diff_mask(&[0x10, 0x20, 0x30], &[0x10, 0x99, 0x30]);
+    assert_eq!(dcnt, 1);
+    assert_eq!(dmask, vec![false, true, false]);
 }
