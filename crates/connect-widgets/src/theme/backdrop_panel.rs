@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 
-use super::backdrop_model::{BackdropSettings, BackdropStyle};
+use super::backdrop_model::{BackdropSettings, BackdropStyle, MouseEffect};
 use super::provider::use_connect_theme;
 use crate::icons::{Icon, IconName};
 use crate::inputs::ToggleSwitch;
@@ -9,7 +9,7 @@ use crate::inputs::ToggleSwitch;
 pub fn BackdropPanel() -> Element {
     let mut theme = use_connect_theme();
     let b = *theme.backdrop.read();
-    let all_off = !b.ambient_enabled && b.style == BackdropStyle::None;
+    let all_off = !b.ambient_enabled && b.style == BackdropStyle::None && !b.mouse_reactive;
 
     rsx! {
         div {
@@ -32,7 +32,6 @@ pub fn BackdropPanel() -> Element {
                     ToggleSwitch {
                         small: true,
                         checked: b.mouse_reactive,
-                        disabled: all_off,
                         on_label: Some("Mouse".to_string()),
                         off_label: Some("Mouse".to_string()),
                         aria_label: Some("Mouse reactive background".to_string()),
@@ -64,6 +63,34 @@ pub fn BackdropPanel() -> Element {
                         style: "height:29px;padding:0 11px;border-radius:9px;font-weight:600;cursor:pointer;",
                         onclick: move |_| theme.backdrop.write().style = preset,
                         "{preset.label()}"
+                    }
+                }
+            }
+
+            div {
+                class: "cw-stack-xs",
+                style: if !b.mouse_reactive { "opacity:0.62;" } else { "" },
+                span { class: "cw-text-xs cw-text-muted", style: "font-weight:600;", "Mouse Hover" }
+                div {
+                    class: "cw-preset-grid",
+                    for fx in MouseEffect::ALL {
+                        button {
+                            key: "{fx.as_id()}",
+                            r#type: "button",
+                            aria_pressed: "{b.mouse_reactive && b.mouse_effect == fx}",
+                            class: if b.mouse_reactive && b.mouse_effect == fx {
+                                "cw-btn-accent cw-text-xs"
+                            } else {
+                                "cw-btn-standard cw-text-xs"
+                            },
+                            style: "height:28px;padding:0 11px;border-radius:9px;font-weight:600;cursor:pointer;",
+                            onclick: move |_| {
+                                let mut bd = theme.backdrop.write();
+                                bd.mouse_reactive = true;
+                                bd.mouse_effect = fx;
+                            },
+                            "{fx.label()}"
+                        }
                     }
                 }
             }

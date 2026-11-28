@@ -9,10 +9,14 @@ pub enum BackdropStyle {
     Bokeh,
     Bubbles,
     Petals,
+    Aurora,
+    Constellation,
+    Meteors,
+    Rain,
 }
 
 impl BackdropStyle {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 12] = [
         Self::None,
         Self::Particles,
         Self::Stars,
@@ -21,6 +25,10 @@ impl BackdropStyle {
         Self::Bokeh,
         Self::Bubbles,
         Self::Petals,
+        Self::Aurora,
+        Self::Constellation,
+        Self::Meteors,
+        Self::Rain,
     ];
 
     pub const fn as_id(self) -> &'static str {
@@ -33,6 +41,10 @@ impl BackdropStyle {
             Self::Bokeh => "bokeh",
             Self::Bubbles => "bubbles",
             Self::Petals => "petals",
+            Self::Aurora => "aurora",
+            Self::Constellation => "constellation",
+            Self::Meteors => "meteors",
+            Self::Rain => "rain",
         }
     }
 
@@ -46,6 +58,10 @@ impl BackdropStyle {
             Self::Bokeh => "Bokeh",
             Self::Bubbles => "Bubbles",
             Self::Petals => "Petals",
+            Self::Aurora => "Aurora",
+            Self::Constellation => "Constellation",
+            Self::Meteors => "Meteors",
+            Self::Rain => "Rain",
         }
     }
 
@@ -59,7 +75,67 @@ impl BackdropStyle {
             "bokeh" => Self::Bokeh,
             "bubbles" => Self::Bubbles,
             "petals" => Self::Petals,
+            "aurora" => Self::Aurora,
+            "constellation" => Self::Constellation,
+            "meteors" => Self::Meteors,
+            "rain" => Self::Rain,
             _ => Self::Particles,
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum MouseEffect {
+    #[default]
+    Spotlight,
+    Trail,
+    Ripples,
+    Sparkles,
+    Orbit,
+    Field,
+}
+
+impl MouseEffect {
+    pub const ALL: [Self; 6] = [
+        Self::Spotlight,
+        Self::Trail,
+        Self::Ripples,
+        Self::Sparkles,
+        Self::Orbit,
+        Self::Field,
+    ];
+
+    pub const fn as_id(self) -> &'static str {
+        match self {
+            Self::Spotlight => "spotlight",
+            Self::Trail => "trail",
+            Self::Ripples => "ripples",
+            Self::Sparkles => "sparkles",
+            Self::Orbit => "orbit",
+            Self::Field => "field",
+        }
+    }
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Spotlight => "Spotlight",
+            Self::Trail => "Trail",
+            Self::Ripples => "Ripples",
+            Self::Sparkles => "Sparkles",
+            Self::Orbit => "Orbit",
+            Self::Field => "Field",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Self {
+        match id.trim() {
+            "spotlight" | "glow" => Self::Spotlight,
+            "trail" => Self::Trail,
+            "ripples" | "ripple" => Self::Ripples,
+            "sparkles" | "sparkle" => Self::Sparkles,
+            "orbit" => Self::Orbit,
+            "field" | "repel" => Self::Field,
+            _ => Self::Spotlight,
         }
     }
 }
@@ -68,8 +144,10 @@ impl BackdropStyle {
 pub struct BackdropSettings {
     /// Whether the drifting radial ambient layer is active.
     pub ambient_enabled: bool,
-    /// Active Canvas2D particle layer (`BackdropStyle::None` disables particles).
+    /// Active Canvas2D scene layer (`BackdropStyle::None` disables scene particles).
     pub style: BackdropStyle,
+    /// Active pointer hover animation when `mouse_reactive` is enabled.
+    pub mouse_effect: MouseEffect,
     /// Visual intensity percentage (`10.0..=100.0`).
     pub intensity_pct: f64,
     /// Animation speed percentage (`20.0..=200.0`).
@@ -83,6 +161,7 @@ impl Default for BackdropSettings {
         Self {
             ambient_enabled: true,
             style: BackdropStyle::Particles,
+            mouse_effect: MouseEffect::Spotlight,
             intensity_pct: 78.0,
             speed_pct: 100.0,
             mouse_reactive: true,
@@ -95,6 +174,7 @@ impl BackdropSettings {
         Self {
             ambient_enabled: self.ambient_enabled,
             style: self.style,
+            mouse_effect: self.mouse_effect,
             intensity_pct: self.intensity_pct.clamp(10.0, 100.0),
             speed_pct: self.speed_pct.clamp(20.0, 200.0),
             mouse_reactive: self.mouse_reactive,

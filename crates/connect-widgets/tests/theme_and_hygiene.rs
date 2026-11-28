@@ -5,7 +5,7 @@ use connect_widgets::{
     compute_accent_palette, detect_system_accent_hex, embedded_stylesheet, is_light_hex,
     normalize_hex, parse_android_hex_token, parse_android_overlay_accent_hex,
     parse_css_color_to_hex, BackdropPanel, BackdropSettings, BackdropStyle, ColorSwatchPicker,
-    ConnectThemeProvider, Icon, IconName, PersistedThemeConfig, PersistedWindowState,
+    ConnectThemeProvider, Icon, IconName, MouseEffect, PersistedThemeConfig, PersistedWindowState,
     SurfaceSettings, ThemeMode, ThemePreference, UiDensity, ACCENT_PRESETS, DEFAULT_ACCENT_HEX,
 };
 use dioxus::prelude::*;
@@ -152,7 +152,8 @@ fn renders_theme_provider_and_embedded_css() {
         },
         backdrop: BackdropSettings {
             ambient_enabled: false,
-            style: BackdropStyle::Snow,
+            style: BackdropStyle::Aurora,
+            mouse_effect: MouseEffect::Trail,
             intensity_pct: 80.0,
             speed_pct: 120.0,
             mouse_reactive: false,
@@ -165,7 +166,8 @@ fn renders_theme_provider_and_embedded_css() {
     assert!(roundtrip.reduced_motion);
     assert_eq!(roundtrip.surface.density, UiDensity::Compact);
     assert!(!roundtrip.backdrop.ambient_enabled);
-    assert_eq!(roundtrip.backdrop.style, BackdropStyle::Snow);
+    assert_eq!(roundtrip.backdrop.style, BackdropStyle::Aurora);
+    assert_eq!(roundtrip.backdrop.mouse_effect, MouseEffect::Trail);
     assert_eq!(roundtrip.backdrop.intensity_pct, 80.0);
     assert!(!roundtrip.backdrop.mouse_reactive);
 

@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 
-use super::backdrop_model::BackdropStyle;
+use super::backdrop_model::{BackdropStyle, MouseEffect};
 use super::provider::use_connect_theme;
 use crate::icons::{Icon, IconName};
 use crate::inputs::ToggleSwitch;
@@ -266,6 +266,42 @@ pub fn AppearancePopover() -> Element {
                                     style: "height:25px;padding:0 8px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;",
                                     onclick: move |_| theme.backdrop.write().style = preset,
                                     "{preset.label()}"
+                                }
+                            }
+                        }
+                        div {
+                            class: "cw-row-between cw-text-xs",
+                            style: "padding-top:4px;",
+                            span { class: "cw-text-muted", "Mouse Hover" }
+                            ToggleSwitch {
+                                small: true,
+                                checked: b.mouse_reactive,
+                                on_label: Some("On".to_string()),
+                                off_label: Some("Off".to_string()),
+                                aria_label: Some("Mouse hover effects".to_string()),
+                                on_toggle: move |next| theme.backdrop.write().mouse_reactive = next,
+                            }
+                        }
+                        div {
+                            class: "cw-preset-grid",
+                            style: if !b.mouse_reactive { "opacity:0.62;" } else { "" },
+                            for fx in MouseEffect::ALL {
+                                button {
+                                    key: "{fx.as_id()}",
+                                    r#type: "button",
+                                    aria_pressed: "{b.mouse_reactive && b.mouse_effect == fx}",
+                                    class: if b.mouse_reactive && b.mouse_effect == fx {
+                                        "cw-btn-accent cw-text-xs"
+                                    } else {
+                                        "cw-btn-standard cw-text-xs"
+                                    },
+                                    style: "height:25px;padding:0 8px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;",
+                                    onclick: move |_| {
+                                        let mut bd = theme.backdrop.write();
+                                        bd.mouse_reactive = true;
+                                        bd.mouse_effect = fx;
+                                    },
+                                    "{fx.label()}"
                                 }
                             }
                         }

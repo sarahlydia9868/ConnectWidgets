@@ -1,5 +1,5 @@
 use super::appearance::{SurfaceSettings, UiDensity};
-use super::backdrop_model::{BackdropSettings, BackdropStyle};
+use super::backdrop_model::{BackdropSettings, BackdropStyle, MouseEffect};
 use super::palette::{normalize_hex, ThemePreference, DEFAULT_ACCENT_HEX};
 
 #[derive(Clone, PartialEq, Debug)]
@@ -38,6 +38,7 @@ impl PersistedThemeConfig {
              density={}\n\
              backdrop_ambient={}\n\
              backdrop_style={}\n\
+             backdrop_mouse_effect={}\n\
              backdrop_intensity={:.0}\n\
              backdrop_speed={:.0}\n\
              backdrop_mouse={}\n",
@@ -51,6 +52,7 @@ impl PersistedThemeConfig {
             self.surface.density.as_str(),
             self.backdrop.ambient_enabled,
             self.backdrop.style.as_id(),
+            self.backdrop.mouse_effect.as_id(),
             self.backdrop.intensity_pct,
             self.backdrop.speed_pct,
             self.backdrop.mouse_reactive,
@@ -119,6 +121,10 @@ impl PersistedThemeConfig {
                 }
                 "backdrop_style" => {
                     cfg.backdrop.style = BackdropStyle::from_id(val);
+                    parsed_any = true;
+                }
+                "backdrop_mouse_effect" => {
+                    cfg.backdrop.mouse_effect = MouseEffect::from_id(val);
                     parsed_any = true;
                 }
                 "backdrop_intensity" => {

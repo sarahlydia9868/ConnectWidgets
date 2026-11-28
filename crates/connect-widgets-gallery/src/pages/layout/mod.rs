@@ -2,8 +2,8 @@ pub mod bento_carousel;
 
 use connect_widgets::{
     Accordion, AccordionItem, AnimatedBackdrop, BackdropSettings, BackdropStyle, Button,
-    ButtonVariant, Card, Divider, Expander, IconName, Panel, ResizableSplitPane, SectionHeader,
-    SplitDirection, SplitView, ToggleSwitch,
+    ButtonVariant, Card, Divider, Expander, IconName, MouseEffect, Panel, ResizableSplitPane,
+    SectionHeader, SplitDirection, SplitView, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -16,7 +16,8 @@ pub fn LayoutPage() -> Element {
     let mut split_vert = use_signal(|| false);
     let mut selected_card = use_signal(|| "a");
     let mut demo_ambient = use_signal(|| true);
-    let mut demo_backdrop = use_signal(|| BackdropStyle::Snow);
+    let mut demo_backdrop = use_signal(|| BackdropStyle::Aurora);
+    let mut demo_mouse = use_signal(|| MouseEffect::Trail);
 
     let split_btn_lbl = if pane_open() { "Hide Pane" } else { "Show Pane" };
 
@@ -62,6 +63,24 @@ pub fn LayoutPage() -> Element {
                             }
                         }
                         div {
+                            class: "cw-preset-grid",
+                            for fx in MouseEffect::ALL {
+                                button {
+                                    key: "{fx.as_id()}",
+                                    r#type: "button",
+                                    aria_pressed: "{demo_mouse() == fx}",
+                                    class: if demo_mouse() == fx {
+                                        "cw-btn-accent cw-text-xs"
+                                    } else {
+                                        "cw-btn-standard cw-text-xs"
+                                    },
+                                    style: "height:26px;padding:0 10px;border-radius:8px;font-weight:600;cursor:pointer;",
+                                    onclick: move |_| demo_mouse.set(fx),
+                                    "{fx.label()}"
+                                }
+                            }
+                        }
+                        div {
                             style: "position:relative;height:210px;border-radius:18px;overflow:hidden;\
                                     border:1px solid var(--cw-border);display:flex;align-items:center;\
                                     justify-content:center;padding:20px;",
@@ -69,6 +88,7 @@ pub fn LayoutPage() -> Element {
                                 settings: Some(BackdropSettings {
                                     ambient_enabled: demo_ambient(),
                                     style: demo_backdrop(),
+                                    mouse_effect: demo_mouse(),
                                     intensity_pct: 84.0,
                                     speed_pct: 100.0,
                                     mouse_reactive: true,
@@ -79,7 +99,7 @@ pub fn LayoutPage() -> Element {
                                 span {
                                     class: "cw-text-sm cw-text-fg",
                                     style: "font-weight:700;",
-                                    "{demo_backdrop().label()}"
+                                    "{demo_backdrop().label()} · {demo_mouse().label()}"
                                 }
                             }
                         }
