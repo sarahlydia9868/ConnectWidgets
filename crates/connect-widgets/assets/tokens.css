@@ -249,21 +249,36 @@ input[type="number"] {
   display: none;
 }
 
+.cw-scrollbar,
+.cw-root *:not(.cw-no-scrollbar) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--cw-border-strong) transparent;
+}
+
 .cw-scrollbar::-webkit-scrollbar,
 .cw-root ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 .cw-scrollbar::-webkit-scrollbar-track,
-.cw-root ::-webkit-scrollbar-track {
+.cw-root ::-webkit-scrollbar-track,
+.cw-scrollbar::-webkit-scrollbar-corner,
+.cw-root ::-webkit-scrollbar-corner {
   background: transparent;
 }
 
 .cw-scrollbar::-webkit-scrollbar-thumb,
 .cw-root ::-webkit-scrollbar-thumb {
-  background: var(--cw-border-strong);
+  background-color: var(--cw-border-strong);
+  border: 2px solid transparent;
+  background-clip: padding-box;
   border-radius: 9999px;
+}
+
+.cw-scrollbar::-webkit-scrollbar-thumb:hover,
+.cw-root ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(var(--cw-accent-border-rgb), 0.72);
 }
 
 input[type="range"].cw-range {
