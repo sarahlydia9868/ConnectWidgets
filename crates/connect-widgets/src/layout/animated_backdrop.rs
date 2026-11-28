@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use dioxus::prelude::*;
 
 use super::backdrop_script::build_backdrop_init_script;
-use crate::theme::{use_connect_theme, BackdropSettings, MouseEffect};
+use crate::theme::{use_connect_theme, BackdropSettings};
 
 static NEXT_BACKDROP_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -30,19 +30,6 @@ pub fn AnimatedBackdrop(
 
     let intensity_norm = (cfg.intensity_pct / 100.0).clamp(0.1, 1.0);
     let speed_norm = (cfg.speed_pct / 100.0).clamp(0.2, 2.0);
-    let show_orbs = if cfg.ambient_enabled {
-        intensity_norm
-    } else {
-        0.0
-    };
-
-    let dur_1 = 20.0 / speed_norm;
-    let dur_2 = 25.0 / speed_norm;
-    let dur_3 = 22.0 / speed_norm;
-    let inline_vars = format!(
-        "--cw-bd-orb-alpha:{show_orbs:.2};--cw-bd-spot-alpha:{intensity_norm:.2};\
-         --cw-bd-dur-1:{dur_1:.1}s;--cw-bd-dur-2:{dur_2:.1}s;--cw-bd-dur-3:{dur_3:.1}s;{style}"
-    );
 
     rsx! {
         div {
@@ -60,18 +47,7 @@ pub fn AnimatedBackdrop(
             "data-light-rgb": "{pal.light_rgb}",
             "data-reduced": "{reduced}",
             class: "cw-backdrop-stage {class}",
-            style: "{inline_vars}",
-            if cfg.ambient_enabled {
-                div {
-                    class: "cw-backdrop-orbs",
-                    div { class: "cw-bd-orb cw-bd-orb-1" }
-                    div { class: "cw-bd-orb cw-bd-orb-2" }
-                    div { class: "cw-bd-orb cw-bd-orb-3" }
-                }
-            }
-            if cfg.mouse_reactive && cfg.mouse_effect == MouseEffect::Spotlight {
-                div { class: "cw-bd-cursor-glow" }
-            }
+            style: "{style}",
             canvas { class: "cw-backdrop-canvas" }
         }
     }

@@ -89,6 +89,45 @@ const HELPERS_JS: &str = r#"
         ctx.fill();
     };
 
+    const drawAmbientOrbs = (intensity, isLight, rgb, lightRgb) => {
+        const diag = Math.max(w, h);
+        const orbs = [
+            [
+                w * (0.18 + 0.08 * Math.sin(phase * 0.314)),
+                h * (0.16 + 0.07 * Math.cos(phase * 0.314)),
+                diag * 0.50,
+                rgb,
+                (isLight ? 0.24 : 0.31) * intensity
+            ],
+            [
+                w * (0.84 - 0.07 * Math.sin(phase * 0.251 + 1.2)),
+                h * (0.28 + 0.08 * Math.cos(phase * 0.251 + 1.2)),
+                diag * 0.45,
+                '99, 102, 241',
+                (isLight ? 0.16 : 0.23) * intensity
+            ],
+            [
+                w * (0.48 - 0.06 * Math.cos(phase * 0.285 + 2.4)),
+                h * (0.86 - 0.07 * Math.sin(phase * 0.285 + 2.4)),
+                diag * 0.50,
+                lightRgb,
+                (isLight ? 0.20 : 0.25) * intensity
+            ]
+        ];
+        for (let i = 0; i < 3; i++) {
+            const [ox, oy, rad, col, al] = orbs[i];
+            if (al <= 0.004 || rad <= 1) continue;
+            const g = ctx.createRadialGradient(ox, oy, 0, ox, oy, rad);
+            g.addColorStop(0, `rgba(${col}, ${al.toFixed(3)})`);
+            g.addColorStop(0.45, `rgba(${col}, ${(al * 0.38).toFixed(3)})`);
+            g.addColorStop(1, `rgba(${col}, 0)`);
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(ox, oy, rad, 0, 6.283);
+            ctx.fill();
+        }
+    };
+
     const drawStarSparkle = (px, py, arm, col, alpha) => {
         const w0 = arm * 0.22;
         ctx.fillStyle = `rgba(${col}, ${alpha.toFixed(3)})`;
@@ -158,6 +197,7 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
 
             const drawFrame = (dt) => {{
                 const ds = host.dataset;
+                const ambientOn = ds.ambient === 'true';
                 const style = ds.style || 'particles';
                 const mouseFx = ds.mouseEffect || 'spotlight';
                 const intensity = Math.max(0.1, Math.min(1.0, parseFloat(ds.intensity || '0.78')));
@@ -178,21 +218,19 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                     mx += (tx - mx) * k;
                     my += (ty - my) * k;
                     moveDist = Math.hypot(mx - pmx, my - pmy);
-                    host.style.setProperty('--cw-bd-mx', mx.toFixed(1) + 'px');
-                    host.style.setProperty('--cw-bd-my', my.toFixed(1) + 'px');
                 }}
 
                 const hasScene = style !== 'none' && style !== 'ambient';
                 const hasResidual = trail.length > 0 || ripples.length > 0 || sparks.length > 0 || blooms.length > 0 || swarm.length > 0 || cParticles.length > 0;
                 const needsCanvasMouse = mouseOn && !(mouseFx === 'field' && reduced);
 
-                if (!hasScene && !needsCanvasMouse && !hasResidual) {{
+                if (!ambientOn && !hasScene && !needsCanvasMouse && !hasResidual) {{
                     if (!canvasClean) {{
                         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
                         ctx.clearRect(0, 0, w, h);
                         canvasClean = true;
                     }}
-                    return mouseOn && Math.hypot(tx - mx, ty - my) > 0.4;
+                    return false;
                 }}
 
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -200,6 +238,10 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                 canvasClean = false;
 
                 phase += dt * (reduced ? 0 : rawSpeed);
+
+                if (ambientOn) {{
+                    drawAmbientOrbs(intensity, isLight, rgb, lightRgb);
+                }}
 
                 if (hasScene) {{
                     if (!drawClassicScene(style, dt, speed, vis, mouseOn, isLight, rgb, lightRgb, baseInk)) {{
@@ -224,7 +266,8 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                 rafId = 0;
                 if (!document.body.contains(host)) {{ cleanup(); return; }}
                 if (document.visibilityState === 'hidden') return;
-                if (lastDrawTs && ts - lastDrawTs < 15.2) {{
+                const minInterval = (host.dataset.style === 'none' && !hasPtr) ? 31.0 : 15.8;
+                if (lastDrawTs && ts - lastDrawTs < minInterval) {{
                     rafId = requestAnimationFrame(loop);
                     return;
                 }}
@@ -252,18 +295,15 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                     if (!hasPtr) {{
                         mx = x; my = y; pmx = x; pmy = y;
                         hasPtr = true;
-                        host.setAttribute('data-has-pointer', 'true');
                     }}
                     tx = x; ty = y;
                     if (host.dataset.mouse === 'true') ensureLoop();
                 }} else if (hasPtr) {{
                     hasPtr = false;
-                    host.setAttribute('data-has-pointer', 'false');
                 }}
             }};
             const onLeave = () => {{
                 hasPtr = false;
-                host.setAttribute('data-has-pointer', 'false');
             }};
             const onVis = () => {{ if (document.visibilityState === 'visible') {{ lastTs = 0; ensureLoop(); }} }};
 
@@ -275,7 +315,7 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
             const mo = new MutationObserver(() => {{ drawFrame(0.016); ensureLoop(); }});
             mo.observe(host, {{
                 attributes: true,
-                attributeFilter: ['data-style', 'data-mouse', 'data-mouse-effect', 'data-intensity', 'data-speed', 'data-mode', 'data-rgb', 'data-light-rgb', 'data-reduced']
+                attributeFilter: ['data-ambient', 'data-style', 'data-mouse', 'data-mouse-effect', 'data-intensity', 'data-speed', 'data-mode', 'data-rgb', 'data-light-rgb', 'data-reduced']
             }});
             ensureLoop();
         }})();
