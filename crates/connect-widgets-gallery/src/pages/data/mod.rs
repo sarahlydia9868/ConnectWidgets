@@ -1,0 +1,207 @@
+pub mod charts_and_kanban;
+pub mod filter_master;
+pub mod json_transfer;
+pub mod radar_metrics;
+pub mod storage_propgrid;
+
+use connect_widgets::{
+    BadgeSeverity, ColumnAlign, DataTable, IconName, ListItem, ListView, PivotTabs, PresenceStatus,
+    PropertyEntry, PropertyList, SectionHeader, TabOption, TableCell, TableColumn, TableRow,
+    TagChip, TreeNode, TreeView,
+};
+use dioxus::prelude::*;
+
+use crate::sample_card::{ControlSampleCard, SampleGrid};
+
+#[component]
+pub fn DataPage() -> Element {
+    let mut section = use_signal(|| "tables".to_string());
+
+    rsx! {
+        div {
+            class: "cw-stack-lg cw-w-full",
+            div {
+                class: "cw-row-between",
+                SectionHeader { title: "Data & Charts".to_string() }
+                PivotTabs {
+                    tabs: vec![
+                        TabOption::new("tables", "Tables & Trees"),
+                        TabOption::new("inspectors", "Inspectors & Logs"),
+                        TabOption::new("charts", "Charts & Metrics"),
+                    ],
+                    active_tab: section(),
+                    on_change: move |t| section.set(t),
+                }
+            }
+
+            match section().as_str() {
+                "inspectors" => rsx! {
+                    SampleGrid {
+                        storage_propgrid::StorageAndPropGridSection {}
+                        json_transfer::JsonAndTransferSection {}
+                        charts_and_kanban::KanbanAndVirtualLogSection {}
+                    }
+                },
+                "charts" => rsx! {
+                    SampleGrid {
+                        charts_and_kanban::ChartsAndTelemetrySection {}
+                        radar_metrics::RadarMetricsDemoSection {}
+                    }
+                },
+                _ => rsx! { TablesAndTreesSection {} },
+            }
+        }
+    }
+}
+
+#[component]
+fn TablesAndTreesSection() -> Element {
+    let mut selected_rows = use_signal(|| vec!["1".to_string()]);
+    let mut selected_node = use_signal(|| "win".to_string());
+    let mut selected_member = use_signal(|| "m1".to_string());
+    let mut tags = use_signal(|| {
+        vec![
+            "Desktop".to_string(),
+            "WebAssembly".to_string(),
+            "Mobile".to_string(),
+            "Zero-Node CSS".to_string(),
+        ]
+    });
+
+    rsx! {
+        SampleGrid {
+            ControlSampleCard {
+                full_span: true,
+                title: "DataTable".to_string(),
+                code: "DataTable {\n    selectable: true,\n    selected_row_ids: selected_rows(),\n    on_selection_change: Some(EventHandler::new(move |ids| selected_rows.set(ids))),\n    columns: cols,\n    rows: rows,\n}".to_string(),
+                DataTable {
+                    selectable: true,
+                    selected_row_ids: selected_rows(),
+                    on_selection_change: Some(EventHandler::new(move |ids| selected_rows.set(ids))),
+                    columns: vec![
+                        TableColumn::new("name", "Component", true),
+                        TableColumn::new("cat", "Module", true),
+                        TableColumn::new("size", "Footprint", true).with_align(ColumnAlign::Right),
+                        TableColumn::new("status", "Status", false).with_align(ColumnAlign::Center),
+                    ],
+                    rows: vec![
+                        TableRow {
+                            id: "1".into(),
+                            cells: vec![
+                                TableCell::plain("ResizableWindow").bold(),
+                                TableCell::plain("windows"),
+                                TableCell::plain("4.4").mono(),
+                                TableCell::badge("Stable", BadgeSeverity::Success),
+                            ],
+                        },
+                        TableRow {
+                            id: "2".into(),
+                            cells: vec![
+                                TableCell::plain("NavigationView").bold(),
+                                TableCell::plain("navigation"),
+                                TableCell::plain("4.2").mono(),
+                                TableCell::badge("Stable", BadgeSeverity::Success),
+                            ],
+                        },
+                        TableRow {
+                            id: "3".into(),
+                            cells: vec![
+                                TableCell::plain("DataTable").bold(),
+                                TableCell::plain("data"),
+                                TableCell::plain("3.8").mono(),
+                                TableCell::badge("Stable", BadgeSeverity::Success),
+                            ],
+                        },
+                        TableRow {
+                            id: "4".into(),
+                            cells: vec![
+                                TableCell::plain("CommandPalette").bold(),
+                                TableCell::plain("overlays"),
+                                TableCell::plain("3.1").mono(),
+                                TableCell::badge("Stable", BadgeSeverity::Success),
+                            ],
+                        },
+                    ],
+                }
+            }
+
+            ControlSampleCard {
+                full_span: true,
+                title: "TreeView, ListView & TagChip".to_string(),
+                code: "TreeView { nodes: tree, selected_id: Some(selected_node()), on_select_node: move |id| selected_node.set(id) }\nListView { items: members, selected_id: Some(selected_member()), on_select: move |id| selected_member.set(id) }".to_string(),
+                div {
+                    class: "cw-grid-2",
+                    TreeView {
+                        default_expanded_ids: vec!["crates".into(), "windows".into()],
+                        selected_id: Some(selected_node()),
+                        on_select_node: move |id| selected_node.set(id),
+                        nodes: vec![TreeNode::new("crates", "crates/connect-widgets")
+                            .with_icon(IconName::Folder)
+                            .with_children(vec![
+                                TreeNode::new("windows", "src/windows")
+                                    .with_icon(IconName::Folder)
+                                    .with_children(vec![
+                                        TreeNode::new("win", "resizable_window.rs").with_icon(IconName::FileCode),
+                                        TreeNode::new("flt", "floating_window.rs").with_icon(IconName::FileCode),
+                                    ]),
+                                TreeNode::new("lib", "src/lib.rs").with_icon(IconName::FileCode),
+                            ])],
+                    }
+
+                    div {
+                        class: "cw-stack-md",
+                        ListView {
+                            selected_id: Some(selected_member()),
+                            on_select: move |id| selected_member.set(id),
+                            items: vec![
+                                ListItem::new("m1", "Sarah Lydia")
+                                    .with_subtitle("Design Systems Lead")
+                                    .with_avatar("Sarah Lydia", PresenceStatus::Online),
+                                ListItem::new("m2", "Alex Morgan")
+                                    .with_subtitle("Rust Systems Engineer")
+                                    .with_avatar("Alex Morgan", PresenceStatus::Busy),
+                            ],
+                        }
+
+                        div {
+                            class: "cw-row-wrap",
+                            for tag in tags.read().clone() {
+                                {
+                                    let t_lbl = tag.clone();
+                                    let t_rm = tag.clone();
+                                    rsx! {
+                                        TagChip {
+                                            key: "{t_lbl}",
+                                            label: t_lbl,
+                                            on_remove: Some(EventHandler::new(move |_| {
+                                                tags.write().retain(|x| x != &t_rm);
+                                            })),
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            ControlSampleCard {
+                full_span: true,
+                title: "PropertyList".to_string(),
+                code: "PropertyList {\n    title: Some(\"Crate Metadata\".into()),\n    entries: vec![PropertyEntry::new(\"id\", \"Package\", \"connect-widgets\").mono().copyable()],\n}".to_string(),
+                PropertyList {
+                    title: Some("Workspace Crate Metadata".to_string()),
+                    entries: vec![
+                        PropertyEntry::new("pkg", "Crate Name", "connect-widgets").mono().copyable(),
+                        PropertyEntry::new("framework", "Runtime", "Dioxus 0.6 VirtualDom"),
+                        PropertyEntry::new("targets", "Targets", "Desktop · Web · Android · iOS"),
+                        PropertyEntry::new("safety", "Unsafe Code", "Forbid")
+                            .with_badge(BadgeSeverity::Success),
+                    ],
+                }
+            }
+
+            filter_master::FilterMasterSection {}
+        }
+    }
+}

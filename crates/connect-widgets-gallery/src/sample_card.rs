@@ -1,4 +1,4 @@
-use connect_widgets::{CodeBlock, Expander, Card, IconName};
+use connect_widgets::{Card, CodeBlock, Expander, IconName};
 use dioxus::prelude::*;
 
 #[component]
@@ -14,7 +14,7 @@ pub fn SampleGrid(children: Element) -> Element {
 #[component]
 pub fn ControlSampleCard(
     title: String,
-    description: String,
+    #[props(default)] description: Option<String>,
     code: String,
     #[props(default = false)] full_span: bool,
     #[props(default)] options_slot: Option<Element>,
@@ -32,10 +32,12 @@ pub fn ControlSampleCard(
                     style: "font-weight:700;letter-spacing:-0.01em;margin:0;",
                     "{title}"
                 }
-                p {
-                    class: "cw-text-xs cw-text-muted",
-                    style: "margin-top:2px;",
-                    "{description}"
+                if let Some(desc) = description.filter(|d| !d.is_empty()) {
+                    p {
+                        class: "cw-text-xs cw-text-muted",
+                        style: "margin-top:2px;",
+                        "{desc}"
+                    }
                 }
             }
 

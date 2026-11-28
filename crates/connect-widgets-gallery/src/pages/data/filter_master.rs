@@ -17,11 +17,11 @@ struct ServiceRecord {
 }
 
 #[component]
-pub fn CollectionsStudioDemoSection() -> Element {
+pub fn FilterMasterSection() -> Element {
     let services = [
         ServiceRecord { id: "svc-win", name: "WinRT Accent Watcher", platform: "Windows", status: "Active", latency: "0.3 ms", severity: BadgeSeverity::Success },
         ServiceRecord { id: "svc-and", name: "Material You Bridge", platform: "Android", status: "Active", latency: "0.6 ms", severity: BadgeSeverity::Success },
-        ServiceRecord { id: "svc-wasm", name: "WebGL Glass Compositor", platform: "Web", status: "Staging", latency: "1.4 ms", severity: BadgeSeverity::Caution },
+        ServiceRecord { id: "svc-wasm", name: "WebGL Surface Compositor", platform: "Web", status: "Staging", latency: "1.4 ms", severity: BadgeSeverity::Caution },
         ServiceRecord { id: "svc-ios", name: "CoreAnimation Layer", platform: "iOS", status: "Active", latency: "0.5 ms", severity: BadgeSeverity::Accent },
     ];
 
@@ -65,8 +65,7 @@ pub fn CollectionsStudioDemoSection() -> Element {
     rsx! {
         ControlSampleCard {
             full_span: true,
-            title: "FilterPillBar & MasterDetailView (Structured Query Pills + Split Inspector)".to_string(),
-            description: "Build multi-clause query pills via the anchored + Add Filter popover and inspect matching records inside a keyboard-navigable MasterDetailView.".to_string(),
+            title: "FilterPillBar & MasterDetailView".to_string(),
             code: "FilterPillBar { fields, criteria: criteria(), on_change: move |next| criteria.set(next) }\nMasterDetailView { items: master_items, selected_id: selected_id(), on_select: move |id| selected_id.set(Some(id)), DetailPane {} }".to_string(),
             div {
                 class: "cw-stack-md cw-w-full",
@@ -89,15 +88,15 @@ pub fn CollectionsStudioDemoSection() -> Element {
                             title: Some(rec.name.to_string()),
                             entries: vec![
                                 PropertyEntry::new("id", "Service ID", rec.id).mono().copyable(),
-                                PropertyEntry::new("plat", "Target Platform", rec.platform),
+                                PropertyEntry::new("plat", "Platform", rec.platform),
                                 PropertyEntry::new("lat", "Frame Budget", rec.latency).mono(),
-                                PropertyEntry::new("st", "Health Channel", rec.status).with_badge(rec.severity),
+                                PropertyEntry::new("st", "Status", rec.status).with_badge(rec.severity),
                             ],
                         }
                     } else {
                         div {
                             class: "cw-text-xs cw-text-muted",
-                            "Clear or adjust filters to inspect service records."
+                            "No matching records."
                         }
                     }
                 }

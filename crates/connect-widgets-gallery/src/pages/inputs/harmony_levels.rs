@@ -23,9 +23,8 @@ pub fn HarmonyAndLevelsDemoSection() -> Element {
     rsx! {
         ControlSampleCard {
             full_span: true,
-            title: "LevelsHistogram & ColorHarmonyStrip (Tonal Curve & Palette Synthesis)".to_string(),
-            description: "Drag Black, Midtone Gamma, and White stops under the SVG luminance histogram, or click any synthesized harmony swatch to update the live app accent.".to_string(),
-            code: "LevelsHistogram { bins, value: levels(), on_change: Some(EventHandler::new(move |l| levels.set(l))) }\nColorHarmonyStrip { seed_hex: accent(), default_rule: HarmonyRule::Triadic, on_pick_hex: Some(EventHandler::new(apply_hex)) }".to_string(),
+            title: "LevelsHistogram & ColorHarmonyStrip".to_string(),
+            code: "LevelsHistogram { bins, value: levels(), on_change: Some(EventHandler::new(move |l| levels.set(l))) }\nColorHarmonyStrip { seed_hex: accent(), default_rule: HarmonyRule::Analogous, on_pick_hex: Some(EventHandler::new(apply_hex)) }".to_string(),
             div {
                 class: "cw-grid-2 cw-w-full",
                 LevelsHistogram {

@@ -28,18 +28,18 @@ pub fn StudioPanelsDemoSection() -> Element {
     let mut active_tool = use_signal(|| "select".to_string());
     let mut selected_node = use_signal(|| Some("arm-r".to_string()));
     let mut selected_asset = use_signal(|| Some("spr-hero".to_string()));
-    let mut last_inserted = use_signal(|| "None yet".to_string());
+    let mut last_inserted = use_signal(|| "None".to_string());
     let mut slice_spec = use_signal(SliceGridSpec::default);
     let mut selected_slices = use_signal(|| vec![0_usize, 1, 2, 3]);
     let mut comp_layers = use_signal(|| {
         vec![
-            LayerStackEntry::new("l-glow", "Specular Rim Highlight", "#38bdf8")
+            LayerStackEntry::new("l-glow", "Rim Highlight", "#38bdf8")
                 .with_blend(BlendMode::Screen)
                 .with_opacity(82.0),
-            LayerStackEntry::new("l-char", "Hero Character Pass", "#6366f1")
+            LayerStackEntry::new("l-char", "Character Pass", "#6366f1")
                 .with_blend(BlendMode::Normal)
                 .with_opacity(100.0),
-            LayerStackEntry::new("l-ao", "Contact Shadow Pass", "#a855f7")
+            LayerStackEntry::new("l-ao", "Contact Shadow", "#a855f7")
                 .with_blend(BlendMode::Multiply)
                 .with_opacity(64.0),
         ]
@@ -84,7 +84,7 @@ pub fn StudioPanelsDemoSection() -> Element {
         AssetTile::new("fx-spark", "Burst Spark", "#f59e0b")
             .with_category("VFX")
             .with_dimensions(96, 96),
-        AssetTile::new("ui-badge", "Glass Pill", "#10b981")
+        AssetTile::new("ui-badge", "Status Pill", "#10b981")
             .with_category("UI")
             .with_dimensions(240, 64),
     ];
@@ -92,8 +92,7 @@ pub fn StudioPanelsDemoSection() -> Element {
     rsx! {
         ControlSampleCard {
             full_span: true,
-            title: "ToolDock & HierarchyTree (Shortcut Tool Palette & Reorderable Parent–Child Tree)".to_string(),
-            description: "General-purpose tool switcher with shortcut badges, paired with a drag-reorderable hierarchy tree (hold Alt while dropping to nest inside a parent, or toggle Eye / Lock per node).".to_string(),
+            title: "ToolDock & HierarchyTree".to_string(),
             code: "ToolDock { items: tool_items, active_id: active_tool() }\nHierarchyTree { nodes: nodes(), selected_id: selected_node() }".to_string(),
             div {
                 class: "cw-stack",
@@ -127,8 +126,7 @@ pub fn StudioPanelsDemoSection() -> Element {
 
         ControlSampleCard {
             full_span: true,
-            title: "LayerStackPanel & BlendMode (Compositor Blend Stack)".to_string(),
-            description: "Compositing layer stack with CSS mix-blend-mode selector (Normal, Multiply, Screen, Overlay, Color Dodge, Difference), per-layer opacity slider, Eye/Lock toggles, and z-order reordering.".to_string(),
+            title: "LayerStackPanel".to_string(),
             code: "LayerStackPanel {\n    layers: comp_layers(),\n    selected_id: sel_comp_layer(),\n    on_change: Some(EventHandler::new(move |next| comp_layers.set(next))),\n}".to_string(),
             LayerStackPanel {
                 layers: comp_layers(),
@@ -140,18 +138,17 @@ pub fn StudioPanelsDemoSection() -> Element {
 
         ControlSampleCard {
             full_span: true,
-            title: "AssetTileGrid & GridSlicePreview (Asset Browser & Region-Grid Sheet Slicer)".to_string(),
-            description: "Filterable transparency-aware asset browser grid paired with an interactive Rows × Columns region slicer for spritesheets, icon atlases, and tilemaps.".to_string(),
+            title: "AssetTileGrid & GridSlicePreview".to_string(),
             code: "AssetTileGrid {\n    tiles: asset_tiles,\n    selected_id: selected_asset(),\n    action_label: Some(\"Insert\".into()),\n}\nGridSlicePreview {\n    spec: slice_spec(),\n    selected_indices: selected_slices(),\n}".to_string(),
             div {
                 class: "cw-stack",
                 style: "gap:14px;",
                 div {
                     class: "cw-row-between",
-                    span { class: "cw-label-caps", "Asset Browser" }
+                    span { class: "cw-label-caps", "Assets" }
                     InfoBadge {
                         value: format!(
-                            "Last action: {} · Selected frames: {}",
+                            "Last: {} · Frames: {}",
                             last_inserted(),
                             selected_slices().len()
                         ),
@@ -163,7 +160,7 @@ pub fn StudioPanelsDemoSection() -> Element {
                     selected_id: selected_asset(),
                     action_label: Some("Insert".to_string()),
                     on_select: Some(EventHandler::new(move |id| selected_asset.set(Some(id)))),
-                    on_activate: Some(EventHandler::new(move |id| last_inserted.set(format!("Inserted {id}")))),
+                    on_activate: Some(EventHandler::new(move |id| last_inserted.set(id))),
                 }
                 GridSlicePreview {
                     spec: slice_spec(),

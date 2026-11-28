@@ -1,21 +1,23 @@
 use connect_widgets::{
-    use_connect_theme, AutoSuggestBox, BadgeSeverity, BreadcrumbBar, BreadcrumbEntry, Button,
-    ButtonVariant, CommandPalette, CommandPaletteItem, ConnectThemeProvider, ControlSize,
-    AppearancePopover, IconButton, IconName, InfoBadge, Kbd, NavGroup, NavItem,
+    use_connect_theme, AppearancePopover, AutoSuggestBox, BadgeSeverity, BreadcrumbBar,
+    BreadcrumbEntry, Button, ButtonVariant, CommandPalette, CommandPaletteItem,
+    ConnectThemeProvider, ControlSize, IconButton, IconName, InfoBadge, Kbd, NavGroup, NavItem,
     NavigationView, NotificationCenterPopover, ShortcutBinding, ShortcutGroup, ShortcutSheetModal,
     SuggestionItem, ThemeMode, ToastProvider, ACCENT_PRESETS, CONNECT_WIDGETS_VERSION,
 };
 use dioxus::prelude::*;
 
 use crate::pages::{
-    basic_input::BasicInputPage,
-    canvas_motion_page::CanvasMotionPage,
-    collections_and_dialogs::{CollectionsPage, DialogsFlyoutsPage},
+    appearance::AppearancePage,
+    data::DataPage,
+    feedback::FeedbackPage,
     home::{GalleryPageId, HomeOverviewPage, GALLERY_CATEGORIES},
-    nav_and_layout::{LayoutPage, NavigationPage},
-    status_and_theme::{StatusInfoPage, ThemingPage},
-    text_and_date::{DateTimePage, TextFieldsPage},
-    windows_page::WindowsPage,
+    inputs::InputsPage,
+    layout::LayoutPage,
+    navigation::NavigationPage,
+    overlays::OverlaysPage,
+    studio::StudioPage,
+    windows::WindowsPage,
 };
 
 #[component]
@@ -41,70 +43,48 @@ fn GalleryShell() -> Element {
 
     let shortcut_groups = vec![
         ShortcutGroup::new(
-            "Global Shell",
+            "Global",
             vec![
-                ShortcutBinding::new(vec!["Ctrl", "K"], "Open Command Palette"),
-                ShortcutBinding::new(vec!["Ctrl", "/"], "Open Keyboard Shortcuts"),
-                ShortcutBinding::new(vec!["Esc"], "Dismiss Modal / Flyout / Radial Menu"),
+                ShortcutBinding::new(vec!["Ctrl", "K"], "Command Palette"),
+                ShortcutBinding::new(vec!["Ctrl", "/"], "Keyboard Shortcuts"),
+                ShortcutBinding::new(vec!["Esc"], "Dismiss Overlay"),
             ],
         )
         .with_icon(IconName::Compass),
         ShortcutGroup::new(
-            "2D Canvas & Gizmo",
+            "Canvas & Studio",
             vec![
-                ShortcutBinding::new(vec!["Shift", "Drag"], "Snap Rotation 15° / Skew 5° / Marquee"),
-                ShortcutBinding::new(vec!["Alt", "Drag"], "Resize Symmetrically Around Pivot"),
-                ShortcutBinding::new(vec!["Double-Click"], "Reset Pivot Stationary to (50%, 50%)"),
+                ShortcutBinding::new(vec!["Shift", "Drag"], "Snap Rotation 15° / Skew 5°"),
+                ShortcutBinding::new(vec!["Alt", "Drag"], "Symmetric Resize"),
+                ShortcutBinding::new(vec!["Double-Click"], "Reset Pivot / Toggle Keyframe"),
             ],
         )
         .with_icon(IconName::Sparkles),
         ShortcutGroup::new(
-            "Timeline & Curve Editor",
+            "Windows",
             vec![
-                ShortcutBinding::new(vec!["Double-Click"], "Insert / Toggle Keyframe on Curve"),
-                ShortcutBinding::new(vec!["Shift", "Scrub"], "5× Coarse Numeric Scrubbing"),
-                ShortcutBinding::new(vec!["Alt", "Scrub"], "0.1× Precision Numeric Scrubbing"),
-            ],
-        )
-        .with_icon(IconName::Film),
-        ShortcutGroup::new(
-            "Windows & Overlays",
-            vec![
-                ShortcutBinding::new(vec!["Drag Edge"], "Aero-Snap Window Left / Right / Maximize"),
-                ShortcutBinding::new(vec!["Right-Click"], "Open ContextMenuArea / RadialPieMenu"),
-                ShortcutBinding::new(vec!["←", "→"], "Step BeforeAfterSlider Split Handle"),
+                ShortcutBinding::new(vec!["Drag Edge"], "Snap Left / Right / Maximize"),
+                ShortcutBinding::new(vec!["Right-Click"], "Context / Radial Menu"),
             ],
         )
         .with_icon(IconName::AppWindow),
     ];
 
     let mut palette_items = vec![
-        CommandPaletteItem::new("cmd:shortcuts", "Show Keyboard Shortcuts Cheat-Sheet")
+        CommandPaletteItem::new("cmd:shortcuts", "Keyboard Shortcuts")
             .with_group("Workspace")
             .with_icon(IconName::Terminal)
-            .with_shortcut("Ctrl+/")
-            .with_keywords(vec!["keys".into(), "help".into(), "hotkeys".into()]),
-        CommandPaletteItem::new("cmd:toggle-mode", "Toggle Dark / Light Surface Mode")
+            .with_shortcut("Ctrl+/"),
+        CommandPaletteItem::new("cmd:toggle-mode", "Toggle Dark / Light Mode")
             .with_group("Appearance")
-            .with_icon(IconName::Palette)
-            .with_keywords(vec!["theme".into(), "dark".into(), "light".into()]),
-        CommandPaletteItem::new(
-            "cmd:toggle-auto-accent",
-            "Toggle Auto System Accent (Windows / Android)",
-        )
-        .with_group("Appearance")
-        .with_icon(IconName::Sparkles)
-        .with_keywords(vec![
-            "accent".into(),
-            "windows".into(),
-            "android".into(),
-            "system".into(),
-        ]),
+            .with_icon(IconName::Palette),
+        CommandPaletteItem::new("cmd:toggle-auto-accent", "Toggle Auto System Accent")
+            .with_group("Appearance")
+            .with_icon(IconName::Sparkles),
         CommandPaletteItem::new("cmd:toggle-motion", "Toggle Reduced Motion")
             .with_group("Appearance")
-            .with_icon(IconName::Sparkles)
-            .with_keywords(vec!["animation".into(), "accessibility".into()]),
-        CommandPaletteItem::new("nav:home", "All Controls Overview")
+            .with_icon(IconName::Sparkles),
+        CommandPaletteItem::new("nav:home", "Overview")
             .with_group("Categories")
             .with_icon(IconName::Home),
     ];
@@ -132,10 +112,10 @@ fn GalleryShell() -> Element {
 
     let crumbs = match active_cat {
         Some(cat) => vec![
-            BreadcrumbEntry::new("home", "All Controls", true),
+            BreadcrumbEntry::new("home", "Overview", true),
             BreadcrumbEntry::new(cat.id.as_id(), cat.title, false),
         ],
-        None => vec![BreadcrumbEntry::new("home", "All Controls", false)],
+        None => vec![BreadcrumbEntry::new("home", "Overview", false)],
     };
 
     let nav_items: Vec<NavItem> = GALLERY_CATEGORIES
@@ -149,11 +129,7 @@ fn GalleryShell() -> Element {
         .collect();
 
     let is_dark = *theme.mode.read() == ThemeMode::Dark;
-    let mode_lbl = if is_dark {
-        "Switch to Light mode"
-    } else {
-        "Switch to Dark mode"
-    };
+    let mode_lbl = if is_dark { "Light mode" } else { "Dark mode" };
     let active_hex = theme.accent_hex.read().to_ascii_lowercase();
     let is_auto_accent = *theme.auto_accent.read();
 
@@ -177,7 +153,7 @@ fn GalleryShell() -> Element {
                 brand_title: "ConnectWidgets".to_string(),
                 search_slot: Some(rsx! {
                     AutoSuggestBox {
-                        placeholder: "Find a control...".to_string(),
+                        placeholder: "Search controls...".to_string(),
                         value: search_query(),
                         on_change: move |q| search_query.set(q),
                         suggestions: suggestions,
@@ -192,11 +168,11 @@ fn GalleryShell() -> Element {
                 groups: vec![
                     NavGroup::new(
                         "overview",
-                        vec![NavItem::new("home", "All Controls").with_icon(IconName::Home)],
+                        vec![NavItem::new("home", "Overview").with_icon(IconName::Home)],
                     ),
-                    NavGroup::new("controls", nav_items).with_title("Controls"),
+                    NavGroup::new("controls", nav_items).with_title("Categories"),
                 ],
-                footer_items: vec![NavItem::new("theming", "Theming & Tokens").with_icon(IconName::Palette)],
+                footer_items: vec![NavItem::new("appearance", "Appearance").with_icon(IconName::Palette)],
                 active_item_id: current.as_id().to_string(),
                 on_select_item: move |id: String| active_page.set(GalleryPageId::from_id(&id)),
                 top_bar_slot: Some(rsx! {
@@ -215,7 +191,7 @@ fn GalleryShell() -> Element {
                                 left_icon: Some(IconName::Search),
                                 onclick: move |_| palette_open.set(true),
                                 span { class: "cw-row", style: "gap:6px;",
-                                    span { "Quick Jump" }
+                                    span { "Search" }
                                     Kbd { "Ctrl+K" }
                                 }
                             }
@@ -224,7 +200,7 @@ fn GalleryShell() -> Element {
                                 class: "cw-accent-dots",
                                 button {
                                     r#type: "button",
-                                    title: "Auto system accent (Windows / Android)",
+                                    title: "Auto system accent",
                                     aria_label: "Auto system accent",
                                     aria_pressed: "{is_auto_accent}",
                                     class: if is_auto_accent {
@@ -268,7 +244,6 @@ fn GalleryShell() -> Element {
                             }
 
                             NotificationCenterPopover {}
-
                             AppearancePopover {}
 
                             Button {
@@ -302,17 +277,15 @@ fn GalleryShell() -> Element {
                     GalleryPageId::Home => rsx! {
                         HomeOverviewPage { on_navigate: move |p| active_page.set(p) }
                     },
+                    GalleryPageId::Inputs => rsx! { InputsPage {} },
                     GalleryPageId::Windows => rsx! { WindowsPage {} },
-                    GalleryPageId::BasicInput => rsx! { BasicInputPage {} },
-                    GalleryPageId::TextFields => rsx! { TextFieldsPage {} },
-                    GalleryPageId::DateTime => rsx! { DateTimePage {} },
+                    GalleryPageId::Overlays => rsx! { OverlaysPage {} },
                     GalleryPageId::Navigation => rsx! { NavigationPage {} },
                     GalleryPageId::Layout => rsx! { LayoutPage {} },
-                    GalleryPageId::Collections => rsx! { CollectionsPage {} },
-                    GalleryPageId::DialogsFlyouts => rsx! { DialogsFlyoutsPage {} },
-                    GalleryPageId::StatusInfo => rsx! { StatusInfoPage {} },
-                    GalleryPageId::CanvasMotion => rsx! { CanvasMotionPage {} },
-                    GalleryPageId::Theming => rsx! { ThemingPage {} },
+                    GalleryPageId::Data => rsx! { DataPage {} },
+                    GalleryPageId::Feedback => rsx! { FeedbackPage {} },
+                    GalleryPageId::Studio => rsx! { StudioPage {} },
+                    GalleryPageId::Appearance => rsx! { AppearancePage {} },
                 }
             }
 
@@ -357,9 +330,9 @@ mod tests {
         let mut vdom = VirtualDom::new(PlaygroundApp);
         vdom.rebuild_in_place();
         let html = dioxus_ssr::render(&vdom);
-        assert!(html.contains("Reusable UI Component Gallery"));
-        assert!(html.contains("All Control Categories"));
-        assert!(html.contains("Windows &amp; Shells") || html.contains("Windows & Shells"));
+        assert!(html.contains("ConnectWidgets"));
+        assert!(html.contains("Inputs &amp; Pickers") || html.contains("Inputs & Pickers"));
+        assert!(html.contains("Windows &amp; Workspace") || html.contains("Windows & Workspace"));
         assert!(html.contains("ResizableWindow"));
     }
 }

@@ -11,8 +11,8 @@ pub fn UndoAndMacroDemoSection() -> Element {
         vec![
             HistoryEntry::new("h1", "Import Sprite Sheet", "10:14:02", "12 slices"),
             HistoryEntry::new("h2", "Rotate Hero +15°", "10:14:19", "Δrot +15°"),
-            HistoryEntry::new("h3", "Relocate Stationary Pivot", "10:14:41", "pivot (0.2, 0.8)"),
-            HistoryEntry::new("h4", "Apply Frosted Glow Layer", "10:15:05", "Screen 80%"),
+            HistoryEntry::new("h3", "Relocate Pivot", "10:14:41", "pivot (0.2, 0.8)"),
+            HistoryEntry::new("h4", "Apply Rim Highlight", "10:15:05", "Screen 80%"),
         ]
     });
     let mut cursor = use_signal(|| 3_usize);
@@ -27,7 +27,6 @@ pub fn UndoAndMacroDemoSection() -> Element {
         ControlSampleCard {
             full_span: true,
             title: "UndoHistoryPanel & MacroActionStrip".to_string(),
-            description: "Click any snapshot to time-travel non-destructively, then trigger a batch studio macro to observe automatic history branching.".to_string(),
             code: "UndoHistoryPanel { entries: stack(), cursor: cursor(), on_jump: move |idx| cursor.set(idx) }\nMacroActionStrip { macros, on_trigger: move |id| {} }".to_string(),
             div {
                 class: "cw-grid-2 cw-w-full",

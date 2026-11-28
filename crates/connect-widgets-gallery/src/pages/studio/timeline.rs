@@ -272,8 +272,7 @@ pub fn StudioTimelineSampleCard() -> Element {
     rsx! {
         ControlSampleCard {
             full_span: true,
-            title: "StudioTimeline (Multi-Track Clips, Keyframes & Loop Range)".to_string(),
-            description: "Reusable timeline widget with keyframe markers (drag to retime, double-click marker to cycle Linear/Ease/Hold, double-click keyframe lane to insert/remove), FPS snapping, loop work-area handles, zoom, and visibility/lock states.".to_string(),
+            title: "StudioTimeline".to_string(),
             code: "StudioTimeline {\n    duration: 12.0,\n    playhead: playhead(),\n    snap_fps: Some(24),\n    work_area: Some((1.0, 10.5)),\n    show_track_toggles: true,\n    on_scrub: move |t| playhead.set(t),\n    tracks: vec![\n        TimelineTrack::new(\"transform\", \"Transform\", \"#f59e0b\")\n            .with_keyframes(vec![TimelineKeyframe::new(\"k0\", 0.8), TimelineKeyframe::new(\"k1\", 4.2)]),\n    ],\n}".to_string(),
             div {
                 class: "cw-stack",

@@ -26,8 +26,7 @@ pub fn PixelAndNineSliceDemoSection() -> Element {
     rsx! {
         ControlSampleCard {
             full_span: true,
-            title: "TileGridEditor (Symmetry Pixel & Tilemap Painter with BFS Flood Fill)".to_string(),
-            description: "Click and drag to paint sprites or tilemaps with Mirror X / Mirror Y symmetry, BFS Flood Fill Bucket, Eyedropper color pickup, and frosted color popover.".to_string(),
+            title: "TileGridEditor".to_string(),
             code: "TileGridEditor {\n    model: grid(),\n    on_change: Some(EventHandler::new(move |next| grid.set(next))),\n}".to_string(),
             TileGridEditor {
                 model: grid(),
@@ -37,8 +36,7 @@ pub fn PixelAndNineSliceDemoSection() -> Element {
 
         ControlSampleCard {
             full_span: true,
-            title: "NineSliceEditor (Scalable UI Sprite Border Slicer)".to_string(),
-            description: "Drag the 4 cyan inset guides (Left, Right, Top, Bottom) to define unstretched corner regions and inspect live frame scaling.".to_string(),
+            title: "NineSliceEditor".to_string(),
             code: "NineSliceEditor {\n    value: insets(),\n    on_change: Some(EventHandler::new(move |next| insets.set(next))),\n}".to_string(),
             NineSliceEditor {
                 value: insets(),

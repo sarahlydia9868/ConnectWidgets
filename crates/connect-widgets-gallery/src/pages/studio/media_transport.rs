@@ -1,6 +1,7 @@
 use connect_widgets::{
-    evaluate_eq_response_db, EqBand, EqBandKind, ParametricEqGraph, SpectrumBars, SubtitleCue,
-    SubtitleCueEditor, TimelineMarker, TimelineMarkerBar, TransportControlBar,
+    evaluate_eq_response_db, AudioWaveformScrubber, EqBand, EqBandKind, ParametricEqGraph,
+    SpectrumBars, SubtitleCue, SubtitleCueEditor, TimelineMarker, TimelineMarkerBar,
+    TransportControlBar,
 };
 use dioxus::prelude::*;
 
@@ -12,6 +13,16 @@ pub fn MediaTransportDemoSection() -> Element {
     let mut playing = use_signal(|| false);
     let mut looping = use_signal(|| true);
     let mut speed = use_signal(|| 1.0_f64);
+    let mut wave_time = use_signal(|| 3.6_f64);
+    let mut loop_win = use_signal(|| (2.0_f64, 9.2_f64));
+
+    let peaks: Vec<f32> = (0..72)
+        .map(|i| {
+            let t = i as f32 * 0.27;
+            ((t.sin().abs() * 0.65) + ((t * 2.3).cos().abs() * 0.32)).clamp(0.1, 0.98)
+        })
+        .collect();
+
     let mut markers = use_signal(|| {
         vec![
             TimelineMarker::new("m1", 1.2, "Intro", "#38bdf8"),
@@ -22,8 +33,8 @@ pub fn MediaTransportDemoSection() -> Element {
     });
     let mut cues = use_signal(|| {
         vec![
-            SubtitleCue::new("c1", 0.5, 4.0, "Narrator", "Welcome to the Liquid Glass NLE deck."),
-            SubtitleCue::new("c2", 4.1, 9.5, "Director", "Scrub SMPTE frames or jump between chapter pins."),
+            SubtitleCue::new("c1", 0.5, 4.0, "Narrator", "Welcome to the studio timeline deck."),
+            SubtitleCue::new("c2", 4.1, 9.5, "Director", "Scrub SMPTE frames or jump between markers."),
             SubtitleCue::new("c3", 9.8, 15.5, "Narrator", "Export frame-accurate WebVTT captions directly."),
         ]
     });
@@ -50,8 +61,22 @@ pub fn MediaTransportDemoSection() -> Element {
     rsx! {
         ControlSampleCard {
             full_span: true,
-            title: "TransportControlBar, ParametricEqGraph & SpectrumBars".to_string(),
-            description: "SMPTE HH:MM:SS:FF frame-stepping transport deck paired with a 4-band Parametric EQ curve and live EQ-shaped 32-band spectrum analyzer.".to_string(),
+            title: "AudioWaveformScrubber".to_string(),
+            code: "AudioWaveformScrubber {\n    peaks,\n    duration_secs: 12.0,\n    current_time: wave_time(),\n    loop_range: loop_win(),\n    on_scrub: Some(EventHandler::new(move |t| wave_time.set(t))),\n}".to_string(),
+            AudioWaveformScrubber {
+                label: Some("Ambience_Synth_Master.wav".to_string()),
+                peaks,
+                duration_secs: 12.0,
+                current_time: wave_time(),
+                loop_range: loop_win(),
+                on_scrub: Some(EventHandler::new(move |t| wave_time.set(t))),
+                on_change_loop: Some(EventHandler::new(move |r| loop_win.set(r))),
+            }
+        }
+
+        ControlSampleCard {
+            full_span: true,
+            title: "TransportControlBar, ParametricEqGraph, SpectrumBars & SubtitleCueEditor".to_string(),
             code: "TransportControlBar { current_time: t(), duration_secs: 16.0, fps: 24 }\nParametricEqGraph { bands: bands(), on_change: Some(EventHandler::new(move |b| bands.set(b))) }\nSpectrumBars { magnitudes }".to_string(),
             div {
                 class: "cw-stack-md cw-w-full",
@@ -68,7 +93,7 @@ pub fn MediaTransportDemoSection() -> Element {
                     on_change_speed: Some(EventHandler::new(move |s| speed.set(s))),
                 }
                 ParametricEqGraph {
-                    label: "Master Bus 4-Band Parametric EQ".to_string(),
+                    label: "4-Band Parametric EQ".to_string(),
                     bands: bands(),
                     on_change: Some(EventHandler::new(move |next| bands.set(next))),
                 }

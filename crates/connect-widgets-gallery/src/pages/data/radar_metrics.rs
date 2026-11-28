@@ -10,7 +10,7 @@ use crate::sample_card::ControlSampleCard;
 pub fn RadarMetricsDemoSection() -> Element {
     let mut show_baseline = use_signal(|| true);
     let mut turbo_profile = use_signal(|| false);
-    let mut selected_pass = use_signal(|| Some("pass-glass".to_string()));
+    let mut selected_pass = use_signal(|| Some("pass-blur".to_string()));
 
     let axes = vec![
         RadarAxis::new("fps", "Frame Pacing", 100.0),
@@ -29,52 +29,47 @@ pub fn RadarMetricsDemoSection() -> Element {
 
     let mut series = vec![RadarSeries::new(
         "active",
-        if turbo_profile() {
-            "v0.37 Turbo Glass"
-        } else {
-            "v0.37 Balanced"
-        },
+        if turbo_profile() { "Turbo" } else { "Balanced" },
         current_vals,
         "#38bdf8",
     )];
     if show_baseline() {
         series.push(RadarSeries::new(
             "baseline",
-            "v0.20 Baseline",
+            "Baseline",
             vec![74.0, 68.0, 82.0, 76.0, 71.0, 64.0],
             "#a855f7",
         ));
     }
 
     let bars = vec![
-        SparkBarItem::new("pass-glass", "Backdrop Frosted Blur Pass", 1.42, "1.42 ms")
+        SparkBarItem::new("pass-blur", "Backdrop Blur Pass", 1.42, "1.42 ms")
             .with_color("#38bdf8"),
-        SparkBarItem::new("pass-svg", "Vector Curve & Gizmo Batch", 0.86, "0.86 ms")
+        SparkBarItem::new("pass-svg", "Vector & Gizmo Batch", 0.86, "0.86 ms")
             .with_color("#818cf8"),
-        SparkBarItem::new("pass-vdom", "Dioxus VirtualDom Diff", 0.54, "0.54 ms")
+        SparkBarItem::new("pass-vdom", "VirtualDom Diff", 0.54, "0.54 ms")
             .with_color("#34d399"),
-        SparkBarItem::new("pass-layout", "Subgrid & Bento Flexbox", 0.39, "0.39 ms")
+        SparkBarItem::new("pass-layout", "Grid & Flexbox", 0.39, "0.39 ms")
             .with_color("#fbbf24"),
-        SparkBarItem::new("pass-audio", "Timeline Waveform Scrub", 0.21, "0.21 ms")
+        SparkBarItem::new("pass-audio", "Timeline Scrub", 0.21, "0.21 ms")
             .with_color("#f472b6"),
     ];
 
     let toggle_base_lbl = if show_baseline() {
         "Hide Baseline"
     } else {
-        "Compare Baseline"
+        "Show Baseline"
     };
     let toggle_prof_lbl = if turbo_profile() {
-        "Switch to Balanced"
+        "Balanced"
     } else {
-        "Switch to Turbo"
+        "Turbo"
     };
 
     rsx! {
         ControlSampleCard {
             full_span: true,
             title: "RadarSpiderChart & SparkBarList".to_string(),
-            description: "Multi-axis SVG spider telemetry polygon with baseline comparison and ranked proportional GPU pass breakdown bars.".to_string(),
             options_slot: Some(rsx! {
                 div {
                     class: "cw-row-wrap",
@@ -93,17 +88,17 @@ pub fn RadarMetricsDemoSection() -> Element {
                     }
                 }
             }),
-            code: "RadarSpiderChart {\n    title: Some(\"Engine Readiness\".into()),\n    axes,\n    series,\n}\nSparkBarList { title: Some(\"Render Pass Breakdown\".into()), items: passes }".to_string(),
+            code: "RadarSpiderChart {\n    title: Some(\"Telemetry\".into()),\n    axes,\n    series,\n}\nSparkBarList { title: Some(\"Pass Breakdown\".into()), items: passes }".to_string(),
             div {
                 class: "cw-grid-2 cw-w-full",
                 RadarSpiderChart {
-                    title: Some("Cross-Platform Telemetry".to_string()),
+                    title: Some("Runtime Telemetry".to_string()),
                     axes,
                     series,
                     size_px: 248,
                 }
                 SparkBarList {
-                    title: Some("Render Frame Budget (3.42 ms)".to_string()),
+                    title: Some("Frame Budget (3.42 ms)".to_string()),
                     items: bars,
                     selected_id: selected_pass(),
                     on_select: move |id| selected_pass.set(Some(id)),
