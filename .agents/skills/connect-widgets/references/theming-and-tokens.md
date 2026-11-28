@@ -41,16 +41,17 @@ theme.backdrop.write().style = BackdropStyle::Snow;
 
 ## Surface & Animated Background Controls
 
-`SurfaceSettings` controls surface blur, panel/window opacity, and layout density:
+`SurfaceSettings` controls surface blur, panel/window opacity, layout density, and directional page/tab transitions:
 - `opacity_pct: f64` (`25.0..=92.0`, default `54.0`)
 - `blur_px: f64` (`6.0..=44.0`, default `26.0`)
 - `radius_scale: f64` (`0.5..=1.5`, default `1.0`)
 - `density: UiDensity` (`Comfortable` | `Compact`)
+- `transition: ViewTransition` — `Slide` (default), `Glide`, `Scale`, `Flip`, `Fade`
 
 `BackdropSettings` controls the animated stage rendered behind `NavigationView` or any `AnimatedBackdrop`:
 - `ambient_enabled: bool` (default `true` — toggles the drifting radial ambient layer independently of particles)
-- `style: BackdropStyle` — `None`, `Particles` (default), `Stars`, `Snow`, `Fireflies`, `Bokeh`, `Bubbles`, `Petals`, `Aurora`, `Constellation`, `Meteors`, `Rain`, `Waves`, `Embers`, `Prism`
-- `mouse_effect: MouseEffect` — `Spotlight` (default), `Trail`, `Ripples`, `Sparkles`, `Orbit`, `Swarm`, `Vortex`, `Bloom`, `Halo`, `Field`
+- `style: BackdropStyle` — `None`, `Particles` (default), `Stars`, `Snow`, `Fireflies`, `Bokeh`, `Bubbles`, `Petals`, `Aurora`, `Constellation`, `Meteors`, `Rain`, `Embers`, `Prism`
+- `mouse_effect: MouseEffect` — `Spotlight` (default), `Trail`, `Ripples`, `Sparkles`, `Snow`, `Petals`, `Bubbles`, `Embers`, `Orbit`, `Swarm`, `Vortex`, `Bloom`, `Halo`, `Field`
 - `intensity_pct: f64` (`10.0..=100.0`, default `78.0`)
 - `speed_pct: f64` (`20.0..=200.0`, default `100.0`)
 - `mouse_reactive: bool` (default `true`)
