@@ -331,36 +331,6 @@
   pointer-events: none;
 }
 
-/* PomodoroTimerCard */
-.cw-pomo-card {
-  width: 100%;
-  padding: 16px;
-  border-radius: 18px;
-  background: var(--cw-bg-subtle);
-  border: 1px solid var(--cw-border);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-
-.cw-pomo-ring-wrap {
-  position: relative;
-  width: 132px;
-  height: 132px;
-}
-
-.cw-pomo-center {
-  position: absolute;
-  inset: 22px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-
-
 /* v0.44.0 ResponsiveViewportFrame & AspectRatioBox */
 .cw-vp-shell {
   display: flex;
@@ -415,39 +385,4 @@
   overflow: hidden;
   background: radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.22), rgba(15, 23, 42, 0.92));
   border: 1px solid var(--cw-border-strong);
-}
-
-
-/* v0.46.0 CronScheduleBuilder & TimezoneWorldClockStrip */
-.cw-cron-card,
-.cw-worldclock-strip {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 18px;
-  background: var(--cw-bg-elevated, rgba(255, 255, 255, 0.04));
-  border: 1px solid var(--cw-border-subtle, rgba(255, 255, 255, 0.1));
-}
-
-.cw-cron-fields {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.cw-worldclock-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
-  gap: 8px;
-}
-
-.cw-worldclock-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 10px 12px;
-  border-radius: 13px;
-  background: rgba(127, 134, 156, 0.08);
-  border: 1px solid var(--cw-border-subtle, rgba(255, 255, 255, 0.1));
 }

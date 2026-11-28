@@ -1,8 +1,7 @@
 use connect_widgets::{
-    ActivityHeatmap, AutoSuggestBox, CalendarView, CronScheduleBuilder, DatePicker,
-    DateRangePicker, DateRangeValue, FloatingDateTimePicker, HeatmapDay, IconName, Kbd, NumberBox,
-    PasswordBox, PinInput, PomodoroTimerCard, SectionHeader, SuggestionItem, TagInput, TextArea,
-    TextBox, TimePicker, TimezoneWorldClockStrip, ToggleSwitch,
+    ActivityHeatmap, AutoSuggestBox, CalendarView, DatePicker, DateRangePicker, DateRangeValue,
+    FloatingDateTimePicker, HeatmapDay, IconName, Kbd, NumberBox, PasswordBox, PinInput,
+    SectionHeader, SuggestionItem, TagInput, TextArea, TextBox, TimePicker, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -159,7 +158,6 @@ pub fn TextFieldsPage() -> Element {
 pub fn DateTimePage() -> Element {
     let mut iso = use_signal(|| "2026-12-20T14:30:00Z".to_string());
     let mut date_range = use_signal(|| DateRangeValue::new("2026-12-08", "2026-12-19"));
-    let mut cron_expr = use_signal(|| "*/15 9-17 * * 1-5".to_string());
 
     let heatmap_days: Vec<HeatmapDay> = (0..140)
         .map(|i| {
@@ -238,31 +236,6 @@ pub fn DateTimePage() -> Element {
                             days: heatmap_days,
                         }
                     }
-                }
-
-                ControlSampleCard {
-                    title: "PomodoroTimerCard (Circular SVG Focus & Sprint Timer)".to_string(),
-                    description: "Radial SVG countdown ring with Focus 25m / Break 5m / Rest 15m presets, minute stepper, and session counter.".to_string(),
-                    code: "PomodoroTimerCard { completed_sessions: 3 }".to_string(),
-                    PomodoroTimerCard { completed_sessions: 3 }
-                }
-
-                ControlSampleCard {
-                    title: "CronScheduleBuilder (5-Field Schedule Composer)".to_string(),
-                    description: "Interactive 5-slot cron editor with presets and live plain-English schedule translation.".to_string(),
-                    code: "CronScheduleBuilder { expression: cron(), on_change: Some(EventHandler::new(move |e| cron.set(e))) }".to_string(),
-                    CronScheduleBuilder {
-                        expression: cron_expr(),
-                        on_change: Some(EventHandler::new(move |next| cron_expr.set(next))),
-                    }
-                }
-
-                ControlSampleCard {
-                    full_span: true,
-                    title: "TimezoneWorldClockStrip (Synchronized to ISO-8601 Picker Above)".to_string(),
-                    description: "Displays global studio hubs with day/night indicators and Prev/Same/Next Day wrap tracking.".to_string(),
-                    code: "TimezoneWorldClockStrip { utc_iso: iso() }".to_string(),
-                    TimezoneWorldClockStrip { utc_iso: iso() }
                 }
             }
         }

@@ -32,7 +32,7 @@ crates/
 │   │   ├── studio_shell.css      # DockableWorkspace, AppMenuBar, Ghost Windows, Snap & RadialPieMenu
 │   │   ├── data_media.css        # SVG Charts, AudioWaveform, VirtualLog, Kanban & BeforeAfterSlider
 │   │   ├── studio_extra.css      # DiffViewer, Markdown, FilterBar, MasterDetail, EQ, TileGrid & Heatmap
-│   │   ├── studio_pro.css        # Carousel, BentoGrid, JsonTree, Levels, PiP, IK, Pomodoro, SafeFrame & Cron
+│   │   ├── studio_pro.css        # Carousel, BentoGrid, JsonTree, Levels, PiP, IK, ViewportFrame & SafeFrame
 │   │   └── studio_widgets.css    # RadarSpiderChart, SparkBarList, REPL, EnvEditor, Spring, Cues, PropGrid & IDE
 │   ├── src/
 │   │   ├── icons.rs              # Pure-RSX vector icon library

@@ -102,11 +102,10 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 11] = [
     CategoryMeta {
         id: GalleryPageId::DateTime,
         title: "Date & Time",
-        subtitle: "Inline calendars, DateRangePicker, ActivityHeatmap, PomodoroTimerCard, CronScheduleBuilder, TimezoneWorldClockStrip, and pickers.",
+        subtitle: "Inline calendars, DateRangePicker, ActivityHeatmap, DatePicker, TimePicker, and FloatingDateTimePicker.",
         icon: IconName::Calendar,
         controls: &[
-            "CalendarView", "DateRangePicker", "ActivityHeatmap", "PomodoroTimerCard",
-            "CronScheduleBuilder", "TimezoneWorldClockStrip", "DatePicker",
+            "CalendarView", "DateRangePicker", "ActivityHeatmap", "DatePicker",
             "TimePicker", "FloatingDateTimePicker",
         ],
     },
