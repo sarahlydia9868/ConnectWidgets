@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use connect_widgets::{MediaKind, MediaSource};
+use dioxus::prelude::Signal;
 
 #[derive(Clone, Debug)]
 pub struct ExplorerEntry {
@@ -345,19 +346,30 @@ fn mime_for_path(path: &Path) -> &'static str {
 }
 
 #[cfg(feature = "desktop")]
-pub fn use_sample_media_server(entries: &[ExplorerEntry]) {
+pub fn use_sample_media_server(entries: Signal<Vec<ExplorerEntry>>) {
+    use dioxus::prelude::{use_hook, Readable};
+    use std::cell::RefCell;
     use std::collections::HashMap;
     use std::io::{Read, Seek, SeekFrom};
+    use std::rc::Rc;
 
     if cfg!(test) {
         return;
     }
 
-    let path_map: HashMap<String, PathBuf> = entries
-        .iter()
-        .filter_map(|e| e.disk_path.as_ref().map(|p| (e.source.id.clone(), p.clone())))
-        .collect();
+    let shared_map: Rc<RefCell<HashMap<String, PathBuf>>> =
+        use_hook(|| Rc::new(RefCell::new(HashMap::new())));
 
+    {
+        let mut map = shared_map.borrow_mut();
+        for e in entries.read().iter() {
+            if let Some(p) = &e.disk_path {
+                map.insert(e.source.id.clone(), p.clone());
+            }
+        }
+    }
+
+    let map_for_handler = shared_map.clone();
     dioxus::desktop::use_asset_handler("cwmedia", move |request, responder| {
         use dioxus::desktop::wry::http::{Response, StatusCode};
 
@@ -368,7 +380,8 @@ pub fn use_sample_media_server(entries: &[ExplorerEntry]) {
             .strip_prefix("cwmedia/")
             .unwrap_or_default();
 
-        let Some(file_path) = path_map.get(key) else {
+        let file_path = map_for_handler.borrow().get(key).cloned();
+        let Some(ref file_path) = file_path else {
             if let Ok(resp) = Response::builder()
                 .status(StatusCode::NOT_FOUND)
                 .body(Vec::new())
@@ -441,4 +454,4 @@ pub fn use_sample_media_server(entries: &[ExplorerEntry]) {
 }
 
 #[cfg(not(feature = "desktop"))]
-pub fn use_sample_media_server(_entries: &[ExplorerEntry]) {}
+pub fn use_sample_media_server(_entries: Signal<Vec<ExplorerEntry>>) {}

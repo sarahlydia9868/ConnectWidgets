@@ -1,13 +1,14 @@
 use connect_widgets::{
-    BadgeSeverity, IconName, ListItem, ListView, ListViewLayout, MediaKind, MediaPreviewer,
-    TreeNode, TreeView,
+    use_toast, BadgeSeverity, FlyoutMenuItem, IconName, ListItem, ListView, ListViewLayout,
+    MediaKind, MediaPreviewer, ModalDialog, PropertyEntry, PropertyList, ResizableSplitPane,
+    StatusSeverity, TreeNode, TreeView,
 };
 use dioxus::prelude::*;
 
 use super::media_samples::{discover_explorer_entries, use_sample_media_server, ExplorerEntry};
 use crate::sample_card::{ControlSampleCard, SampleGrid};
 
-fn severity_for_kind(kind: &MediaKind) -> BadgeSeverity {
+pub(super) fn severity_for_kind(kind: &MediaKind) -> BadgeSeverity {
     match kind {
         MediaKind::Image => BadgeSeverity::Accent,
         MediaKind::Video => BadgeSeverity::Success,
@@ -17,8 +18,9 @@ fn severity_for_kind(kind: &MediaKind) -> BadgeSeverity {
     }
 }
 
-fn build_folder_tree(entries: &[ExplorerEntry]) -> Vec<TreeNode> {
+pub(super) fn build_folder_tree(entries: &[ExplorerEntry]) -> Vec<TreeNode> {
     let groups = [
+        ("imported", "Imported Files", IconName::Upload),
         ("images", "Images", IconName::Palette),
         ("videos", "Videos", IconName::Film),
         ("audio", "Audio", IconName::Volume),
@@ -59,22 +61,26 @@ fn build_folder_tree(entries: &[ExplorerEntry]) -> Vec<TreeNode> {
 
 #[component]
 pub fn ExplorerAndMediaSection() -> Element {
-    let entries = use_hook(discover_explorer_entries);
-    use_sample_media_server(&entries);
+    let mut toast = use_toast();
+    let entries = use_signal(discover_explorer_entries);
+    use_sample_media_server(entries);
 
     let default_file_id = entries
+        .read()
         .first()
         .map(|e| e.source.id.clone())
         .unwrap_or_default();
 
     let mut active_folder = use_signal(|| "all".to_string());
     let mut selected_file_id = use_signal(|| default_file_id);
+    let mut props_target_id: Signal<Option<String>> = use_signal(|| None);
 
-    let tree_nodes = build_folder_tree(&entries);
+    let snapshot = entries.read().clone();
+    let tree_nodes = build_folder_tree(&snapshot);
     let cur_folder = active_folder();
     let cur_file = selected_file_id();
 
-    let folder_items: Vec<ListItem> = entries
+    let folder_items: Vec<ListItem> = snapshot
         .iter()
         .filter(|e| cur_folder == "all" || e.folder_id == cur_folder)
         .map(|e| {
@@ -101,71 +107,163 @@ pub fn ExplorerAndMediaSection() -> Element {
         })
         .collect();
 
-    let active_source = entries
+    let active_source = snapshot
         .iter()
         .find(|e| e.source.id == cur_file)
         .map(|e| e.source.clone());
 
-    let tree_selected = if entries.iter().any(|e| e.source.id == cur_file) {
+    let props_entry = props_target_id()
+        .and_then(|pid| snapshot.iter().find(|e| e.source.id == pid).cloned());
+
+    let tree_selected = if snapshot.iter().any(|e| e.source.id == cur_file) {
         Some(cur_file.clone())
     } else {
         Some(format!("folder:{cur_folder}"))
     };
 
-    let entries_for_tree = entries.clone();
+    let ctx_menu = vec![
+        FlyoutMenuItem::new("preview", "Preview").with_icon(IconName::Eye),
+        FlyoutMenuItem::new("copy_path", "Copy Path")
+            .with_icon(IconName::Copy)
+            .with_shortcut("Ctrl+C"),
+        FlyoutMenuItem::new("properties", "Properties")
+            .with_icon(IconName::Info)
+            .with_shortcut("Alt+Enter"),
+    ];
+
+    let handle_ctx = move |(target_id, action): (String, String)| {
+        if let Some(fid) = target_id.strip_prefix("folder:") {
+            active_folder.set(fid.to_string());
+            if action == "copy_path" {
+                let _ = document::eval(&format!(
+                    "if (navigator.clipboard) {{ navigator.clipboard.writeText({fid:?}).catch(() => {{}}); }}"
+                ));
+                toast.push("Copied folder ID", Some(fid.to_string()), StatusSeverity::Success);
+            }
+            return;
+        }
+        selected_file_id.set(target_id.clone());
+        if action == "copy_path" {
+            let path_str = entries
+                .read()
+                .iter()
+                .find(|e| e.source.id == target_id)
+                .map(|e| {
+                    e.disk_path
+                        .as_ref()
+                        .map(|p| p.display().to_string())
+                        .unwrap_or_else(|| e.source.name.clone())
+                })
+                .unwrap_or(target_id);
+            let _ = document::eval(&format!(
+                "if (navigator.clipboard) {{ navigator.clipboard.writeText({path_str:?}).catch(() => {{}}); }}"
+            ));
+            toast.push("Copied path", Some(path_str), StatusSeverity::Success);
+        } else if action == "properties" {
+            props_target_id.set(Some(target_id));
+        }
+    };
+
+    let ctx_tree = ctx_menu.clone();
+    let handle_ctx_tree = handle_ctx;
+    let handle_ctx_list = handle_ctx;
 
     rsx! {
         SampleGrid {
             ControlSampleCard {
                 full_span: true,
                 title: "TreeView, ListView & MediaPreviewer".to_string(),
-                code: "TreeView { searchable: true, show_toolbar: true, nodes, selected_id, on_select_node }\nListView { searchable: true, show_layout_switcher: true, layout: ListViewLayout::List, items, selected_id, on_select }\nMediaPreviewer { source: active_source, height_px: 320.0 }".to_string(),
+                code: "ResizableSplitPane {\n    first: rsx! { TreeView { searchable: true, context_items, on_context_action, nodes, on_select_node } },\n    second: rsx! { ListView { searchable: true, show_layout_switcher: true, context_items, items, on_select } },\n}\nMediaPreviewer { source: active_source, height_px: 340.0 }".to_string(),
                 div {
                     class: "cw-stack-md cw-w-full",
-                    div {
-                        class: "cw-grid-2",
-                        TreeView {
-                            searchable: true,
-                            show_toolbar: true,
-                            default_expanded_ids: vec![
-                                "folder:all".to_string(),
-                                "folder:images".to_string(),
-                                "folder:videos".to_string(),
-                                "folder:audio".to_string(),
-                                "folder:docs".to_string(),
-                            ],
-                            selected_id: tree_selected,
-                            nodes: tree_nodes,
-                            on_select_node: move |node_id: String| {
-                                if let Some(fid) = node_id.strip_prefix("folder:") {
-                                    active_folder.set(fid.to_string());
-                                    if fid != "all" {
-                                        if let Some(first_in_folder) =
-                                            entries_for_tree.iter().find(|e| e.folder_id == fid)
-                                        {
-                                            selected_file_id.set(first_in_folder.source.id.clone());
+                    ResizableSplitPane {
+                        default_ratio: 0.38,
+                        min_ratio: 0.24,
+                        max_ratio: 0.65,
+                        min_height_px: 320,
+                        first: rsx! {
+                            TreeView {
+                                searchable: true,
+                                show_toolbar: true,
+                                context_items: ctx_tree,
+                                on_context_action: Some(EventHandler::new(handle_ctx_tree)),
+                                default_expanded_ids: vec![
+                                    "folder:all".to_string(),
+                                    "folder:imported".to_string(),
+                                    "folder:images".to_string(),
+                                    "folder:videos".to_string(),
+                                    "folder:audio".to_string(),
+                                    "folder:docs".to_string(),
+                                ],
+                                selected_id: tree_selected,
+                                nodes: tree_nodes,
+                                on_select_node: move |node_id: String| {
+                                    if let Some(fid) = node_id.strip_prefix("folder:") {
+                                        active_folder.set(fid.to_string());
+                                        if fid != "all" {
+                                            if let Some(first_in_folder) =
+                                                entries.read().iter().find(|e| e.folder_id == fid)
+                                            {
+                                                selected_file_id.set(first_in_folder.source.id.clone());
+                                            }
                                         }
+                                    } else {
+                                        selected_file_id.set(node_id);
                                     }
-                                } else {
-                                    selected_file_id.set(node_id);
-                                }
-                            },
-                        }
-
-                        ListView {
-                            searchable: true,
-                            show_layout_switcher: true,
-                            layout: ListViewLayout::List,
-                            items: folder_items,
-                            selected_id: Some(cur_file),
-                            on_select: move |id| selected_file_id.set(id),
-                        }
+                                },
+                            }
+                        },
+                        second: rsx! {
+                            ListView {
+                                searchable: true,
+                                show_layout_switcher: true,
+                                context_items: ctx_menu,
+                                on_context_action: Some(EventHandler::new(handle_ctx_list)),
+                                layout: ListViewLayout::List,
+                                items: folder_items,
+                                selected_id: Some(cur_file),
+                                on_select: move |id| selected_file_id.set(id),
+                            }
+                        },
                     }
 
                     MediaPreviewer {
                         source: active_source,
                         height_px: 340.0,
                     }
+                }
+            }
+        }
+
+        ModalDialog {
+            is_open: props_entry.is_some(),
+            title: "File Properties".to_string(),
+            icon: Some(IconName::Info),
+            on_close: move |_| props_target_id.set(None),
+            on_dismiss: Some(EventHandler::new(move |_| props_target_id.set(None))),
+            if let Some(ent) = props_entry {
+                PropertyList {
+                    entries: vec![
+                        PropertyEntry::new("name", "Name", &ent.source.name).mono().copyable(),
+                        PropertyEntry::new("folder", "Folder", ent.folder_id),
+                        PropertyEntry::new("type", "Format", ent.source.kind.badge_label())
+                            .with_badge(severity_for_kind(&ent.source.kind)),
+                        PropertyEntry::new(
+                            "meta",
+                            "Details",
+                            ent.source.meta.clone().unwrap_or_else(|| "—".to_string()),
+                        ),
+                        PropertyEntry::new(
+                            "path",
+                            "Location",
+                            ent.disk_path
+                                .as_ref()
+                                .map(|p| p.display().to_string())
+                                .unwrap_or_else(|| "Embedded Workspace Sample".to_string()),
+                        )
+                        .mono()
+                        .copyable(),
+                    ],
                 }
             }
         }

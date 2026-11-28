@@ -5,6 +5,7 @@ pub mod filter_bar;
 pub mod gauge_meter;
 pub mod json_inspector;
 pub mod kanban;
+pub mod list_view;
 pub mod master_detail;
 pub mod media_av;
 pub mod media_image_text;
@@ -50,10 +51,8 @@ pub use telemetry::{
 };
 pub use transfer_list::{transfer_selected_ids, TransferItem, TransferList};
 pub use crate::inputs::TagChip;
-pub use tree_list::{
-    collect_tree_folder_ids, filter_tree_nodes, ListItem, ListView, ListViewLayout, TreeNode,
-    TreeView,
-};
+pub use list_view::{ListItem, ListView, ListViewLayout};
+pub use tree_list::{collect_tree_folder_ids, filter_tree_nodes, TreeNode, TreeView};
 pub use virtual_log::{
     compute_virtual_window, LogConsoleViewer, VirtualLogEntry, VirtualScrollList,
 };
