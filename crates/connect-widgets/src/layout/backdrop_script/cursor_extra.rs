@@ -89,13 +89,7 @@ pub const CURSOR_EXTRA_JS: &str = r#"
                 if (mouseOn || b.hist.length > 0) {
                     const px = b.hist.length ? b.hist[b.hist.length - 1].x : b.x;
                     const py = b.hist.length ? b.hist[b.hist.length - 1].y : b.y;
-                    const hg = ctx.createRadialGradient(px, py, 0, px, py, 9);
-                    hg.addColorStop(0, `rgba(${col}, ${(al * 0.72).toFixed(3)})`);
-                    hg.addColorStop(1, `rgba(${col}, 0)`);
-                    ctx.fillStyle = hg;
-                    ctx.beginPath();
-                    ctx.arc(px, py, 9, 0, 6.283);
-                    ctx.fill();
+                    drawGlow(px, py, 9, col, al * 0.72);
                     ctx.fillStyle = `rgba(${isLight ? col : '255, 255, 255'}, ${al.toFixed(3)})`;
                     ctx.beginPath();
                     ctx.arc(px, py, 2.2, 0, 6.283);
@@ -105,13 +99,7 @@ pub const CURSOR_EXTRA_JS: &str = r#"
         }
 
         if (mouseOn && mouseFx === 'vortex') {
-            const coreG = ctx.createRadialGradient(mx, my, 0, mx, my, 32);
-            coreG.addColorStop(0, `rgba(${rgb}, ${((isLight ? 0.24 : 0.32) * vis).toFixed(3)})`);
-            coreG.addColorStop(1, `rgba(${rgb}, 0)`);
-            ctx.fillStyle = coreG;
-            ctx.beginPath();
-            ctx.arc(mx, my, 32, 0, 6.283);
-            ctx.fill();
+            drawGlow(mx, my, 32, rgb, (isLight ? 0.24 : 0.32) * vis);
 
             ctx.lineCap = 'round';
             for (let k = 0; k < 16; k++) {
@@ -182,13 +170,7 @@ pub const CURSOR_EXTRA_JS: &str = r#"
             const rIn = rOut * 0.64;
             const al = Math.min(0.92, (isLight ? 0.68 : 0.82) * vis);
 
-            const cg = ctx.createRadialGradient(mx, my, 0, mx, my, rOut * 1.15);
-            cg.addColorStop(0, `rgba(${rgb}, ${(al * 0.24).toFixed(3)})`);
-            cg.addColorStop(1, `rgba(${rgb}, 0)`);
-            ctx.fillStyle = cg;
-            ctx.beginPath();
-            ctx.arc(mx, my, rOut * 1.15, 0, 6.283);
-            ctx.fill();
+            drawGlow(mx, my, rOut * 1.15, rgb, al * 0.24);
 
             ctx.lineCap = 'round';
             ctx.strokeStyle = `rgba(${rgb}, ${(al * 0.78).toFixed(3)})`;

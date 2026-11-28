@@ -10,14 +10,7 @@ pub const SCENES_CLASSIC_JS: &str = r#"
                 const pulse = 0.72 + 0.28 * Math.sin(phase * 1.9 + p.tw);
                 const col = (i % 3 === 1) ? lightRgb : rgb;
                 const a = Math.min(0.95, (isLight ? 0.76 : 0.88) * vis * (0.55 + 0.45 * p.z) * pulse);
-                const grad = ctx.createRadialGradient(px, py, 0, px, py, p.r * 4.8);
-                grad.addColorStop(0, `rgba(${col}, ${(a * 0.85).toFixed(3)})`);
-                grad.addColorStop(0.5, `rgba(${col}, ${(a * 0.28).toFixed(3)})`);
-                grad.addColorStop(1, `rgba(${col}, 0)`);
-                ctx.fillStyle = grad;
-                ctx.beginPath();
-                ctx.arc(px, py, p.r * 4.8, 0, 6.283);
-                ctx.fill();
+                drawGlow(px, py, p.r * 4.8, col, a * 0.85);
                 ctx.fillStyle = `rgba(${isLight ? col : (i % 3 === 0 ? '255, 255, 255' : lightRgb)}, ${Math.min(0.98, a * 1.18).toFixed(3)})`;
                 ctx.beginPath();
                 ctx.arc(px, py, p.r, 0, 6.283);
@@ -43,13 +36,7 @@ pub const SCENES_CLASSIC_JS: &str = r#"
                 const al = Math.min(0.98, ((isLight ? 0.74 : 0.90) * tw + boost) * vis * (0.55 + p.z * 0.45));
                 const col = (i % 3 === 0) ? rgb : ((i % 3 === 1) ? (isLight ? rgb : lightRgb) : baseInk);
                 const arm = (4.8 + (i % 5) * 1.55) * (0.65 + p.z * 0.45) * (0.78 + tw * 0.36 + boost * 0.35);
-                const halo = ctx.createRadialGradient(px, py, 0, px, py, arm * 2.1);
-                halo.addColorStop(0, `rgba(${col}, ${(al * 0.48).toFixed(3)})`);
-                halo.addColorStop(1, `rgba(${col}, 0)`);
-                ctx.fillStyle = halo;
-                ctx.beginPath();
-                ctx.arc(px, py, arm * 2.1, 0, 6.283);
-                ctx.fill();
+                drawGlow(px, py, arm * 2.1, col, al * 0.48);
                 if (i % 2 === 0 || boost > 0.15) {
                     drawStarSparkle(px, py, arm, col, al);
                 } else {
@@ -104,14 +91,7 @@ pub const SCENES_CLASSIC_JS: &str = r#"
                 const col = (i % 2 === 0) ? warmRgb : rgb;
                 const al = Math.min(0.96, (isLight ? 0.78 : 0.92) * pulse * vis * (0.58 + p.z * 0.42));
                 const rad = p.r * (0.95 + pulse * 0.55);
-                const bloom = ctx.createRadialGradient(px, py, 0, px, py, rad * 6.5);
-                bloom.addColorStop(0, `rgba(${col}, ${(al * 0.92).toFixed(3)})`);
-                bloom.addColorStop(0.45, `rgba(${col}, ${(al * 0.36).toFixed(3)})`);
-                bloom.addColorStop(1, `rgba(${col}, 0)`);
-                ctx.fillStyle = bloom;
-                ctx.beginPath();
-                ctx.arc(px, py, rad * 6.5, 0, 6.283);
-                ctx.fill();
+                drawGlow(px, py, rad * 6.5, col, al * 0.92);
                 ctx.fillStyle = `rgba(${isLight ? col : '255, 251, 235'}, ${Math.min(0.98, al * 1.2).toFixed(3)})`;
                 ctx.beginPath();
                 ctx.arc(px, py, rad, 0, 6.283);
@@ -132,18 +112,11 @@ pub const SCENES_CLASSIC_JS: &str = r#"
                 const breathe = 0.78 + 0.22 * Math.sin(phase * 1.0 + p.tw);
                 const col = (i % 3 === 0) ? rgb : ((i % 3 === 1) ? (isLight ? rgb : lightRgb) : '99, 102, 241');
                 const al = (isLight ? 0.30 : 0.36) * vis * breathe;
-                const disc = ctx.createRadialGradient(px, py, rad * 0.08, px, py, rad);
-                disc.addColorStop(0, `rgba(${col}, ${(al * 0.48).toFixed(3)})`);
-                disc.addColorStop(0.78, `rgba(${col}, ${al.toFixed(3)})`);
-                disc.addColorStop(1, `rgba(${col}, 0)`);
-                ctx.fillStyle = disc;
-                ctx.beginPath();
-                ctx.arc(px, py, rad, 0, 6.283);
-                ctx.fill();
+                drawGlow(px, py, rad, col, al * 0.85);
                 ctx.strokeStyle = `rgba(${col}, ${Math.min(0.85, al * 1.75).toFixed(3)})`;
                 ctx.lineWidth = 1.4;
                 ctx.beginPath();
-                ctx.arc(px, py, rad * 0.89, 0, 6.283);
+                ctx.arc(px, py, rad * 0.86, 0, 6.283);
                 ctx.stroke();
             }
             return true;
@@ -158,11 +131,7 @@ pub const SCENES_CLASSIC_JS: &str = r#"
                 const rad = (8.5 + (i % 6) * 3.6) * (0.68 + p.z * 0.48);
                 const col = (i % 2 === 0) ? rgb : (isLight ? '59, 130, 246' : lightRgb);
                 const al = Math.min(0.92, (isLight ? 0.56 : 0.64) * vis * (0.58 + p.z * 0.42));
-                const shell = ctx.createRadialGradient(px, py, rad * 0.2, px, py, rad);
-                shell.addColorStop(0, `rgba(${col}, 0.04)`);
-                shell.addColorStop(0.75, `rgba(${col}, ${(al * 0.34).toFixed(3)})`);
-                shell.addColorStop(1, `rgba(${col}, ${(al * 0.78).toFixed(3)})`);
-                ctx.fillStyle = shell;
+                ctx.fillStyle = `rgba(${col}, ${(al * 0.16).toFixed(3)})`;
                 ctx.beginPath();
                 ctx.arc(px, py, rad, 0, 6.283);
                 ctx.fill();
@@ -193,11 +162,8 @@ pub const SCENES_CLASSIC_JS: &str = r#"
                 ctx.translate(px, py);
                 ctx.rotate(rot);
                 ctx.scale(1, flip);
-                const pg = ctx.createLinearGradient(0, -len, 0, len);
-                pg.addColorStop(0, `rgba(${isLight ? rgb : lightRgb}, ${Math.min(0.96, al * 1.08).toFixed(3)})`);
-                pg.addColorStop(1, `rgba(${rgb}, ${(al * 0.78).toFixed(3)})`);
-                ctx.fillStyle = pg;
-                ctx.strokeStyle = `rgba(${rgb}, ${(al * 0.45).toFixed(3)})`;
+                ctx.fillStyle = `rgba(${isLight ? rgb : lightRgb}, ${(al * 0.88).toFixed(3)})`;
+                ctx.strokeStyle = `rgba(${rgb}, ${(al * 0.48).toFixed(3)})`;
                 ctx.lineWidth = 0.9;
                 ctx.beginPath();
                 ctx.moveTo(0, len);

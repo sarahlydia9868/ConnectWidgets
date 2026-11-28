@@ -26,14 +26,7 @@ pub const CURSOR_FX_JS: &str = r#"
             const breathe = 0.82 + 0.18 * Math.sin(phase * 2.3);
             const coreR = (54 + Math.min(22, moveDist * 0.9)) * breathe;
             const al = (isLight ? 0.24 : 0.32) * vis;
-            const sheen = ctx.createRadialGradient(mx, my, 0, mx, my, coreR);
-            sheen.addColorStop(0, `rgba(${isLight ? rgb : lightRgb}, ${al.toFixed(3)})`);
-            sheen.addColorStop(0.55, `rgba(${rgb}, ${(al * 0.38).toFixed(3)})`);
-            sheen.addColorStop(1, `rgba(${rgb}, 0)`);
-            ctx.fillStyle = sheen;
-            ctx.beginPath();
-            ctx.arc(mx, my, coreR, 0, 6.283);
-            ctx.fill();
+            drawGlow(mx, my, coreR, isLight ? rgb : lightRgb, al);
 
             if (!reduced) {
                 for (let k = 0; k < 3; k++) {
@@ -80,14 +73,7 @@ pub const CURSOR_FX_JS: &str = r#"
             }
             if (mouseOn) {
                 const headAl = (isLight ? 0.68 : 0.82) * vis;
-                const hg = ctx.createRadialGradient(mx, my, 0, mx, my, 24);
-                hg.addColorStop(0, `rgba(${isLight ? rgb : '255, 255, 255'}, ${headAl.toFixed(3)})`);
-                hg.addColorStop(0.45, `rgba(${rgb}, ${(headAl * 0.48).toFixed(3)})`);
-                hg.addColorStop(1, `rgba(${rgb}, 0)`);
-                ctx.fillStyle = hg;
-                ctx.beginPath();
-                ctx.arc(mx, my, 24, 0, 6.283);
-                ctx.fill();
+                drawGlow(mx, my, 24, rgb, headAl * 0.85);
             }
         }
 
@@ -154,26 +140,13 @@ pub const CURSOR_FX_JS: &str = r#"
                 const env = Math.sin(Math.min(1, s.age / s.life) * Math.PI);
                 const al = Math.min(0.96, (isLight ? 0.76 : 0.90) * env * vis);
                 const col = s.tone === 0 ? rgb : (s.tone === 1 ? (isLight ? '99, 102, 241' : lightRgb) : (isLight ? rgb : '255, 255, 255'));
-                const glow = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.arm * 2.0);
-                glow.addColorStop(0, `rgba(${col}, ${(al * 0.46).toFixed(3)})`);
-                glow.addColorStop(1, `rgba(${col}, 0)`);
-                ctx.fillStyle = glow;
-                ctx.beginPath();
-                ctx.arc(s.x, s.y, s.arm * 2.0, 0, 6.283);
-                ctx.fill();
+                drawGlow(s.x, s.y, s.arm * 2.0, col, al * 0.46);
                 drawStarSparkle(s.x, s.y, s.arm * (0.72 + 0.28 * env), col, al);
             }
         }
 
         if (mouseOn && mouseFx === 'orbit') {
-            const centerAl = (isLight ? 0.20 : 0.26) * vis;
-            const cg = ctx.createRadialGradient(mx, my, 0, mx, my, 36);
-            cg.addColorStop(0, `rgba(${rgb}, ${centerAl.toFixed(3)})`);
-            cg.addColorStop(1, `rgba(${rgb}, 0)`);
-            ctx.fillStyle = cg;
-            ctx.beginPath();
-            ctx.arc(mx, my, 36, 0, 6.283);
-            ctx.fill();
+            drawGlow(mx, my, 36, rgb, (isLight ? 0.20 : 0.26) * vis);
 
             for (let k = 0; k < 5; k++) {
                 const dir = k % 2 === 0 ? 1 : -1;

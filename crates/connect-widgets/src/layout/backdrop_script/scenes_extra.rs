@@ -99,13 +99,7 @@ pub const SCENES_EXTRA_JS: &str = r#"
                 const col = (i % 3 === 0) ? rgb : ((i % 3 === 1) ? (isLight ? rgb : lightRgb) : baseInk);
                 const al = Math.min(0.95, (isLight ? 0.74 : 0.88) * vis * pulse);
                 const rad = 1.9 + (i % 4) * 0.45;
-                const halo = ctx.createRadialGradient(nx[i], ny[i], 0, nx[i], ny[i], rad * 3.6);
-                halo.addColorStop(0, `rgba(${col}, ${(al * 0.45).toFixed(3)})`);
-                halo.addColorStop(1, `rgba(${col}, 0)`);
-                ctx.fillStyle = halo;
-                ctx.beginPath();
-                ctx.arc(nx[i], ny[i], rad * 3.6, 0, 6.283);
-                ctx.fill();
+                drawGlow(nx[i], ny[i], rad * 3.6, col, al * 0.45);
                 ctx.fillStyle = `rgba(${col}, ${al.toFixed(3)})`;
                 ctx.beginPath();
                 ctx.arc(nx[i], ny[i], rad, 0, 6.283);
@@ -153,13 +147,7 @@ pub const SCENES_EXTRA_JS: &str = r#"
                 ctx.lineTo(hx, hy);
                 ctx.stroke();
 
-                const flare = ctx.createRadialGradient(hx, hy, 0, hx, hy, 12);
-                flare.addColorStop(0, `rgba(${col}, ${(al * 0.65).toFixed(3)})`);
-                flare.addColorStop(1, `rgba(${col}, 0)`);
-                ctx.fillStyle = flare;
-                ctx.beginPath();
-                ctx.arc(hx, hy, 12, 0, 6.283);
-                ctx.fill();
+                drawGlow(hx, hy, 12, col, al * 0.65);
                 drawStarSparkle(hx, hy, 5.5 + (m % 3) * 1.4, headCol, al);
             }
         } else if (style === 'rain') {
@@ -219,14 +207,7 @@ pub const SCENES_EXTRA_JS: &str = r#"
                 const rad = (1.8 + (i % 4) * 0.7) * (0.75 + 0.45 * flk);
                 const ang = Math.atan2(-rise, sway);
 
-                const glow = ctx.createRadialGradient(px, py, 0, px, py, rad * 5.2);
-                glow.addColorStop(0, `rgba(${col}, ${(al * 0.75).toFixed(3)})`);
-                glow.addColorStop(0.5, `rgba(${col}, ${(al * 0.24).toFixed(3)})`);
-                glow.addColorStop(1, `rgba(${col}, 0)`);
-                ctx.fillStyle = glow;
-                ctx.beginPath();
-                ctx.arc(px, py, rad * 5.2, 0, 6.283);
-                ctx.fill();
+                drawGlow(px, py, rad * 5.2, col, al * 0.75);
 
                 ctx.save();
                 ctx.translate(px, py);

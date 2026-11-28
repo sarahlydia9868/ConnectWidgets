@@ -111,13 +111,7 @@ pub const CURSOR_PARTICLES_JS: &str = r#"
                 const gold = isLight ? '217, 119, 6' : '253, 224, 71';
                 const col = (i % 3 === 0) ? rgb : ((i % 2 === 0) ? warm : gold);
                 const al = Math.min(0.96, (isLight ? 0.82 : 0.92) * env * vis);
-                const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.sz * 4.8);
-                glow.addColorStop(0, `rgba(${col}, ${(al * 0.78).toFixed(3)})`);
-                glow.addColorStop(1, `rgba(${col}, 0)`);
-                ctx.fillStyle = glow;
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.sz * 4.8, 0, 6.283);
-                ctx.fill();
+                drawGlow(p.x, p.y, p.sz * 4.8, col, al * 0.78);
                 ctx.fillStyle = `rgba(${isLight ? col : '255, 251, 235'}, ${Math.min(0.98, al * 1.15).toFixed(3)})`;
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, p.sz, 0, 6.283);

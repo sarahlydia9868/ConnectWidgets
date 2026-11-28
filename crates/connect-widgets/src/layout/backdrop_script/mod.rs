@@ -11,6 +11,33 @@ use scenes_classic::SCENES_CLASSIC_JS;
 use scenes_extra::SCENES_EXTRA_JS;
 
 const HELPERS_JS: &str = r#"
+    const glowCache = new Map();
+    const getGlowSprite = (col) => {
+        let sp = glowCache.get(col);
+        if (sp) return sp;
+        if (glowCache.size > 16) glowCache.clear();
+        sp = document.createElement('canvas');
+        sp.width = 64; sp.height = 64;
+        const gctx = sp.getContext('2d');
+        if (gctx) {
+            const g = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+            g.addColorStop(0, `rgba(${col}, 1)`);
+            g.addColorStop(0.45, `rgba(${col}, 0.36)`);
+            g.addColorStop(1, `rgba(${col}, 0)`);
+            gctx.fillStyle = g;
+            gctx.fillRect(0, 0, 64, 64);
+        }
+        glowCache.set(col, sp);
+        return sp;
+    };
+
+    const drawGlow = (px, py, rad, col, alpha) => {
+        if (alpha <= 0.004 || rad <= 0.5) return;
+        ctx.globalAlpha = Math.min(1, alpha);
+        ctx.drawImage(getGlowSprite(col), px - rad, py - rad, rad * 2, rad * 2);
+        ctx.globalAlpha = 1;
+    };
+
     const wrap = (val, pad) => {
         if (val < -pad) return 1 + pad;
         if (val > 1 + pad) return -pad;
@@ -30,14 +57,7 @@ const HELPERS_JS: &str = r#"
     };
 
     const drawSnowflake = (px, py, rad, ang, col, haloCol, alpha) => {
-        const glow = ctx.createRadialGradient(px, py, 0, px, py, rad * 1.55);
-        glow.addColorStop(0, `rgba(${haloCol}, ${(alpha * 0.42).toFixed(3)})`);
-        glow.addColorStop(1, `rgba(${haloCol}, 0)`);
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(px, py, rad * 1.55, 0, 6.283);
-        ctx.fill();
-
+        drawGlow(px, py, rad * 1.55, haloCol, alpha * 0.42);
         ctx.strokeStyle = `rgba(${col}, ${alpha.toFixed(3)})`;
         ctx.lineWidth = rad > 9.5 ? 1.65 : (rad > 6.0 ? 1.35 : 1.1);
         ctx.lineCap = 'round';
@@ -96,7 +116,7 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
 
             let w = 1, h = 1, dpr = 1;
             let tx = -9999, ty = -9999, mx = -9999, my = -9999, pmx = -9999, pmy = -9999, hasPtr = false;
-            let phase = 0, lastTs = 0;
+            let phase = 0, lastTs = 0, lastDrawTs = 0, rafId = 0, canvasClean = true;
             const trail = [];
             const ripples = [];
             const sparks = [];
@@ -119,36 +139,15 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                 const r = host.getBoundingClientRect();
                 w = Math.max(1, r.width);
                 h = Math.max(1, r.height);
-                dpr = Math.min(window.devicePixelRatio || 1, 2);
-                canvas.width = Math.floor(w * dpr);
-                canvas.height = Math.floor(h * dpr);
-            }};
-            syncSize();
-
-            const onMove = (e) => {{
-                const r = host.getBoundingClientRect();
-                const x = e.clientX - r.left;
-                const y = e.clientY - r.top;
-                if (x >= -40 && x <= r.width + 40 && y >= -40 && y <= r.height + 40) {{
-                    if (!hasPtr) {{
-                        mx = x; my = y; pmx = x; pmy = y;
-                        hasPtr = true;
-                        host.setAttribute('data-has-pointer', 'true');
-                    }}
-                    tx = x; ty = y;
-                }} else if (hasPtr) {{
-                    hasPtr = false;
-                    host.setAttribute('data-has-pointer', 'false');
+                dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+                const nw = Math.floor(w * dpr), nh = Math.floor(h * dpr);
+                if (canvas.width !== nw || canvas.height !== nh) {{
+                    canvas.width = nw;
+                    canvas.height = nh;
+                    canvasClean = false;
                 }}
             }};
-            const onLeave = () => {{
-                hasPtr = false;
-                host.setAttribute('data-has-pointer', 'false');
-            }};
-            window.addEventListener('mousemove', onMove, {{ passive: true }});
-            window.addEventListener('mouseleave', onLeave, {{ passive: true }});
-            const ro = new ResizeObserver(() => {{ syncSize(); drawFrame(0.016); }});
-            ro.observe(host);
+            syncSize();
 
             {HELPERS_JS}
             {SCENES_CLASSIC_JS}
@@ -183,12 +182,22 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                     host.style.setProperty('--cw-bd-my', my.toFixed(1) + 'px');
                 }}
 
-                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                ctx.clearRect(0, 0, w, h);
-
                 const hasScene = style !== 'none' && style !== 'ambient';
                 const hasResidual = trail.length > 0 || ripples.length > 0 || sparks.length > 0 || blooms.length > 0 || swarm.length > 0 || cParticles.length > 0;
-                if (!hasScene && !mouseOn && !hasResidual) return;
+                const needsCanvasMouse = mouseOn && !(mouseFx === 'field' && reduced);
+
+                if (!hasScene && !needsCanvasMouse && !hasResidual) {{
+                    if (!canvasClean) {{
+                        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                        ctx.clearRect(0, 0, w, h);
+                        canvasClean = true;
+                    }}
+                    return mouseOn && Math.hypot(tx - mx, ty - my) > 0.4;
+                }}
+
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.clearRect(0, 0, w, h);
+                canvasClean = false;
 
                 phase += dt * (reduced ? 0 : rawSpeed);
 
@@ -199,23 +208,76 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                 }}
 
                 drawCursorFx(mouseFx, mouseOn, reduced, dt, rawSpeed, vis, moveDist, isLight, rgb, lightRgb);
+                return !reduced || mouseOn || hasResidual;
+            }};
+
+            const cleanup = () => {{
+                if (rafId) {{ cancelAnimationFrame(rafId); rafId = 0; }}
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseleave', onLeave);
+                document.removeEventListener('visibilitychange', onVis);
+                ro.disconnect();
+                mo.disconnect();
             }};
 
             const loop = (ts) => {{
-                if (!document.body.contains(host)) {{
-                    window.removeEventListener('mousemove', onMove);
-                    window.removeEventListener('mouseleave', onLeave);
-                    ro.disconnect();
+                rafId = 0;
+                if (!document.body.contains(host)) {{ cleanup(); return; }}
+                if (document.visibilityState === 'hidden') return;
+                if (lastDrawTs && ts - lastDrawTs < 15.2) {{
+                    rafId = requestAnimationFrame(loop);
                     return;
                 }}
                 const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
                 lastTs = ts;
-                if (document.visibilityState !== 'hidden') {{
-                    drawFrame(dt);
+                lastDrawTs = ts;
+                if (drawFrame(dt)) {{
+                    rafId = requestAnimationFrame(loop);
+                }} else {{
+                    lastTs = 0;
                 }}
-                requestAnimationFrame(loop);
             }};
-            requestAnimationFrame(loop);
+
+            const ensureLoop = () => {{
+                if (!rafId && document.visibilityState !== 'hidden') {{
+                    rafId = requestAnimationFrame(loop);
+                }}
+            }};
+
+            const onMove = (e) => {{
+                const r = host.getBoundingClientRect();
+                const x = e.clientX - r.left;
+                const y = e.clientY - r.top;
+                if (x >= -40 && x <= r.width + 40 && y >= -40 && y <= r.height + 40) {{
+                    if (!hasPtr) {{
+                        mx = x; my = y; pmx = x; pmy = y;
+                        hasPtr = true;
+                        host.setAttribute('data-has-pointer', 'true');
+                    }}
+                    tx = x; ty = y;
+                    if (host.dataset.mouse === 'true') ensureLoop();
+                }} else if (hasPtr) {{
+                    hasPtr = false;
+                    host.setAttribute('data-has-pointer', 'false');
+                }}
+            }};
+            const onLeave = () => {{
+                hasPtr = false;
+                host.setAttribute('data-has-pointer', 'false');
+            }};
+            const onVis = () => {{ if (document.visibilityState === 'visible') {{ lastTs = 0; ensureLoop(); }} }};
+
+            window.addEventListener('mousemove', onMove, {{ passive: true }});
+            window.addEventListener('mouseleave', onLeave, {{ passive: true }});
+            document.addEventListener('visibilitychange', onVis);
+            const ro = new ResizeObserver(() => {{ syncSize(); drawFrame(0.016); ensureLoop(); }});
+            ro.observe(host);
+            const mo = new MutationObserver(() => {{ drawFrame(0.016); ensureLoop(); }});
+            mo.observe(host, {{
+                attributes: true,
+                attributeFilter: ['data-style', 'data-mouse', 'data-mouse-effect', 'data-intensity', 'data-speed', 'data-mode', 'data-rgb', 'data-light-rgb', 'data-reduced']
+            }});
+            ensureLoop();
         }})();
         "#
     )
@@ -232,6 +294,7 @@ mod tests {
         assert_eq!(js.chars().filter(|&c| c == '(').count(), js.chars().filter(|&c| c == ')').count());
         assert_eq!(js.chars().filter(|&c| c == '[').count(), js.chars().filter(|&c| c == ']').count());
         assert!(!js.contains("style === 'waves'"));
+        assert!(js.contains("getGlowSprite"));
         for token in [
             "aurora", "constellation", "meteors", "rain", "embers", "prism",
             "spotlight", "trail", "ripples", "sparkles", "snow", "petals", "bubbles",
