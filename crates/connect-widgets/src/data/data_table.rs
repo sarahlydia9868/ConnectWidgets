@@ -86,7 +86,6 @@ pub fn DataTable(
     let some_selected = !all_selected && rows.iter().any(|r| selected_row_ids.contains(&r.id));
     let all_ids: Vec<String> = rows.iter().map(|r| r.id.clone()).collect();
     let widths = col_widths.read().clone();
-    let select_col_w = if selectable { 44.0 } else { 0.0 };
     let sticky_head = vp_h.is_some();
     let total_colspan = columns.len() + usize::from(selectable);
     let wrap_style = match vp_h {
@@ -96,7 +95,7 @@ pub fn DataTable(
     let table_layout = if resizable_columns { "table-layout:fixed;" } else { "" };
 
     let mut left_offsets = vec![0.0_f64; columns.len()];
-    let mut running_left = select_col_w;
+    let mut running_left = 0.0_f64;
     for (i, col) in columns.iter().enumerate() {
         if col.pin == ColumnPin::Left {
             left_offsets[i] = running_left;
@@ -148,8 +147,8 @@ pub fn DataTable(
                         tr {
                             if selectable {
                                 th {
-                                    class: if sticky_head { "cw-th-sticky cw-col-pin-left" } else { "cw-col-pin-left" },
-                                    style: "width:44px;left:0px;",
+                                    class: if sticky_head { "cw-th-sticky" } else { "" },
+                                    style: "width:44px;",
                                     Checkbox {
                                         checked: all_selected,
                                         indeterminate: some_selected,
@@ -281,8 +280,7 @@ pub fn DataTable(
                                             style: "{row_h_style}",
                                             if selectable {
                                                 td {
-                                                    class: "cw-col-pin-left",
-                                                    style: "left:0px;",
+                                                    style: "width:44px;",
                                                     Checkbox {
                                                         checked: selected,
                                                         on_change: move |next| {

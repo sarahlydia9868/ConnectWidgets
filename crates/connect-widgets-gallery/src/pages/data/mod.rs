@@ -108,7 +108,7 @@ fn TablesAndTreesSection() -> Element {
                         off_label: Some("Paginated (6 / page)".to_string()),
                     }
                 }),
-                code: "DataTable {\n    selectable: true,\n    resizable_columns: true,\n    page_size: Some(6),\n    columns: vec![TableColumn::new(\"name\", \"Component\", true).pinned_left()],\n    rows,\n}".to_string(),
+                code: "DataTable {\n    selectable: true,\n    resizable_columns: true,\n    page_size: Some(6),\n    columns: vec![TableColumn::new(\"name\", \"Component\", true)],\n    rows,\n}".to_string(),
                 DataTable {
                     selectable: true,
                     resizable_columns: true,
@@ -118,7 +118,7 @@ fn TablesAndTreesSection() -> Element {
                     selected_row_ids: selected_rows(),
                     on_selection_change: Some(EventHandler::new(move |ids| selected_rows.set(ids))),
                     columns: vec![
-                        TableColumn::new("name", "Component", true).with_width(190.0).pinned_left(),
+                        TableColumn::new("name", "Component", true).with_width(190.0),
                         TableColumn::new("cat", "Module", true).with_width(140.0),
                         TableColumn::new("size", "Footprint", true).with_width(120.0).with_align(ColumnAlign::Right),
                         TableColumn::new("status", "Status", false).with_width(120.0).with_align(ColumnAlign::Center),
