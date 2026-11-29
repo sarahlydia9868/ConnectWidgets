@@ -305,7 +305,7 @@ pub fn NavigationPage() -> Element {
                     div {
                         class: "cw-stack-md cw-w-full",
                         div {
-                            style: "display:flex;justify-content:center;align-items:center;min-height:96px;padding:18px 0 8px;width:100%;",
+                            style: "display:flex;align-items:center;min-height:80px;padding:8px 0 4px;width:100%;min-width:0;",
                             FloatingDock {
                                 edge: Some(dock_edge()),
                                 items: vec![
@@ -354,7 +354,7 @@ pub fn NavigationPage() -> Element {
                     div {
                         class: "cw-stack-md cw-w-full",
                         div {
-                            style: "display:flex;justify-content:center;align-items:center;min-height:96px;padding:18px 0 8px;width:100%;",
+                            style: "display:flex;align-items:center;min-height:80px;padding:8px 0 4px;width:100%;min-width:0;",
                             ToggleDock {
                                 vertical: tool_vertical(),
                                 items: vec![

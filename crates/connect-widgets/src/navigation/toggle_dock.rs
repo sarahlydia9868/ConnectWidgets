@@ -38,7 +38,7 @@ pub fn ToggleDock(
     });
     let is_vert = resolved_edge.is_vertical();
 
-    rsx! {
+    let dock_bar = rsx! {
         div {
             role: "toolbar",
             aria_label: "Multi-select tool dock",
@@ -46,7 +46,7 @@ pub fn ToggleDock(
             "data-vertical": "{is_vert}",
             "data-fixed": "{fixed_bottom}",
             class: "cw-floating-dock",
-            onmouseleave: move |_| hovered_idx.set(None),
+            onpointerleave: move |_| hovered_idx.set(None),
             for (idx, item) in items.iter().enumerate() {
                 {
                     let id = item.id.clone();
@@ -73,22 +73,27 @@ pub fn ToggleDock(
                             class: "cw-floating-dock-slot",
                             if is_hovered {
                                 span {
+                                    key: "tip",
                                     aria_hidden: "true",
                                     class: "cw-floating-dock-tip cw-anim-pop",
                                     "{tip_text}"
                                 }
                             }
                             button {
+                                key: "btn",
                                 r#type: "button",
                                 aria_label: "{aria_lbl}",
                                 aria_pressed: "{is_selected}",
                                 "data-active": "{is_selected}",
                                 class: "cw-floating-dock-btn",
                                 style: "{btn_transform}",
-                                onmouseenter: move |_| hovered_idx.set(Some(idx)),
-                                onfocus: move |_| hovered_idx.set(Some(idx)),
-                                onblur: move |_| {
-                                    if hovered_idx() == Some(idx) {
+                                onpointerenter: move |evt| {
+                                    if evt.data().pointer_type() == "mouse" {
+                                        hovered_idx.set(Some(idx));
+                                    }
+                                },
+                                onpointerleave: move |evt| {
+                                    if evt.data().pointer_type() != "mouse" && hovered_idx() == Some(idx) {
                                         hovered_idx.set(None);
                                     }
                                 },
@@ -109,6 +114,7 @@ pub fn ToggleDock(
                                 }
                             }
                             span {
+                                key: "dot",
                                 aria_hidden: "true",
                                 "data-active": "{is_selected}",
                                 class: "cw-floating-dock-dot",
@@ -116,6 +122,18 @@ pub fn ToggleDock(
                         }
                     }
                 }
+            }
+        }
+    };
+
+    if fixed_bottom {
+        dock_bar
+    } else {
+        rsx! {
+            div {
+                "data-vertical": "{is_vert}",
+                class: "cw-dock-scroll cw-no-scrollbar",
+                {dock_bar}
             }
         }
     }

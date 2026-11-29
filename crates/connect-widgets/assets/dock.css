@@ -1,4 +1,26 @@
 /* FloatingDock & ToggleDock (Bottom, Top, Left, Right + Dividers) */
+.cw-dock-scroll {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cw-dock-scroll[data-vertical="false"] {
+    padding-top: 38px;
+    padding-bottom: 6px;
+    margin-top: -28px;
+  }
+}
+
+.cw-dock-scroll > .cw-floating-dock {
+  margin: 0 auto;
+  flex-shrink: 0;
+}
+
 .cw-floating-dock {
   position: relative;
   isolation: isolate;
@@ -10,6 +32,13 @@
   border: 1px solid var(--cw-border-strong);
   box-shadow: var(--cw-shadow-flyout), inset 1px 1px 0 0 var(--cw-specular);
   user-select: none;
+}
+
+@media (max-width: 480px) {
+  .cw-floating-dock[data-vertical="false"] {
+    gap: 7px;
+    padding: 7px 10px 5px;
+  }
 }
 
 .cw-floating-dock[data-edge="top"] {
@@ -44,13 +73,15 @@
 .cw-floating-dock[data-fixed="true"] {
   position: fixed;
   left: 50%;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(16px + var(--cw-safe-bottom, 0px));
   transform: translateX(-50%);
+  max-width: calc(100vw - 24px);
+  overflow-x: auto;
   z-index: 88;
 }
 
 .cw-floating-dock[data-fixed="true"][data-edge="top"] {
-  top: 16px;
+  top: calc(16px + var(--cw-safe-top, 0px));
   bottom: auto;
 }
 
@@ -92,6 +123,7 @@
   flex-direction: column;
   align-items: center;
   gap: 5px;
+  flex-shrink: 0;
   z-index: 1;
 }
 

@@ -28,9 +28,9 @@ pub fn CalendarView(
     let month_title = format!("{} {}", MONTH_NAMES_LONG[(m - 1) as usize], y);
     let shell_cls = if frameless { "" } else { "cw-flyout" };
     let shell_style = if frameless {
-        "display:inline-block;padding:2px;user-select:none;width:254px;"
+        "display:inline-block;padding:2px;user-select:none;width:min(254px,100%);"
     } else {
-        "display:inline-block;border-radius:22px;padding:14px;user-select:none;width:266px;"
+        "display:inline-block;border-radius:22px;padding:14px;user-select:none;width:min(266px,100%);"
     };
 
     rsx! {
@@ -219,7 +219,7 @@ pub fn TimeScrollColumns(
 
     rsx! {
         div {
-            style: "display:flex;gap:6px;height:252px;justify-content:center;",
+            class: "cw-time-cols",
             div {
                 class: "cw-no-scrollbar",
                 style: "width:48px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:2px 0;",
@@ -441,21 +441,24 @@ pub fn FloatingDateTimePicker(
             AnchoredFlyout {
                 open: is_open,
                 anchor: anchor_data,
-                min_width: 455.0,
-                estimated_height: 340.0,
+                min_width: 446.0,
+                estimated_height: 360.0,
                 role: "dialog".to_string(),
-                extra_style: "padding:12px;border-radius:22px;max-height:none;flex-direction:row;gap:12px;".to_string(),
+                extra_style: "padding:12px;border-radius:22px;".to_string(),
                 on_close: move |_| open.set(false),
-                CalendarView {
-                    value_iso: value_iso.clone(),
-                    frameless: true,
-                    on_change_iso: move |iso| on_change_iso.call(iso),
-                    on_done: move |_| open.set(false),
-                }
-                div { style: "width:1px;align-self:stretch;background:var(--cw-border);" }
-                TimeScrollColumns {
-                    parts: parts,
-                    on_change_parts: move |next: DateTimeParts| on_change_iso.call(next.to_iso_string()),
+                div {
+                    class: "cw-dt-flyout-body",
+                    CalendarView {
+                        value_iso: value_iso.clone(),
+                        frameless: true,
+                        on_change_iso: move |iso| on_change_iso.call(iso),
+                        on_done: move |_| open.set(false),
+                    }
+                    div { class: "cw-dt-flyout-sep" }
+                    TimeScrollColumns {
+                        parts: parts,
+                        on_change_parts: move |next: DateTimeParts| on_change_iso.call(next.to_iso_string()),
+                    }
                 }
             }
         }

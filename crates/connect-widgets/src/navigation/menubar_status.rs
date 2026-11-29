@@ -1,7 +1,10 @@
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 
 use crate::icons::{Icon, IconName};
 use crate::overlays::{boundary_enabled_menu_index, step_enabled_menu_index};
+use crate::theme::use_connect_theme;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum AppMenuEntry {
@@ -82,13 +85,41 @@ pub fn AppMenuBar(
     #[props(default)] brand_label: Option<String>,
     #[props(default)] on_action: Option<EventHandler<String>>,
 ) -> Element {
+    let theme = use_connect_theme();
     let mut open_menu: Signal<Option<String>> = use_signal(|| None);
     let mut open_sub: Signal<Option<String>> = use_signal(|| None);
     let mut highlight_idx: Signal<Option<usize>> = use_signal(|| None);
+    let mut triggers: Signal<Vec<(String, Rc<MountedData>)>> = use_signal(Vec::new);
+    let mut popup_geom = use_signal(|| (12.0_f64, 48.0_f64, false, false));
+
+    use_effect(move || {
+        if let Some(active_id) = open_menu() {
+            let mounted = triggers
+                .peek()
+                .iter()
+                .find(|(id, _)| *id == active_id)
+                .map(|(_, rc)| rc.clone());
+            spawn(async move {
+                let (vw, _vh) = theme.viewport_size().await;
+                if let Some(el) = mounted {
+                    if let Ok(rect) = el.get_client_rect().await {
+                        let pw = 224.0_f64.min((vw - 24.0).max(160.0));
+                        let lx = rect.origin.x.clamp(12.0, (vw - pw - 12.0).max(12.0));
+                        let ty = (rect.origin.y + rect.size.height + 5.0).max(12.0);
+                        let flip_sub = lx + pw + 195.0 > vw - 12.0;
+                        popup_geom.set((lx, ty, flip_sub, true));
+                    }
+                }
+            });
+        } else {
+            popup_geom.set((12.0, 48.0, false, false));
+        }
+    });
 
     let cur_open = open_menu();
     let cur_sub = open_sub();
     let cur_hi = highlight_idx();
+    let (pop_x, pop_y, flip_sub, pop_ready) = popup_geom();
     let menus_for_key = menus.clone();
 
     rsx! {
@@ -203,6 +234,7 @@ pub fn AppMenuBar(
             for menu in menus {
                 {
                     let mid = menu.id.clone();
+                    let mid_mount = menu.id.clone();
                     let mid_hover = menu.id.clone();
                     let mid_key = menu.id.clone();
                     let open_flags: Vec<bool> = menu
@@ -212,6 +244,12 @@ pub fn AppMenuBar(
                         .collect();
                     let open_flags_key = open_flags.clone();
                     let is_open = cur_open.as_deref() == Some(menu.id.as_str());
+                    let pop_vis = if pop_ready { "opacity:1;" } else { "opacity:0;pointer-events:none;" };
+                    let pop_cls = if pop_ready {
+                        "cw-flyout cw-menubar-popup cw-anim-flyout"
+                    } else {
+                        "cw-flyout cw-menubar-popup"
+                    };
                     rsx! {
                         div {
                             key: "{menu.id}",
@@ -222,6 +260,15 @@ pub fn AppMenuBar(
                                 aria_expanded: "{is_open}",
                                 "data-open": "{is_open}",
                                 class: "cw-menubar-trigger",
+                                onmounted: move |evt| {
+                                    let rc = evt.data();
+                                    let mut list = triggers.write();
+                                    if let Some(slot) = list.iter_mut().find(|(id, _)| *id == mid_mount) {
+                                        slot.1 = rc;
+                                    } else {
+                                        list.push((mid_mount.clone(), rc));
+                                    }
+                                },
                                 onkeydown: move |evt| {
                                     if matches!(evt.key(), Key::ArrowDown | Key::Enter) && open_menu().is_none() {
                                         evt.prevent_default();
@@ -254,7 +301,9 @@ pub fn AppMenuBar(
                             if is_open {
                                 div {
                                     role: "menu",
-                                    class: "cw-flyout cw-menubar-popup cw-anim-flyout",
+                                    "data-flip-sub": "{flip_sub}",
+                                    class: "{pop_cls}",
+                                    style: "left:{pop_x:.1}px;top:{pop_y:.1}px;{pop_vis}",
                                     for (ei, entry) in menu.items.into_iter().enumerate() {
                                         match entry {
                                             AppMenuEntry::Separator => rsx! {
@@ -300,6 +349,7 @@ pub fn AppMenuBar(
                                             }
                                             AppMenuEntry::Submenu { label, items } => {
                                                 let sub_key = label.clone();
+                                                let sub_click = label.clone();
                                                 let is_sub_open = cur_sub.as_deref() == Some(label.as_str());
                                                 rsx! {
                                                     div {
@@ -311,8 +361,20 @@ pub fn AppMenuBar(
                                                             role: "menuitem",
                                                             aria_expanded: "{is_sub_open}",
                                                             class: "cw-menu-item",
+                                                            onclick: move |evt| {
+                                                                evt.stop_propagation();
+                                                                if open_sub().as_deref() == Some(sub_click.as_str()) {
+                                                                    open_sub.set(None);
+                                                                } else {
+                                                                    open_sub.set(Some(sub_click.clone()));
+                                                                }
+                                                            },
                                                             span { "{label}" }
-                                                            Icon { name: IconName::ChevronRight, size: 13, class: "cw-text-muted".to_string() }
+                                                            Icon {
+                                                                name: if is_sub_open { IconName::ChevronDown } else { IconName::ChevronRight },
+                                                                size: 13,
+                                                                class: "cw-text-muted".to_string(),
+                                                            }
                                                         }
                                                         if is_sub_open {
                                                             div {

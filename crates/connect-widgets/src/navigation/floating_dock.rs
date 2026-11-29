@@ -129,14 +129,14 @@ pub fn FloatingDock(
     });
     let is_vert = resolved_edge.is_vertical();
 
-    rsx! {
+    let dock_nav = rsx! {
         nav {
             aria_label: "Application dock",
             "data-edge": "{resolved_edge.as_str()}",
             "data-vertical": "{is_vert}",
             "data-fixed": "{fixed_bottom}",
             class: "cw-floating-dock",
-            onmouseleave: move |_| hovered_idx.set(None),
+            onpointerleave: move |_| hovered_idx.set(None),
             for (idx, item) in items.iter().enumerate() {
                 {
                     let id = item.id.clone();
@@ -162,26 +162,33 @@ pub fn FloatingDock(
                             class: "cw-floating-dock-slot",
                             if is_hovered {
                                 span {
+                                    key: "tip",
                                     aria_hidden: "true",
                                     class: "cw-floating-dock-tip cw-anim-pop",
                                     "{tip_text}"
                                 }
                             }
                             button {
+                                key: "btn",
                                 r#type: "button",
                                 aria_label: "{aria_lbl}",
                                 aria_current: if is_active { "page" } else { "" },
                                 "data-active": "{is_active}",
                                 class: "cw-floating-dock-btn",
                                 style: "{btn_transform}",
-                                onmouseenter: move |_| hovered_idx.set(Some(idx)),
-                                onfocus: move |_| hovered_idx.set(Some(idx)),
-                                onblur: move |_| {
-                                    if hovered_idx() == Some(idx) {
+                                onpointerenter: move |evt| {
+                                    if evt.data().pointer_type() == "mouse" {
+                                        hovered_idx.set(Some(idx));
+                                    }
+                                },
+                                onpointerleave: move |evt| {
+                                    if evt.data().pointer_type() != "mouse" && hovered_idx() == Some(idx) {
                                         hovered_idx.set(None);
                                     }
                                 },
-                                onclick: move |_| on_select.call(id.clone()),
+                                onclick: move |_| {
+                                    on_select.call(id.clone());
+                                },
                                 Icon { name: icon, size: 19 }
                                 if let Some(b) = badge {
                                     span {
@@ -191,6 +198,7 @@ pub fn FloatingDock(
                                 }
                             }
                             span {
+                                key: "dot",
                                 aria_hidden: "true",
                                 "data-active": "{is_active}",
                                 class: "cw-floating-dock-dot",
@@ -198,6 +206,18 @@ pub fn FloatingDock(
                         }
                     }
                 }
+            }
+        }
+    };
+
+    if fixed_bottom {
+        dock_nav
+    } else {
+        rsx! {
+            div {
+                "data-vertical": "{is_vert}",
+                class: "cw-dock-scroll cw-no-scrollbar",
+                {dock_nav}
             }
         }
     }

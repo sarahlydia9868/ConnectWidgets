@@ -345,6 +345,8 @@ button.cw-card:hover:not(:disabled)::before {
 .cw-pill-bar {
   position: relative;
   width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
   align-self: flex-start;
   background: var(--cw-bg-btn);
   border: 1px solid var(--cw-border);
