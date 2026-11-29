@@ -104,7 +104,6 @@ pub fn ResizableWindow(
     #[props(default = 1100.0)] max_height: f64,
     #[props(default = true)] maximizable: bool,
     #[props(default = true)] minimizable: bool,
-    #[props(default = true)] allow_ghost: bool,
     #[props(default = false)] show_size_badge: bool,
     #[props(default = false)] inline_mode: bool,
     #[props(default = 54)] z_index: u32,
@@ -118,7 +117,6 @@ pub fn ResizableWindow(
     let mut pre_max = use_signal(|| default_rect);
     let mut maximized = use_signal(|| false);
     let mut minimized = use_signal(|| false);
-    let mut ghost_mode = use_signal(|| false);
     let mut snap_preview: Signal<Option<WindowSnapZone>> = use_signal(|| None);
     let mut vp_dims = use_signal(|| (1280.0_f64, 840.0_f64));
     let mut window_el: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
@@ -131,7 +129,6 @@ pub fn ResizableWindow(
     let r = rect();
     let is_max = maximized();
     let is_min = minimized();
-    let is_ghost = ghost_mode();
     let active_drag = drag();
     let is_dragging = !matches!(active_drag, DragAction::Idle);
     let shield_cursor = match active_drag {
@@ -193,7 +190,6 @@ pub fn ResizableWindow(
     };
     let min_label = if is_min { "Expand window" } else { "Minimize window" };
     let max_label = if is_max { "Restore window" } else { "Maximize window" };
-    let ghost_label = if is_ghost { "Disable peek mode" } else { "Enable peek mode" };
     let resize_dirs: &[ResizeDirection] = if inline_mode {
         &ResizeDirection::INLINE
     } else {
@@ -241,7 +237,6 @@ pub fn ResizableWindow(
         div {
             role: "dialog",
             aria_label: "{title}",
-            "data-ghost": "{is_ghost}",
             "data-dragging": "{is_dragging}",
             class: "cw-window cw-anim-pop",
             style: "{frame_style}",
@@ -387,17 +382,6 @@ pub fn ResizableWindow(
                             style: "padding:2px 8px;margin-right:4px;border-radius:8px;font-size:10.5px;\
                                     background:var(--cw-bg-subtle);border:1px solid var(--cw-border);",
                             "{size_text}"
-                        }
-                    }
-                    if allow_ghost {
-                        button {
-                            r#type: "button",
-                            aria_label: "{ghost_label}",
-                            title: "{ghost_label}",
-                            class: if is_ghost { "cw-btn-accent" } else { "cw-btn-subtle" },
-                            style: "width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;cursor:pointer;",
-                            onclick: move |_| ghost_mode.set(!is_ghost),
-                            Icon { name: if is_ghost { IconName::EyeOff } else { IconName::Eye }, size: 13 }
                         }
                     }
                     if minimizable {

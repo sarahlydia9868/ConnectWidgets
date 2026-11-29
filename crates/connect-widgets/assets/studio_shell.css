@@ -280,7 +280,7 @@
   color: var(--cw-accent-light);
 }
 
-/* Window Peek Mode, Aero-Snap Preview & Minimized Window Shelf */
+/* Aero-Snap Preview & Minimized Window Shelf */
 .cw-window {
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
@@ -300,12 +300,6 @@
   .cw-rh-ne,
   .cw-rh-sw { width: 28px; height: 28px; }
   .cw-rh-se { width: 32px; height: 32px; }
-}
-
-.cw-window[data-ghost="true"] {
-  --cw-surface-alpha-window-top: 0.20;
-  --cw-surface-alpha-window-bottom: 0.28;
-  --cw-surface-blur: 10px;
 }
 
 .cw-snap-preview {

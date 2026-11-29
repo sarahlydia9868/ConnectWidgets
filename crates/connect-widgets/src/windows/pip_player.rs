@@ -54,7 +54,6 @@ pub fn PipMiniPlayer(
 ) -> Element {
     let theme = use_connect_theme();
     let mut corner = use_signal(|| default_corner);
-    let mut ghost = use_signal(|| false);
     let mut drag_pt: Signal<Option<(f64, f64)>> = use_signal(|| None);
     let mut vp_dims = use_signal(|| (1280.0_f64, 840.0_f64));
 
@@ -63,7 +62,6 @@ pub fn PipMiniPlayer(
     }
 
     let cur_corner = corner();
-    let is_ghost = ghost();
     let is_dragging = drag_pt().is_some();
     let header_cursor = if is_dragging {
         "cursor:var(--cw-cursor-grabbing);"
@@ -99,7 +97,6 @@ pub fn PipMiniPlayer(
         div {
             role: "dialog",
             aria_label: "Picture in picture mini window",
-            "data-ghost": "{is_ghost}",
             "data-dragging": "{is_dragging}",
             "data-snapped": "{!is_dragging}",
             class: "cw-window cw-pip-window cw-anim-pop",
@@ -159,14 +156,6 @@ pub fn PipMiniPlayer(
                     style: "gap:3px;",
                     onmousedown: move |evt| evt.stop_propagation(),
                     ontouchstart: move |evt| evt.stop_propagation(),
-                    button {
-                        r#type: "button",
-                        aria_label: "Toggle PiP peek mode",
-                        class: if is_ghost { "cw-btn-accent" } else { "cw-btn-subtle" },
-                        style: "width:24px;height:24px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;",
-                        onclick: move |_| ghost.set(!is_ghost),
-                        Icon { name: if is_ghost { IconName::EyeOff } else { IconName::Eye }, size: 12 }
-                    }
                     button {
                         r#type: "button",
                         aria_label: "Close PiP window",

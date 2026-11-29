@@ -115,7 +115,6 @@ pub fn FloatingWindow(
     #[props(default)] icon: Option<IconName>,
     #[props(default)] position: FloatingPosition,
     #[props(default = true)] collapsible: bool,
-    #[props(default = true)] allow_ghost: bool,
     #[props(default = true)] resizable: bool,
     #[props(default = 52)] z_index: u32,
     #[props(default)] on_focus: Option<EventHandler<()>>,
@@ -124,7 +123,6 @@ pub fn FloatingWindow(
 ) -> Element {
     let theme_opt = try_use_context::<ConnectThemeContext>();
     let mut collapsed = use_signal(|| false);
-    let mut ghost_mode = use_signal(|| false);
     let offset_x = use_signal(|| 0.0_f64);
     let offset_y = use_signal(|| 0.0_f64);
     let mut custom_rect: Signal<Option<WindowRect>> = use_signal(|| None);
@@ -138,7 +136,6 @@ pub fn FloatingWindow(
     }
 
     let is_collapsed = collapsed();
-    let is_ghost = ghost_mode();
     let ox = offset_x();
     let oy = offset_y();
     let active_drag = drag();
@@ -254,7 +251,6 @@ pub fn FloatingWindow(
         div {
             role: "dialog",
             aria_label: "{title}",
-            "data-ghost": "{is_ghost}",
             "data-dragging": "{is_dragging}",
             class: "cw-window cw-anim-pop",
             style: "{frame_style}",
@@ -348,17 +344,6 @@ pub fn FloatingWindow(
                     style: "display:flex;align-items:center;gap:4px;flex-shrink:0;",
                     onmousedown: move |evt| evt.stop_propagation(),
                     ontouchstart: move |evt| evt.stop_propagation(),
-                    if allow_ghost {
-                        button {
-                            r#type: "button",
-                            aria_label: "Toggle peek mode",
-                            title: "Toggle peek mode",
-                            class: if is_ghost { "cw-btn-accent" } else { "cw-btn-subtle" },
-                            style: "width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;cursor:pointer;",
-                            onclick: move |_| ghost_mode.set(!is_ghost),
-                            Icon { name: if is_ghost { IconName::EyeOff } else { IconName::Eye }, size: 13 }
-                        }
-                    }
                     if collapsible {
                         button {
                             r#type: "button",

@@ -3,7 +3,7 @@
 ## Desktop & Floating Windows (`windows`)
 
 ### `ResizableWindow`
-8-direction resizable window with title-bar drag, edge snap zones, shade collapse, peek toggle, minimize, maximize, and close:
+8-direction resizable window with title-bar drag, edge snap zones, shade collapse, minimize, maximize, and close:
 
 ```rust
 ResizableWindow {

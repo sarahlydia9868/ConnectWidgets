@@ -193,8 +193,8 @@ fn renders_resizable_window_floating_window_dialogs_and_flyouts() {
     assert!(html.contains("Pro Tip"));
     assert!(html.contains("Build Release"));
     assert!(html.contains("Right-Click Target"));
-    assert!(html.contains("data-ghost=\"false\""));
-    assert!(html.contains("Enable peek mode"));
+    assert!(!html.contains("peek mode"));
+    assert!(!html.contains("data-ghost"));
     assert!(html.contains("data-cw-focus-trap=\"true\""));
 }
 
@@ -337,16 +337,9 @@ fn preserves_floating_window_drag_opacity_and_backdrop_root_invariants() {
         !drag_rule.contains("0.86"),
         "dragging window must never lower element opacity"
     );
-
-    let ghost_block_start = css
-        .find(".cw-window[data-ghost=\"true\"]")
-        .expect("window ghost rule must exist in embedded stylesheet");
-    let ghost_slice = &css[ghost_block_start..];
-    let ghost_block_end = ghost_slice.find('}').expect("closing brace for ghost rule");
-    let ghost_rule = &ghost_slice[..=ghost_block_end];
     assert!(
-        !ghost_rule.contains("opacity:"),
-        "ghost mode must adjust glass alpha variables rather than element opacity"
+        !css.contains("data-ghost"),
+        "window ghost opacity state must not exist in embedded stylesheet"
     );
 
     assert!(
