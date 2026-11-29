@@ -302,6 +302,7 @@ fn renders_collections_and_feedback_controls() {
     assert_eq!(paginate_slice_bounds(25, 2, 10), (10, 20, 3));
     assert_eq!(paginate_slice_bounds(25, 9, 10), (20, 25, 3));
     assert!(html.contains("windows.rs"));
+    assert!(!html.contains("title=\"Item actions\""));
     assert!(html.contains("Sarah Lydia"));
     assert!(html.contains("Verification Passed"));
     assert!(html.contains("64%"));
