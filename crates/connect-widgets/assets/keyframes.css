@@ -136,6 +136,25 @@
   animation: cw-slide-in-left 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Preserve ::before backdrop-filter on sliding panels & drawers (no host opacity < 1) */
+@keyframes cw-surface-slide-right {
+  0% { transform: translate3d(28px, 0, 0); }
+  100% { transform: none; }
+}
+
+@keyframes cw-surface-slide-left {
+  0% { transform: translate3d(-28px, 0, 0); }
+  100% { transform: none; }
+}
+
+:is(.cw-panel, .cw-window).cw-anim-slide-right {
+  animation: cw-surface-slide-right 0.24s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+:is(.cw-panel, .cw-window).cw-anim-slide-left {
+  animation: cw-surface-slide-left 0.24s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
 .cw-anim-slide-up {
   animation: cw-slide-in-up 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -202,6 +221,11 @@
 
 .cw-expander-inner {
   overflow: hidden;
+}
+
+.cw-expander-grid[data-expanded="false"] > .cw-expander-inner {
+  visibility: hidden;
+  content-visibility: hidden;
 }
 
 /* Gentle Non-Backdrop-Root Page, Tab & Surface Transitions */
@@ -355,7 +379,8 @@
   animation: cw-leaf-fade-in var(--cw-stage-dur, 0.25s) var(--cw-stage-ease, ease-out) var(--cw-stagger, 0ms) backwards;
 }
 
-:is(.cw-view-stage, .cw-tab-stage, :is(.cw-view-stage, .cw-tab-stage) :is(.cw-panel, .cw-card, .cw-card-active, .cw-window, :has(.cw-panel, .cw-card, .cw-card-active, .cw-window))) > :not(.cw-panel, .cw-card, .cw-card-active, .cw-window):not(:has(.cw-panel, .cw-card, .cw-card-active, .cw-window)) {
+:is(.cw-view-stage, .cw-tab-stage) > :not(.cw-panel, .cw-card, .cw-card-active, .cw-window):not(:has(.cw-panel, .cw-card, .cw-card-active, .cw-window)),
+:is(.cw-view-stage, .cw-tab-stage) :is(.cw-panel, .cw-card, .cw-card-active, .cw-window) > :not(.cw-panel, .cw-card, .cw-card-active, .cw-window):not(:has(.cw-panel, .cw-card, .cw-card-active, .cw-window)) {
   animation: cw-leaf-fade-in var(--cw-stage-dur, 0.25s) var(--cw-stage-ease, ease-out) var(--cw-stagger, 0ms) backwards;
 }
 

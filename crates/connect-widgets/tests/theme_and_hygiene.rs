@@ -143,6 +143,8 @@ fn renders_theme_provider_and_embedded_css() {
     assert!(css.contains("--cw-cursor-grabbing:"));
     assert!(!css.contains("cursor: grab;"));
     assert!(!css.contains("cursor: grabbing;"));
+    assert!(css.contains("backdrop-filter: blur(min(var(--cw-surface-blur), 16px))"));
+    assert!(css.contains("backdrop-filter: blur(min(var(--cw-surface-blur), 14px))"));
 
     let mut auto_vdom = VirtualDom::new(AutoAccentProbe);
     auto_vdom.rebuild_in_place();

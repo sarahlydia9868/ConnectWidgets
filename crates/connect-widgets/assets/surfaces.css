@@ -77,34 +77,37 @@
   z-index: -1;
   border-radius: inherit;
   background: var(--cw-bg-card);
-  backdrop-filter: blur(16px) saturate(150%);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(min(var(--cw-surface-blur), 16px)) saturate(155%);
+  -webkit-backdrop-filter: blur(min(var(--cw-surface-blur), 16px)) saturate(155%);
   pointer-events: none;
   transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .cw-card .cw-card::before,
+.cw-card-active .cw-card::before,
 .cw-panel .cw-card::before,
 .cw-window .cw-card::before,
 .cw-flyout .cw-card::before,
 .cw-card .cw-card-active::before,
+.cw-card-active .cw-card-active::before,
 .cw-panel .cw-card-active::before,
-.cw-window .cw-card-active::before {
+.cw-window .cw-card-active::before,
+.cw-flyout .cw-card-active::before {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
 /* Elevate ancestor stacking context whenever an anchored flyout or tooltip is open */
-.cw-topbar:has([aria-expanded="true"]),
+.cw-topbar:has([aria-expanded="true"]:not([data-cw-expander-btn])),
 .cw-topbar:has(.cw-flyout-open) {
   z-index: 900 !important;
 }
 
-.cw-card:has([aria-expanded="true"]:not([role="treeitem"])),
+.cw-card:has([aria-expanded="true"]:not([role="treeitem"]):not([data-cw-expander-btn])),
 .cw-card:has(.cw-flyout-open),
-.cw-sample-section:has([aria-expanded="true"]:not([role="treeitem"])),
+.cw-sample-section:has([aria-expanded="true"]:not([role="treeitem"]):not([data-cw-expander-btn])),
 .cw-sample-section:has(.cw-flyout-open),
-.cw-window:has([aria-expanded="true"]:not([role="treeitem"])),
+.cw-window:has([aria-expanded="true"]:not([role="treeitem"]):not([data-cw-expander-btn])),
 .cw-window:has(.cw-flyout-open) {
   z-index: 500 !important;
   transform: none !important;
@@ -164,7 +167,10 @@ button.cw-card:hover:not(:disabled)::before {
     0 8px 24px -4px rgba(var(--cw-accent-rgb), 0.28),
     inset 0 1px 0 0 rgba(255, 255, 255, 0.2);
   color: var(--cw-text-primary);
-  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .cw-card-active::before {
@@ -174,8 +180,8 @@ button.cw-card:hover:not(:disabled)::before {
   z-index: -1;
   border-radius: inherit;
   background: rgba(var(--cw-accent-rgb), 0.16);
-  backdrop-filter: blur(16px) saturate(150%);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(min(var(--cw-surface-blur), 16px)) saturate(155%);
+  -webkit-backdrop-filter: blur(min(var(--cw-surface-blur), 16px)) saturate(155%);
   pointer-events: none;
 }
 
@@ -271,7 +277,7 @@ button.cw-card:hover:not(:disabled)::before {
   border: 1px solid transparent;
   color: var(--cw-text-primary);
   outline: none;
-  transition: all 0.18s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .cw-btn-subtle:hover:not(:disabled) {
@@ -283,7 +289,7 @@ button.cw-card:hover:not(:disabled)::before {
   border: 1px solid var(--cw-border-strong);
   color: var(--cw-text-primary);
   outline: none;
-  transition: all 0.18s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .cw-btn-outline:hover:not(:disabled) {
@@ -296,7 +302,7 @@ button.cw-card:hover:not(:disabled)::before {
   border: 1px solid rgba(251, 113, 133, 0.42);
   color: #fb7185;
   outline: none;
-  transition: all 0.18s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .cw-btn-danger:hover:not(:disabled) {
@@ -486,17 +492,30 @@ button.cw-card:hover:not(:disabled)::before {
   font-weight: 600;
 }
 
-/* Mobile & Android GPU Blur Scaling */
-@media (max-width: 768px), (pointer: coarse) {
+/* Touch / Mobile GPU Blur Scaling (preserves blur on portrait & top-level cards) */
+@media (pointer: coarse) {
   .cw-panel::before,
   .cw-window::before,
   .cw-flyout,
   .cw-topbar::before {
-    backdrop-filter: blur(min(var(--cw-surface-blur), 12px)) saturate(145%);
-    -webkit-backdrop-filter: blur(min(var(--cw-surface-blur), 12px)) saturate(145%);
+    backdrop-filter: blur(min(var(--cw-surface-blur), 16px)) saturate(160%);
+    -webkit-backdrop-filter: blur(min(var(--cw-surface-blur), 16px)) saturate(160%);
   }
   .cw-card::before,
   .cw-card-active::before {
+    backdrop-filter: blur(min(var(--cw-surface-blur), 14px)) saturate(145%);
+    -webkit-backdrop-filter: blur(min(var(--cw-surface-blur), 14px)) saturate(145%);
+  }
+  .cw-card .cw-card::before,
+  .cw-card-active .cw-card::before,
+  .cw-panel .cw-card::before,
+  .cw-window .cw-card::before,
+  .cw-flyout .cw-card::before,
+  .cw-card .cw-card-active::before,
+  .cw-card-active .cw-card-active::before,
+  .cw-panel .cw-card-active::before,
+  .cw-window .cw-card-active::before,
+  .cw-flyout .cw-card-active::before {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
