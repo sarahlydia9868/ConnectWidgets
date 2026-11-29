@@ -121,7 +121,7 @@ pub fn CommandPalette(
         div {
             "data-closing": "{closing}",
             class: "cw-modal-overlay",
-            style: "align-items:flex-start;padding-top:11vh;z-index:9400;{overlay_ptr}",
+            style: "align-items:flex-start;padding-top:max(11vh, calc(var(--cw-safe-top, 0px) + 16px));z-index:9400;{overlay_ptr}",
             div {
                 aria_hidden: "true",
                 class: "{scrim_cls}",

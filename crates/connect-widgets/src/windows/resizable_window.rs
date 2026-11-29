@@ -128,7 +128,9 @@ pub fn ResizableWindow(
         }
     } else if is_max {
         format!(
-            "position:fixed;inset:14px;z-index:{z_index};border-radius:18px;display:flex;flex-direction:column;"
+            "position:fixed;top:calc(12px + var(--cw-safe-top, 0px));right:12px;\
+             bottom:calc(12px + var(--cw-safe-bottom, 0px));left:12px;\
+             z-index:{z_index};border-radius:18px;display:flex;flex-direction:column;"
         )
     } else if is_min {
         let rx = r.x.round();
@@ -136,7 +138,7 @@ pub fn ResizableWindow(
         let rw = r.width.round();
         format!(
             "position:fixed;left:min({rx}px,max(12px,calc(100vw - min({rw}px,calc(100vw - 24px)) - 12px)));\
-             top:min({ry}px,max(12px,calc(100dvh - 72px)));width:{rw}px;max-width:calc(100vw - 24px);\
+             top:min({ry}px,max(calc(12px + var(--cw-safe-top, 0px)),calc(100dvh - 72px)));width:{rw}px;max-width:calc(100vw - 24px);\
              z-index:{z_index};border-radius:22px;display:flex;flex-direction:column;"
         )
     } else {
@@ -146,8 +148,8 @@ pub fn ResizableWindow(
         let rh = r.height.round();
         format!(
             "position:fixed;left:min({rx}px,max(12px,calc(100vw - min({rw}px,calc(100vw - 24px)) - 12px)));\
-             top:min({ry}px,max(12px,calc(100dvh - 84px)));width:{rw}px;height:{rh}px;\
-             max-width:calc(100vw - 24px);max-height:calc(100dvh - 28px);\
+             top:min({ry}px,max(calc(12px + var(--cw-safe-top, 0px)),calc(100dvh - 84px)));width:{rw}px;height:{rh}px;\
+             max-width:calc(100vw - 24px);max-height:calc(100dvh - var(--cw-safe-top, 0px) - var(--cw-safe-bottom, 0px) - 24px);\
              z-index:{z_index};border-radius:22px;display:flex;flex-direction:column;"
         )
     };

@@ -98,20 +98,22 @@ pub fn DrawerShell(
                 class: "cw-window {anim_cls}",
                 style: "position:relative;z-index:10;width:min(740px,100vw);height:100%;border-radius:0;display:flex;overflow:hidden;{dir_style}",
                 div {
-                    style: "width:208px;height:100%;background:var(--cw-bg-subtle);padding:16px;display:flex;flex-direction:column;flex-shrink:0;{rail_border}",
+                    style: "width:clamp(156px,42vw,208px);height:100%;background:var(--cw-bg-subtle);\
+                            padding:calc(16px + var(--cw-safe-top, 0px)) 14px calc(16px + var(--cw-safe-bottom, 0px));\
+                            display:flex;flex-direction:column;flex-shrink:0;{rail_border}",
                     div {
                         class: "cw-row-between",
-                        style: "margin-bottom:20px;",
+                        style: "margin-bottom:18px;gap:6px;flex-wrap:nowrap;",
                         span {
-                            class: "cw-row cw-text-fg",
-                            style: "font-size:15px;font-weight:800;",
-                            span { style: "width:10px;height:10px;border-radius:999px;background:var(--cw-accent-primary);" }
-                            span { "{title}" }
+                            class: "cw-row cw-text-fg cw-truncate",
+                            style: "font-size:15px;font-weight:800;min-width:0;",
+                            span { style: "width:10px;height:10px;border-radius:999px;background:var(--cw-accent-primary);flex-shrink:0;" }
+                            span { class: "cw-truncate", "{title}" }
                         }
                         button {
                             r#type: "button",
                             aria_label: "Close drawer",
-                            class: "cw-dock-btn",
+                            class: "cw-dock-btn cw-shrink-0",
                             style: "width:32px;height:32px;border-radius:999px;display:flex;align-items:center;justify-content:center;cursor:pointer;",
                             onclick: move |evt| on_close.call(evt),
                             Icon { name: IconName::X, size: 15 }
@@ -160,7 +162,8 @@ pub fn DrawerShell(
                 }
 
                 div {
-                    style: "flex:1 1 0%;min-width:0;overflow-y:auto;padding:24px 28px;",
+                    style: "flex:1 1 0%;min-width:0;overflow-y:auto;\
+                            padding:calc(20px + var(--cw-safe-top, 0px)) clamp(14px, 3.5vw, 28px) calc(20px + var(--cw-safe-bottom, 0px));",
                     div {
                         key: "{active_tab}",
                         "data-nav-dir": "{cur_dir}",

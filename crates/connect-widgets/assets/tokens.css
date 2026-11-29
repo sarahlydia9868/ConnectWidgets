@@ -91,6 +91,8 @@ input[type="number"] {
   --cw-radius-md: 12px;
   --cw-radius-lg: 18px;
   --cw-radius-xl: 24px;
+  --cw-safe-top: env(safe-area-inset-top, 0px);
+  --cw-safe-bottom: env(safe-area-inset-bottom, 0px);
 
   --cw-status-info: #38bdf8;
   --cw-status-success: #34d399;

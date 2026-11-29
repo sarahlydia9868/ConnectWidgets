@@ -137,8 +137,8 @@ pub fn AnchoredFlyout(
 
     let p = placement();
     let vert_pos = match (p.top, p.bottom) {
-        (Some(t), _) => format!("top:{t:.1}px;"),
-        (None, Some(b)) => format!("bottom:{b:.1}px;"),
+        (Some(t), _) => format!("top:max({t:.1}px, calc(var(--cw-safe-top, 0px) + 8px));"),
+        (None, Some(b)) => format!("bottom:max({b:.1}px, calc(var(--cw-safe-bottom, 0px) + 8px));"),
         _ => "top:0px;".to_string(),
     };
     let (panel_cls, vis) = if closing && p.ready {

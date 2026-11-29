@@ -408,7 +408,17 @@ pub fn ConnectThemeProvider(
     let density_str = gs.density.as_str();
     let transition_str = gs.transition.as_id();
     let palette = compute_accent_palette(&accent_hex.read());
-    let inline_vars = format!("{}{}", palette.to_inline_css_vars(), gs.to_inline_css_vars());
+    let platform_safe = if cfg!(target_os = "android") {
+        "--cw-safe-top:max(env(safe-area-inset-top, 0px), 32px);--cw-safe-bottom:max(env(safe-area-inset-bottom, 0px), 16px);"
+    } else {
+        ""
+    };
+    let inline_vars = format!(
+        "{}{}{}",
+        palette.to_inline_css_vars(),
+        gs.to_inline_css_vars(),
+        platform_safe
+    );
     let stylesheet = use_hook(embedded_stylesheet);
 
     rsx! {
