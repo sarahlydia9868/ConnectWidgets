@@ -285,13 +285,13 @@
 
 .cw-announce-bar {
   width: 100%;
-  padding: 8px 14px;
-  border-radius: 999px;
+  padding: 10px 14px;
+  border-radius: 16px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 10px 12px;
 }
 
 /* IkChainPreview */

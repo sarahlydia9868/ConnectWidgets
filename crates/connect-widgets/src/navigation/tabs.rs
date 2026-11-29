@@ -7,7 +7,9 @@ use crate::icons::{Icon, IconName};
 #[derive(Clone, Copy, PartialEq, Default)]
 struct IndicatorGeometry {
     left: f64,
+    top: f64,
     width: f64,
+    height: f64,
     ready: bool,
     animated: bool,
 }
@@ -19,10 +21,12 @@ fn use_tab_glider(
 ) -> (
     Signal<Option<Rc<MountedData>>>,
     Signal<Vec<(String, Rc<MountedData>)>>,
+    Signal<u32>,
     IndicatorGeometry,
 ) {
     let bar_el: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let btn_els: Signal<Vec<(String, Rc<MountedData>)>> = use_signal(Vec::new);
+    let layout_tick = use_signal(|| 0_u32);
     let mut geometry = use_signal(IndicatorGeometry::default);
     let mut tracked_key = use_signal(String::new);
 
@@ -40,6 +44,7 @@ fn use_tab_glider(
 
     use_effect(move || {
         let key = tracked_key();
+        let _tick = layout_tick();
         let target_id = key.split('\x1e').next().unwrap_or_default().to_string();
         let bar_opt = bar_el();
         let btn_opt = btn_els
@@ -57,7 +62,9 @@ fn use_tab_glider(
                         let prev = *geometry.peek();
                         let next = IndicatorGeometry {
                             left: (btn_r.origin.x - bar_r.origin.x - border_inset).max(0.0),
+                            top: (btn_r.origin.y - bar_r.origin.y - border_inset).max(0.0),
                             width: btn_r.size.width,
+                            height: btn_r.size.height,
                             ready: true,
                             animated: prev.ready,
                         };
@@ -70,7 +77,7 @@ fn use_tab_glider(
         }
     });
 
-    (bar_el, btn_els, geometry())
+    (bar_el, btn_els, layout_tick, geometry())
 }
 
 fn register_tab_mount(
@@ -114,7 +121,7 @@ pub fn SegmentedControl(
     value: String,
     on_change: EventHandler<String>,
 ) -> Element {
-    let (mut bar_el, btn_els, geo) = use_tab_glider(&options, &value, 1.0);
+    let (mut bar_el, btn_els, mut layout_tick, geo) = use_tab_glider(&options, &value, 1.0);
     let glider_vis = if geo.ready { "opacity:1;" } else { "opacity:0;" };
     let glider_style = format!(
         "width:{:.1}px;transform:translate3d({:.1}px,0,0);{glider_vis}",
@@ -127,6 +134,7 @@ pub fn SegmentedControl(
             class: "cw-pill-bar",
             style: "display:inline-flex;align-items:center;padding:4px;border-radius:14px;gap:4px;",
             onmounted: move |evt| bar_el.set(Some(evt.data())),
+            onresize: move |_| layout_tick.set(layout_tick() + 1),
             span {
                 aria_hidden: "true",
                 "data-animated": "{geo.animated}",
@@ -172,19 +180,21 @@ pub fn PivotTabs(
     active_tab: String,
     on_change: EventHandler<String>,
 ) -> Element {
-    let (mut bar_el, btn_els, geo) = use_tab_glider(&tabs, &active_tab, 0.0);
+    let (mut bar_el, btn_els, mut layout_tick, geo) = use_tab_glider(&tabs, &active_tab, 0.0);
     let glider_vis = if geo.ready { "opacity:1;" } else { "opacity:0;" };
+    let glider_y = (geo.top + geo.height - 2.5).max(0.0);
     let glider_style = format!(
-        "width:{:.1}px;transform:translate3d({:.1}px,0,0);{glider_vis}",
-        geo.width, geo.left
+        "width:{:.1}px;transform:translate3d({:.1}px,{:.1}px,0);{glider_vis}",
+        geo.width, geo.left, glider_y
     );
 
     rsx! {
         div {
             role: "tablist",
             class: "cw-row-wrap",
-            style: "position:relative;gap:18px;border-bottom:1px solid var(--cw-border);",
+            style: "position:relative;column-gap:18px;row-gap:4px;border-bottom:1px solid var(--cw-border);",
             onmounted: move |evt| bar_el.set(Some(evt.data())),
+            onresize: move |_| layout_tick.set(layout_tick() + 1),
             span {
                 aria_hidden: "true",
                 "data-animated": "{geo.animated}",
@@ -272,7 +282,7 @@ pub fn TabView(
         .iter()
         .map(|t| TabOption::new(t.id.clone(), t.title.clone()))
         .collect();
-    let (mut bar_el, btn_els, geo) = use_tab_glider(&glider_opts, &active_tab_id, 0.0);
+    let (mut bar_el, btn_els, mut layout_tick, geo) = use_tab_glider(&glider_opts, &active_tab_id, 0.0);
     let glider_vis = if geo.ready { "opacity:1;" } else { "opacity:0;" };
     let glider_style = format!(
         "width:{:.1}px;transform:translate3d({:.1}px,0,0);{glider_vis}",
@@ -298,6 +308,7 @@ pub fn TabView(
                 role: "tablist",
                 class: "cw-tabview-strip cw-no-scrollbar",
                 onmounted: move |evt| bar_el.set(Some(evt.data())),
+                onresize: move |_| layout_tick.set(layout_tick() + 1),
                 span {
                     aria_hidden: "true",
                     "data-animated": "{geo.animated}",

@@ -420,7 +420,7 @@ button.cw-card:hover:not(:disabled)::before {
 .cw-pivot-glider {
   position: absolute;
   left: 0;
-  bottom: -1px;
+  top: 0;
   height: 2.5px;
   border-radius: 999px;
   background: var(--cw-accent-primary);

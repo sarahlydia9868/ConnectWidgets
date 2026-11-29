@@ -23,16 +23,23 @@ pub fn AnnouncementBar(
             aria_label: "Announcement banner",
             class: "cw-announce-bar cw-flyout cw-anim-fade",
             div {
-                class: "cw-row-wrap",
-                style: "gap:10px;",
+                class: "cw-row",
+                style: "gap:10px;flex:1 1 180px;min-width:0;align-items:center;",
                 if let Some(b) = badge {
-                    InfoBadge { value: b, severity: BadgeSeverity::Accent }
+                    span {
+                        style: "flex-shrink:0;display:inline-flex;",
+                        InfoBadge { value: b, severity: BadgeSeverity::Accent }
+                    }
                 }
-                span { class: "cw-text-xs cw-text-fg", style: "font-weight:600;", "{message}" }
+                span {
+                    class: "cw-text-xs cw-text-fg",
+                    style: "font-weight:600;line-height:1.4;min-width:0;",
+                    "{message}"
+                }
             }
             div {
                 class: "cw-row",
-                style: "gap:6px;flex-shrink:0;",
+                style: "gap:6px;flex-shrink:0;margin-left:auto;",
                 if let Some(lbl) = action_label {
                     Button {
                         size: ControlSize::Sm,
