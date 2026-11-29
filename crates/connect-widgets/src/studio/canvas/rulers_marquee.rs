@@ -112,6 +112,28 @@ pub fn CanvasRuler(
                     }
                 });
             },
+            ontouchstart: move |evt| {
+                if let Some(t) = evt.data().touches().first() {
+                    evt.stop_propagation();
+                    evt.prevent_default();
+                    let c = t.client_coordinates();
+                    let cb = on_add_guide;
+                    spawn(async move {
+                        if let Some(el) = ruler_el() {
+                            if let Ok(r) = el.get_client_rect().await {
+                                let pos = if is_horiz {
+                                    c.x - r.origin.x
+                                } else {
+                                    c.y - r.origin.y
+                                };
+                                if let Some(handler) = &cb {
+                                    handler.call(pos.clamp(0.0, length_px));
+                                }
+                            }
+                        }
+                    });
+                }
+            },
             for (ti, (pos, lbl)) in ticks.into_iter().enumerate() {
                 span {
                     key: "tk-{ti}",

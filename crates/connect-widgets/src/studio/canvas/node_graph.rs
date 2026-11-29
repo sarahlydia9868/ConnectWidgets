@@ -2,128 +2,11 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
+pub use super::node_graph_model::{build_node_wire_path, GraphEdge, GraphNode, GraphPort};
+use super::node_graph_model::NODE_WIDTH;
 use crate::icons::IconName;
 use crate::inputs::{ButtonVariant, ControlSize, IconButton};
 use crate::studio::timeline::track_color_rgb;
-
-const NODE_WIDTH: f64 = 186.0;
-const NODE_HEADER_H: f64 = 32.0;
-const PORT_ROW_H: f64 = 24.0;
-const PORT_TOP_PAD: f64 = 8.0;
-
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct GraphPort {
-    pub id: String,
-    pub label: String,
-    pub data_type: String,
-}
-
-impl GraphPort {
-    pub fn new(id: impl Into<String>, label: impl Into<String>, data_type: impl Into<String>) -> Self {
-        Self {
-            id: id.into(),
-            label: label.into(),
-            data_type: data_type.into(),
-        }
-    }
-}
-
-#[derive(Clone, PartialEq, Debug)]
-pub struct GraphNode {
-    pub id: String,
-    pub title: String,
-    pub category: String,
-    pub accent_hex: String,
-    pub x: f64,
-    pub y: f64,
-    pub inputs: Vec<GraphPort>,
-    pub outputs: Vec<GraphPort>,
-}
-
-impl GraphNode {
-    pub fn new(
-        id: impl Into<String>,
-        title: impl Into<String>,
-        accent_hex: impl Into<String>,
-        x: f64,
-        y: f64,
-    ) -> Self {
-        Self {
-            id: id.into(),
-            title: title.into(),
-            category: "Shader".to_string(),
-            accent_hex: accent_hex.into(),
-            x,
-            y,
-            inputs: Vec::new(),
-            outputs: Vec::new(),
-        }
-    }
-
-    pub fn with_category(mut self, category: impl Into<String>) -> Self {
-        self.category = category.into();
-        self
-    }
-
-    pub fn with_inputs(mut self, inputs: Vec<GraphPort>) -> Self {
-        self.inputs = inputs;
-        self
-    }
-
-    pub fn with_outputs(mut self, outputs: Vec<GraphPort>) -> Self {
-        self.outputs = outputs;
-        self
-    }
-
-    pub fn input_port_coords(&self, port_id: &str) -> Option<(f64, f64)> {
-        let idx = self.inputs.iter().position(|p| p.id == port_id)?;
-        let y = self.y + NODE_HEADER_H + PORT_TOP_PAD + (idx as f64 + 0.5) * PORT_ROW_H;
-        Some((self.x, y))
-    }
-
-    pub fn output_port_coords(&self, port_id: &str) -> Option<(f64, f64)> {
-        let in_offset = self.inputs.len() as f64 * PORT_ROW_H;
-        let idx = self.outputs.iter().position(|p| p.id == port_id)?;
-        let y = self.y + NODE_HEADER_H + PORT_TOP_PAD + in_offset + (idx as f64 + 0.5) * PORT_ROW_H;
-        Some((self.x + NODE_WIDTH, y))
-    }
-}
-
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct GraphEdge {
-    pub id: String,
-    pub from_node: String,
-    pub from_port: String,
-    pub to_node: String,
-    pub to_port: String,
-}
-
-impl GraphEdge {
-    pub fn new(
-        id: impl Into<String>,
-        from_node: impl Into<String>,
-        from_port: impl Into<String>,
-        to_node: impl Into<String>,
-        to_port: impl Into<String>,
-    ) -> Self {
-        Self {
-            id: id.into(),
-            from_node: from_node.into(),
-            from_port: from_port.into(),
-            to_node: to_node.into(),
-            to_port: to_port.into(),
-        }
-    }
-}
-
-pub fn build_node_wire_path(x0: f64, y0: f64, x1: f64, y1: f64) -> String {
-    let span = ((x1 - x0).abs() * 0.5).clamp(44.0, 180.0);
-    format!(
-        "M {x0:.1} {y0:.1} C {:.1} {y0:.1}, {:.1} {y1:.1}, {x1:.1} {y1:.1}",
-        x0 + span,
-        x1 - span
-    )
-}
 
 #[derive(Clone, PartialEq)]
 enum GraphDrag {
@@ -165,6 +48,7 @@ pub fn NodeGraphEditor(
     let mut live_sel = use_signal(|| selected_node_ids.clone());
     let mut pan = use_signal(|| (0.0_f64, 0.0_f64));
     let mut zoom = use_signal(|| 1.0_f64);
+    let mut fit_zoom = use_signal(|| 1.0_f64);
     let mut drag = use_signal(|| GraphDrag::Idle);
     let mut edge_seq = use_signal(|| 100_u32);
 
@@ -188,6 +72,120 @@ pub fn NodeGraphEditor(
     let active_drag = drag();
     let is_dragging = !matches!(active_drag, GraphDrag::Idle);
 
+    let refresh_shell_orig = move || {
+        spawn(async move {
+            if let Some(el) = shell_el() {
+                if let Ok(r) = el.get_client_rect().await {
+                    shell_orig.set((r.origin.x, r.origin.y));
+                }
+            }
+        });
+    };
+
+    let mut step_drag = move |cx: f64, cy: f64| {
+        let cur_z = zoom().max(0.25);
+        match drag() {
+            GraphDrag::Idle => {}
+            GraphDrag::Pan { start_cx, start_cy, orig_pan } => {
+                pan.set((orig_pan.0 + (cx - start_cx), orig_pan.1 + (cy - start_cy)));
+            }
+            GraphDrag::MoveNodes { start_cx, start_cy, origins } => {
+                let dx = (cx - start_cx) / cur_z;
+                let dy = (cy - start_cy) / cur_z;
+                let mut next = live_nodes.read().clone();
+                for (idx, ox, oy) in origins {
+                    if let Some(n) = next.get_mut(idx) {
+                        n.x = (ox + dx).round();
+                        n.y = (oy + dy).round();
+                    }
+                }
+                live_nodes.set(next.clone());
+                if let Some(cb) = &on_change_nodes {
+                    cb.call(next);
+                }
+            }
+            GraphDrag::Wire { from_node, from_port, x0, y0, .. } => {
+                let (sox, soy) = shell_orig();
+                let (p_x, p_y) = pan();
+                let gx = (cx - sox - p_x) / cur_z;
+                let gy = (cy - soy - p_y) / cur_z;
+                drag.set(GraphDrag::Wire { from_node, from_port, x0, y0, cur_x: gx, cur_y: gy });
+            }
+        }
+    };
+
+    let mut finish_drag = move |snap_radius: f64| {
+        if let GraphDrag::Wire { from_node, from_port, cur_x, cur_y, .. } = drag() {
+            let snapshot = live_nodes.read().clone();
+            let mut target_hit: Option<(String, String)> = None;
+            for nd in &snapshot {
+                if nd.id == from_node {
+                    continue;
+                }
+                for inp in &nd.inputs {
+                    if let Some((ix, iy)) = nd.input_port_coords(&inp.id) {
+                        if (cur_x - ix).hypot(cur_y - iy) <= snap_radius {
+                            target_hit = Some((nd.id.clone(), inp.id.clone()));
+                            break;
+                        }
+                    }
+                }
+            }
+            if let Some((to_node, to_port)) = target_hit {
+                let mut next_e = live_edges.read().clone();
+                let exists = next_e.iter().any(|e| {
+                    e.from_node == from_node
+                        && e.from_port == from_port
+                        && e.to_node == to_node
+                        && e.to_port == to_port
+                });
+                if !exists {
+                    next_e.retain(|e| !(e.to_node == to_node && e.to_port == to_port));
+                    let seq = edge_seq() + 1;
+                    edge_seq.set(seq);
+                    next_e.push(GraphEdge::new(
+                        format!("edge-{seq}"),
+                        from_node,
+                        from_port,
+                        to_node,
+                        to_port,
+                    ));
+                    live_edges.set(next_e.clone());
+                    if let Some(cb) = &on_change_edges {
+                        cb.call(next_e);
+                    }
+                }
+            }
+        }
+        drag.set(GraphDrag::Idle);
+    };
+
+    let mut begin_node_drag = move |n_idx: usize, nid_sel: String, cx: f64, cy: f64, shift: bool| {
+        refresh_shell_orig();
+        let mut next_sel = live_sel.read().clone();
+        if shift {
+            if let Some(pos) = next_sel.iter().position(|x| x == &nid_sel) {
+                next_sel.remove(pos);
+            } else {
+                next_sel.push(nid_sel.clone());
+            }
+        } else if !next_sel.iter().any(|x| x == &nid_sel) {
+            next_sel = vec![nid_sel];
+        }
+        live_sel.set(next_sel.clone());
+        if let Some(cb) = &on_select_nodes {
+            cb.call(next_sel.clone());
+        }
+        let snap_nodes = live_nodes.read().clone();
+        let mut origins = Vec::new();
+        for (i, item) in snap_nodes.iter().enumerate() {
+            if next_sel.iter().any(|s| s == &item.id) || i == n_idx {
+                origins.push((i, item.x, item.y));
+            }
+        }
+        drag.set(GraphDrag::MoveNodes { start_cx: cx, start_cy: cy, origins });
+    };
+
     rsx! {
         if is_dragging {
             div {
@@ -198,93 +196,12 @@ pub fn NodeGraphEditor(
                         return;
                     }
                     let c = evt.data().client_coordinates();
-                    let cur_z = zoom().max(0.25);
-                    match drag() {
-                        GraphDrag::Idle => {}
-                        GraphDrag::Pan { start_cx, start_cy, orig_pan } => {
-                            pan.set((orig_pan.0 + (c.x - start_cx), orig_pan.1 + (c.y - start_cy)));
-                        }
-                        GraphDrag::MoveNodes { start_cx, start_cy, origins } => {
-                            let dx = (c.x - start_cx) / cur_z;
-                            let dy = (c.y - start_cy) / cur_z;
-                            let mut next = live_nodes.read().clone();
-                            for (idx, ox, oy) in origins {
-                                if let Some(n) = next.get_mut(idx) {
-                                    n.x = (ox + dx).round();
-                                    n.y = (oy + dy).round();
-                                }
-                            }
-                            live_nodes.set(next.clone());
-                            if let Some(cb) = &on_change_nodes {
-                                cb.call(next);
-                            }
-                        }
-                        GraphDrag::Wire { from_node, from_port, x0, y0, .. } => {
-                            let (sox, soy) = shell_orig();
-                            let (p_x, p_y) = pan();
-                            let gx = (c.x - sox - p_x) / cur_z;
-                            let gy = (c.y - soy - p_y) / cur_z;
-                            drag.set(GraphDrag::Wire {
-                                from_node,
-                                from_port,
-                                x0,
-                                y0,
-                                cur_x: gx,
-                                cur_y: gy,
-                            });
-                        }
-                    }
+                    step_drag(c.x, c.y);
                 },
                 onmouseup: move |evt| {
-                    if let GraphDrag::Wire { from_node, from_port, .. } = drag() {
-                        let c = evt.data().client_coordinates();
-                        let (sox, soy) = shell_orig();
-                        let (p_x, p_y) = pan();
-                        let cur_z = zoom().max(0.25);
-                        let gx = (c.x - sox - p_x) / cur_z;
-                        let gy = (c.y - soy - p_y) / cur_z;
-                        let snapshot = live_nodes.read().clone();
-                        let mut target_hit: Option<(String, String)> = None;
-                        for nd in &snapshot {
-                            if nd.id == from_node {
-                                continue;
-                            }
-                            for inp in &nd.inputs {
-                                if let Some((ix, iy)) = nd.input_port_coords(&inp.id) {
-                                    if (gx - ix).hypot(gy - iy) <= 18.0 {
-                                        target_hit = Some((nd.id.clone(), inp.id.clone()));
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                        if let Some((to_node, to_port)) = target_hit {
-                            let mut next_e = live_edges.read().clone();
-                            let exists = next_e.iter().any(|e| {
-                                e.from_node == from_node
-                                    && e.from_port == from_port
-                                    && e.to_node == to_node
-                                    && e.to_port == to_port
-                            });
-                            if !exists {
-                                next_e.retain(|e| !(e.to_node == to_node && e.to_port == to_port));
-                                let seq = edge_seq() + 1;
-                                edge_seq.set(seq);
-                                next_e.push(GraphEdge::new(
-                                    format!("edge-{seq}"),
-                                    from_node,
-                                    from_port,
-                                    to_node,
-                                    to_port,
-                                ));
-                                live_edges.set(next_e.clone());
-                                if let Some(cb) = &on_change_edges {
-                                    cb.call(next_e);
-                                }
-                            }
-                        }
-                    }
-                    drag.set(GraphDrag::Idle);
+                    let c = evt.data().client_coordinates();
+                    step_drag(c.x, c.y);
+                    finish_drag(18.0);
                 },
             }
         }
@@ -296,34 +213,56 @@ pub fn NodeGraphEditor(
             onmounted: move |evt| {
                 let rc = evt.data();
                 shell_el.set(Some(rc.clone()));
+                let max_x = live_nodes
+                    .peek()
+                    .iter()
+                    .map(|n| n.x + NODE_WIDTH + 28.0)
+                    .fold(480.0_f64, f64::max);
                 spawn(async move {
                     if let Ok(r) = rc.get_client_rect().await {
                         shell_orig.set((r.origin.x, r.origin.y));
-                    }
-                });
-            },
-            onmouseenter: move |_| {
-                spawn(async move {
-                    if let Some(el) = shell_el() {
-                        if let Ok(r) = el.get_client_rect().await {
-                            shell_orig.set((r.origin.x, r.origin.y));
+                        if r.size.width > 0.0 && r.size.width < max_x {
+                            let fz = (r.size.width / max_x).clamp(0.45, 1.0);
+                            fit_zoom.set(fz);
+                            zoom.set(fz);
                         }
                     }
                 });
             },
+            onmouseenter: move |_| refresh_shell_orig(),
             onmousedown: move |evt| {
                 evt.prevent_default();
+                refresh_shell_orig();
                 live_sel.set(Vec::new());
                 if let Some(cb) = &on_select_nodes {
                     cb.call(Vec::new());
                 }
                 let c = evt.data().client_coordinates();
-                drag.set(GraphDrag::Pan {
-                    start_cx: c.x,
-                    start_cy: c.y,
-                    orig_pan: pan(),
-                });
+                drag.set(GraphDrag::Pan { start_cx: c.x, start_cy: c.y, orig_pan: pan() });
             },
+            ontouchstart: move |evt| {
+                if let Some(t) = evt.data().touches().first() {
+                    evt.prevent_default();
+                    refresh_shell_orig();
+                    live_sel.set(Vec::new());
+                    if let Some(cb) = &on_select_nodes {
+                        cb.call(Vec::new());
+                    }
+                    let c = t.client_coordinates();
+                    drag.set(GraphDrag::Pan { start_cx: c.x, start_cy: c.y, orig_pan: pan() });
+                }
+            },
+            ontouchmove: move |evt| {
+                if !matches!(drag(), GraphDrag::Idle) {
+                    if let Some(t) = evt.data().touches().first() {
+                        evt.prevent_default();
+                        let c = t.client_coordinates();
+                        step_drag(c.x, c.y);
+                    }
+                }
+            },
+            ontouchend: move |_| finish_drag(28.0),
+            ontouchcancel: move |_| drag.set(GraphDrag::Idle),
 
             div {
                 class: "cw-nodegraph-plane",
@@ -342,6 +281,7 @@ pub fn NodeGraphEditor(
                             ) {
                                 {
                                     let eid = edge.id.clone();
+                                    let eid_touch = edge.id.clone();
                                     let d_str = build_node_wire_path(x0, y0, x1, y1);
                                     let stroke_hex = src_n.accent_hex.clone();
                                     rsx! {
@@ -354,6 +294,16 @@ pub fn NodeGraphEditor(
                                                 evt.stop_propagation();
                                                 let mut next_e = live_edges.read().clone();
                                                 next_e.retain(|e| e.id != eid);
+                                                live_edges.set(next_e.clone());
+                                                if let Some(cb) = &on_change_edges {
+                                                    cb.call(next_e);
+                                                }
+                                            },
+                                            ontouchstart: move |evt| {
+                                                evt.stop_propagation();
+                                                evt.prevent_default();
+                                                let mut next_e = live_edges.read().clone();
+                                                next_e.retain(|e| e.id != eid_touch);
                                                 live_edges.set(next_e.clone());
                                                 if let Some(cb) = &on_change_edges {
                                                     cb.call(next_e);
@@ -381,6 +331,7 @@ pub fn NodeGraphEditor(
                     {
                         let nid = node.id.clone();
                         let nid_click = node.id.clone();
+                        let nid_touch = node.id.clone();
                         let is_sel = sel_ids.iter().any(|s| s == &node.id);
                         let rgb = track_color_rgb(&node.accent_hex);
                         let nx = node.x;
@@ -400,35 +351,16 @@ pub fn NodeGraphEditor(
                                 onmousedown: move |evt| {
                                     evt.stop_propagation();
                                     evt.prevent_default();
-                                    let shift = evt.modifiers().shift();
-                                    let mut next_sel = live_sel.read().clone();
-                                    if shift {
-                                        if let Some(pos) = next_sel.iter().position(|x| x == &nid_click) {
-                                            next_sel.remove(pos);
-                                        } else {
-                                            next_sel.push(nid_click.clone());
-                                        }
-                                    } else if !next_sel.iter().any(|x| x == &nid_click) {
-                                        next_sel = vec![nid_click.clone()];
-                                    }
-                                    live_sel.set(next_sel.clone());
-                                    if let Some(cb) = &on_select_nodes {
-                                        cb.call(next_sel.clone());
-                                    }
-
-                                    let snap_nodes = live_nodes.read().clone();
-                                    let mut origins = Vec::new();
-                                    for (i, item) in snap_nodes.iter().enumerate() {
-                                        if next_sel.iter().any(|s| s == &item.id) || i == n_idx {
-                                            origins.push((i, item.x, item.y));
-                                        }
-                                    }
                                     let c = evt.data().client_coordinates();
-                                    drag.set(GraphDrag::MoveNodes {
-                                        start_cx: c.x,
-                                        start_cy: c.y,
-                                        origins,
-                                    });
+                                    begin_node_drag(n_idx, nid_click.clone(), c.x, c.y, evt.modifiers().shift());
+                                },
+                                ontouchstart: move |evt| {
+                                    if let Some(t) = evt.data().touches().first() {
+                                        evt.stop_propagation();
+                                        evt.prevent_default();
+                                        let c = t.client_coordinates();
+                                        begin_node_drag(n_idx, nid_touch.clone(), c.x, c.y, false);
+                                    }
                                 },
 
                                 div {
@@ -457,8 +389,12 @@ pub fn NodeGraphEditor(
                                     for outp in outputs {
                                         {
                                             let pid = outp.id.clone();
+                                            let pid_touch = outp.id.clone();
                                             let from_nid = node_clone.id.clone();
-                                            let (px0, py0) = node_clone.output_port_coords(&outp.id).unwrap_or((nx + NODE_WIDTH, ny + 44.0));
+                                            let from_nid_touch = node_clone.id.clone();
+                                            let (px0, py0) = node_clone
+                                                .output_port_coords(&outp.id)
+                                                .unwrap_or((nx + NODE_WIDTH, ny + 44.0));
                                             rsx! {
                                                 div {
                                                     key: "out-{outp.id}",
@@ -473,9 +409,23 @@ pub fn NodeGraphEditor(
                                                         onmousedown: move |evt| {
                                                             evt.stop_propagation();
                                                             evt.prevent_default();
+                                                            refresh_shell_orig();
                                                             drag.set(GraphDrag::Wire {
                                                                 from_node: from_nid.clone(),
                                                                 from_port: pid.clone(),
+                                                                x0: px0,
+                                                                y0: py0,
+                                                                cur_x: px0 + 16.0,
+                                                                cur_y: py0,
+                                                            });
+                                                        },
+                                                        ontouchstart: move |evt| {
+                                                            evt.stop_propagation();
+                                                            evt.prevent_default();
+                                                            refresh_shell_orig();
+                                                            drag.set(GraphDrag::Wire {
+                                                                from_node: from_nid_touch.clone(),
+                                                                from_port: pid_touch.clone(),
                                                                 x0: px0,
                                                                 y0: py0,
                                                                 cur_x: px0 + 16.0,
@@ -497,6 +447,7 @@ pub fn NodeGraphEditor(
             div {
                 class: "cw-canvas-hud",
                 onmousedown: move |evt| evt.stop_propagation(),
+                ontouchstart: move |evt| evt.stop_propagation(),
                 IconButton {
                     size: ControlSize::Sm,
                     variant: ButtonVariant::Subtle,
@@ -523,7 +474,7 @@ pub fn NodeGraphEditor(
                     icon: IconName::RotateCcw,
                     onclick: move |_| {
                         pan.set((0.0, 0.0));
-                        zoom.set(1.0);
+                        zoom.set(fit_zoom());
                     },
                 }
             }

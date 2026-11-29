@@ -93,20 +93,6 @@ pub fn PipMiniPlayer(
                     corner.set(nearest_pip_corner(c.x, c.y, vw, vh));
                     drag_pt.set(None);
                 },
-                ontouchmove: move |evt| {
-                    if let Some(t) = evt.data().touches().first() {
-                        let c = t.client_coordinates();
-                        drag_pt.set(Some((c.x, c.y)));
-                    }
-                },
-                ontouchend: move |_| {
-                    if let Some((cx, cy)) = drag_pt() {
-                        let (vw, vh) = vp_dims();
-                        corner.set(nearest_pip_corner(cx, cy, vw, vh));
-                    }
-                    drag_pt.set(None);
-                },
-                ontouchcancel: move |_| drag_pt.set(None),
             }
         }
 
@@ -118,6 +104,26 @@ pub fn PipMiniPlayer(
             "data-snapped": "{!is_dragging}",
             class: "cw-window cw-pip-window cw-anim-pop",
             style: "{pos_style}",
+            ontouchmove: move |evt| {
+                if drag_pt().is_some() {
+                    if let Some(t) = evt.data().touches().first() {
+                        let c = t.client_coordinates();
+                        drag_pt.set(Some((c.x, c.y)));
+                    }
+                }
+            },
+            ontouchend: move |_| {
+                if let Some((cx, cy)) = drag_pt() {
+                    let (vw, vh) = vp_dims();
+                    corner.set(nearest_pip_corner(cx, cy, vw, vh));
+                    drag_pt.set(None);
+                }
+            },
+            ontouchcancel: move |_| {
+                if drag_pt().is_some() {
+                    drag_pt.set(None);
+                }
+            },
             div {
                 class: "cw-pip-header",
                 style: "{header_cursor}",

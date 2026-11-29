@@ -80,7 +80,7 @@ pub fn CanvasMinimap(
             aria_label: "Stage viewport minimap",
             title: "Drag minimap to navigate viewport",
             class: "cw-canvas-minimap",
-            style: "width:{mw:.1}px;height:{mh:.1}px;",
+            style: "width:{mw:.1}px;height:{mh:.1}px;touch-action:none;",
             onmounted: move |evt| map_el.set(Some(evt.data())),
             onmousedown: move |evt| {
                 evt.stop_propagation();
@@ -95,6 +95,31 @@ pub fn CanvasMinimap(
                     }
                 });
             },
+            ontouchstart: move |evt| {
+                if let Some(t) = evt.data().touches().first() {
+                    evt.stop_propagation();
+                    evt.prevent_default();
+                    let c = t.client_coordinates();
+                    spawn(async move {
+                        if let Some(el) = map_el() {
+                            if let Ok(r) = el.get_client_rect().await {
+                                drag_orig.set(Some((r.origin.x, r.origin.y)));
+                                emit_pan_from_client(c.x, c.y, r.origin.x, r.origin.y);
+                            }
+                        }
+                    });
+                }
+            },
+            ontouchmove: move |evt| {
+                if let (Some((ox, oy)), Some(t)) = (drag_orig(), evt.data().touches().first()) {
+                    evt.stop_propagation();
+                    evt.prevent_default();
+                    let c = t.client_coordinates();
+                    emit_pan_from_client(c.x, c.y, ox, oy);
+                }
+            },
+            ontouchend: move |_| drag_orig.set(None),
+            ontouchcancel: move |_| drag_orig.set(None),
 
             for it in items.iter().filter(|i| i.visible) {
                 {

@@ -224,7 +224,14 @@ pub fn StudioTimeline(
                     );
                 },
                 onmouseup: move |_| end_timeline_drag(drag, seg_preview),
-                ontouchmove: move |evt| {
+            }
+        }
+
+        div {
+            class: "cw-card cw-timeline",
+            style: "--cw-tl-gutter-w:{gutter_px:.0}px;",
+            ontouchmove: move |evt| {
+                if is_dragging {
                     if let Some(t) = evt.data().touches().first() {
                         let coords = t.client_coordinates();
                         apply_timeline_pointer(
@@ -249,15 +256,18 @@ pub fn StudioTimeline(
                             on_reorder_track,
                         );
                     }
-                },
-                ontouchend: move |_| end_timeline_drag(drag, seg_preview),
-                ontouchcancel: move |_| end_timeline_drag(drag, seg_preview),
-            }
-        }
-
-        div {
-            class: "cw-card cw-timeline",
-            style: "--cw-tl-gutter-w:{gutter_px:.0}px;",
+                }
+            },
+            ontouchend: move |_| {
+                if is_dragging {
+                    end_timeline_drag(drag, seg_preview);
+                }
+            },
+            ontouchcancel: move |_| {
+                if is_dragging {
+                    end_timeline_drag(drag, seg_preview);
+                }
+            },
             div {
                 class: "cw-tl-header",
                 div {

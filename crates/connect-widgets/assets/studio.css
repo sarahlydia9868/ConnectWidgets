@@ -11,6 +11,7 @@
   align-items: center;
   justify-content: center;
   user-select: none;
+  touch-action: none;
   cursor: var(--cw-cursor-grab);
 }
 
@@ -198,7 +199,24 @@
   transform: translate(-50%, -50%);
   cursor: crosshair;
   pointer-events: auto;
+  touch-action: none;
   z-index: 15;
+}
+
+@media (pointer: coarse) {
+  .cw-gizmo-handle {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+  }
+  .cw-gizmo-rot-corner {
+    width: 28px;
+    height: 28px;
+  }
+  .cw-gizmo-pivot {
+    width: 20px;
+    height: 20px;
+  }
 }
 
 .cw-canvas-hud {

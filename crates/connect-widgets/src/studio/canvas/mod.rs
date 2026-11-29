@@ -10,6 +10,7 @@ mod minimap;
 mod model;
 mod nine_slice;
 mod node_graph;
+mod node_graph_model;
 mod rulers_marquee;
 mod safe_frames;
 mod spring_physics;

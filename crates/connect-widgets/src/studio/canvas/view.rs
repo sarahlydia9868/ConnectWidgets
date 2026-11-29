@@ -77,6 +77,7 @@ pub fn InteractiveCanvas(
 
     let mut stage_el: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let mut stage_origin: Signal<Option<(f64, f64)>> = use_signal(|| None);
+    let mut fit_zoom = use_signal(|| 1.0_f64);
     let mut drag = use_signal(|| StageDrag::Idle);
     let mut guides: Signal<Vec<AlignmentGuide>> = use_signal(Vec::new);
     let mut custom_guides: Signal<Vec<CustomCanvasGuide>> = use_signal(Vec::new);
@@ -134,6 +135,88 @@ pub fn InteractiveCanvas(
     let active_sel = live_sel();
     let active_multi = live_multi.read().clone();
 
+    let refresh_origin = move || {
+        spawn(async move {
+            if let Some(el) = stage_el() {
+                if let Ok(r) = el.get_client_rect().await {
+                    stage_origin.set(Some((r.origin.x, r.origin.y)));
+                }
+            }
+        });
+    };
+
+    let mut step_drag = move |cx: f64, cy: f64, shift: bool, alt: bool| {
+        let cur_z = live_zoom().max(0.2);
+        match drag() {
+            StageDrag::Idle => {}
+            StageDrag::Pan { start_cx, start_cy, orig_pan } => {
+                pan.set((orig_pan.0 + (cx - start_cx), orig_pan.1 + (cy - start_cy)));
+            }
+            StageDrag::Marquee { start_sx, start_sy, .. } => {
+                if let Some((ox, oy)) = stage_origin() {
+                    let cur_sx = ((cx - ox) / cur_z).clamp(0.0, safe_w);
+                    let cur_sy = ((cy - oy) / cur_z).clamp(0.0, safe_h);
+                    let mbox = normalize_marquee_rect(start_sx, start_sy, cur_sx, cur_sy);
+                    let hits = items_intersecting_marquee(&live_items.read(), mbox);
+                    let primary = hits.first().cloned();
+                    live_sel.set(primary.clone());
+                    live_multi.set(hits.clone());
+                    if let Some(cb) = &on_select {
+                        cb.call(primary);
+                    }
+                    if let Some(cb) = &on_select_many {
+                        cb.call(hits);
+                    }
+                    drag.set(StageDrag::Marquee { start_sx, start_sy, cur_sx, cur_sy });
+                }
+            }
+            StageDrag::Transform {
+                item_idx, handle, start_cx, start_cy, orig_rect,
+                orig_rotation_deg, orig_skew, orig_pivot, group_origins,
+            } => {
+                let mut snapshot = live_items.read().clone();
+                let next_guides = apply_stage_transform_step(
+                    &mut snapshot,
+                    StageTransformStep {
+                        item_idx, handle, start_cx, start_cy,
+                        cur_cx: cx, cur_cy: cy, cur_z,
+                        stage_origin: stage_origin(),
+                        stage_w: safe_w, stage_h: safe_h,
+                        orig_rect, orig_rotation_deg, orig_skew, orig_pivot, group_origins,
+                        snap_to_guides, lock_aspect: lock_aspect_ratio, shift, alt,
+                    },
+                );
+                guides.set(next_guides);
+                live_items.set(snapshot.clone());
+                if let Some(cb) = &on_change_items {
+                    cb.call(snapshot);
+                }
+            }
+        }
+    };
+
+    let mut begin_bg_drag = move |cx: f64, cy: f64, want_marquee: bool| {
+        refresh_origin();
+        live_sel.set(None);
+        live_multi.set(Vec::new());
+        if let Some(cb) = &on_select {
+            cb.call(None);
+        }
+        if let Some(cb) = &on_select_many {
+            cb.call(Vec::new());
+        }
+        if want_marquee {
+            if let Some((ox, oy)) = stage_origin() {
+                let cur_z = live_zoom().max(0.2);
+                let sx = ((cx - ox) / cur_z).clamp(0.0, safe_w);
+                let sy = ((cy - oy) / cur_z).clamp(0.0, safe_h);
+                drag.set(StageDrag::Marquee { start_sx: sx, start_sy: sy, cur_sx: sx, cur_sy: sy });
+            }
+        } else if allow_pan {
+            drag.set(StageDrag::Pan { start_cx: cx, start_cy: cy, orig_pan: pan() });
+        }
+    };
+
     rsx! {
         if is_dragging {
             div {
@@ -144,94 +227,9 @@ pub fn InteractiveCanvas(
                         guides.set(Vec::new());
                         return;
                     }
-                    let coords = evt.data().client_coordinates();
-                    let mods = evt.modifiers();
-                    let shift = mods.shift();
-                    let alt = mods.alt();
-                    let cur_z = live_zoom().max(0.2);
-
-                    match drag() {
-                        StageDrag::Idle => {}
-                        StageDrag::Pan {
-                            start_cx,
-                            start_cy,
-                            orig_pan,
-                        } => {
-                            pan.set((
-                                orig_pan.0 + (coords.x - start_cx),
-                                orig_pan.1 + (coords.y - start_cy),
-                            ));
-                        }
-                        StageDrag::Marquee {
-                            start_sx,
-                            start_sy,
-                            ..
-                        } => {
-                            if let Some((ox, oy)) = stage_origin() {
-                                let cur_sx = ((coords.x - ox) / cur_z).clamp(0.0, safe_w);
-                                let cur_sy = ((coords.y - oy) / cur_z).clamp(0.0, safe_h);
-                                let mbox = normalize_marquee_rect(start_sx, start_sy, cur_sx, cur_sy);
-                                let hits = items_intersecting_marquee(&live_items.read(), mbox);
-                                let primary = hits.first().cloned();
-                                live_sel.set(primary.clone());
-                                live_multi.set(hits.clone());
-                                if let Some(cb) = &on_select {
-                                    cb.call(primary);
-                                }
-                                if let Some(cb) = &on_select_many {
-                                    cb.call(hits);
-                                }
-                                drag.set(StageDrag::Marquee {
-                                    start_sx,
-                                    start_sy,
-                                    cur_sx,
-                                    cur_sy,
-                                });
-                            }
-                        }
-                        StageDrag::Transform {
-                            item_idx,
-                            handle,
-                            start_cx,
-                            start_cy,
-                            orig_rect,
-                            orig_rotation_deg,
-                            orig_skew,
-                            orig_pivot,
-                            group_origins,
-                        } => {
-                            let mut snapshot = live_items.read().clone();
-                            let next_guides = apply_stage_transform_step(
-                                &mut snapshot,
-                                StageTransformStep {
-                                    item_idx,
-                                    handle,
-                                    start_cx,
-                                    start_cy,
-                                    cur_cx: coords.x,
-                                    cur_cy: coords.y,
-                                    cur_z,
-                                    stage_origin: stage_origin(),
-                                    stage_w: safe_w,
-                                    stage_h: safe_h,
-                                    orig_rect,
-                                    orig_rotation_deg,
-                                    orig_skew,
-                                    orig_pivot,
-                                    group_origins,
-                                    snap_to_guides,
-                                    lock_aspect: lock_aspect_ratio,
-                                    shift,
-                                    alt,
-                                },
-                            );
-                            guides.set(next_guides);
-                            live_items.set(snapshot.clone());
-                            if let Some(cb) = &on_change_items {
-                                cb.call(snapshot);
-                            }
-                        }
-                    }
+                    let c = evt.data().client_coordinates();
+                    let m = evt.modifiers();
+                    step_drag(c.x, c.y, m.shift(), m.alt());
                 },
                 onmouseup: move |_| {
                     drag.set(StageDrag::Idle);
@@ -244,45 +242,49 @@ pub fn InteractiveCanvas(
             "data-panning": "{is_panning}",
             class: "cw-canvas-shell",
             style: "{style}",
-            onmouseenter: move |_| {
+            onmounted: move |evt| {
+                let rc = evt.data();
                 spawn(async move {
-                    if let Some(el) = stage_el() {
-                        if let Ok(r) = el.get_client_rect().await {
-                            stage_origin.set(Some((r.origin.x, r.origin.y)));
+                    if let Ok(r) = rc.get_client_rect().await {
+                        if r.size.width > 0.0 && r.size.width < safe_w + 16.0 {
+                            let fz = ((r.size.width - 20.0) / safe_w).clamp(0.45, 1.0);
+                            fit_zoom.set(fz);
+                            if (clamped_zoom - 1.0).abs() < 1e-3 {
+                                live_zoom.set(fz);
+                            }
                         }
                     }
                 });
             },
+            onmouseenter: move |_| refresh_origin(),
             onmousedown: move |evt| {
                 evt.prevent_default();
                 let c = evt.data().client_coordinates();
-                live_sel.set(None);
-                live_multi.set(Vec::new());
-                if let Some(cb) = &on_select {
-                    cb.call(None);
+                begin_bg_drag(c.x, c.y, marquee_select || evt.modifiers().shift());
+            },
+            ontouchstart: move |evt| {
+                if let Some(t) = evt.data().touches().first() {
+                    evt.prevent_default();
+                    let c = t.client_coordinates();
+                    begin_bg_drag(c.x, c.y, marquee_select);
                 }
-                if let Some(cb) = &on_select_many {
-                    cb.call(Vec::new());
-                }
-                if marquee_select || evt.modifiers().shift() {
-                    if let Some((ox, oy)) = stage_origin() {
-                        let cur_z = live_zoom().max(0.2);
-                        let sx = ((c.x - ox) / cur_z).clamp(0.0, safe_w);
-                        let sy = ((c.y - oy) / cur_z).clamp(0.0, safe_h);
-                        drag.set(StageDrag::Marquee {
-                            start_sx: sx,
-                            start_sy: sy,
-                            cur_sx: sx,
-                            cur_sy: sy,
-                        });
+            },
+            ontouchmove: move |evt| {
+                if !matches!(drag(), StageDrag::Idle) {
+                    if let Some(t) = evt.data().touches().first() {
+                        evt.prevent_default();
+                        let c = t.client_coordinates();
+                        step_drag(c.x, c.y, false, false);
                     }
-                } else if allow_pan {
-                    drag.set(StageDrag::Pan {
-                        start_cx: c.x,
-                        start_cy: c.y,
-                        orig_pan: pan(),
-                    });
                 }
+            },
+            ontouchend: move |_| {
+                drag.set(StageDrag::Idle);
+                guides.set(Vec::new());
+            },
+            ontouchcancel: move |_| {
+                drag.set(StageDrag::Idle);
+                guides.set(Vec::new());
             },
 
             if show_rulers {
@@ -358,8 +360,8 @@ pub fn InteractiveCanvas(
                             allow_rotate,
                             allow_skew,
                             allow_pivot,
-                            on_item_mousedown: EventHandler::new(move |(i_idx, sel_id_click, evt): (usize, String, MouseEvent)| {
-                                let shift = evt.modifiers().shift();
+                            on_item_down: EventHandler::new(move |(i_idx, sel_id_click, cx, cy, shift): (usize, String, f64, f64, bool)| {
+                                refresh_origin();
                                 let mut cur_m = live_multi.read().clone();
                                 if shift {
                                     if let Some(p) = cur_m.iter().position(|x| x == &sel_id_click) {
@@ -385,7 +387,6 @@ pub fn InteractiveCanvas(
                                 let snap_list = live_items.read().clone();
                                 if let Some(target) = snap_list.get(i_idx) {
                                     if !target.locked {
-                                        let c = evt.data().client_coordinates();
                                         let mut grp = Vec::new();
                                         for (gi, git) in snap_list.iter().enumerate() {
                                             if cur_m.iter().any(|m| m == &git.id) {
@@ -395,8 +396,8 @@ pub fn InteractiveCanvas(
                                         drag.set(StageDrag::Transform {
                                             item_idx: i_idx,
                                             handle: CanvasHandle::Move,
-                                            start_cx: c.x,
-                                            start_cy: c.y,
+                                            start_cx: cx,
+                                            start_cy: cy,
                                             orig_rect: (target.x, target.y, target.width, target.height),
                                             orig_rotation_deg: target.rotation_deg,
                                             orig_skew: (target.skew_x_deg, target.skew_y_deg),
@@ -407,6 +408,7 @@ pub fn InteractiveCanvas(
                                 }
                             }),
                             on_begin_handle: EventHandler::new(move |(i_idx, h_kind, cx, cy)| {
+                                refresh_origin();
                                 let snap_list = live_items.read();
                                 if let Some(target) = snap_list.get(i_idx) {
                                     drag.set(StageDrag::Transform {
@@ -501,10 +503,11 @@ pub fn InteractiveCanvas(
                         }
                     }),
                     on_reset_view: EventHandler::new(move |_| {
+                        let rst = fit_zoom();
                         pan.set((0.0, 0.0));
-                        live_zoom.set(1.0);
+                        live_zoom.set(rst);
                         if let Some(cb) = &on_zoom_change {
-                            cb.call(1.0);
+                            cb.call(rst);
                         }
                     }),
                 }

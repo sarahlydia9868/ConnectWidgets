@@ -104,6 +104,7 @@
 
 .cw-onion-bar {
   width: 100%;
+  flex-wrap: wrap;
   padding: 8px 12px;
   border-radius: 14px;
   background: var(--cw-bg-subtle);
@@ -168,6 +169,7 @@
   background-size: 20px 20px;
   border: 1px solid var(--cw-border);
   user-select: none;
+  touch-action: none;
   cursor: var(--cw-cursor-grab);
 }
 
@@ -267,6 +269,18 @@
 
 .cw-socket-out:hover {
   transform: scale(1.3);
+}
+
+@media (pointer: coarse) {
+  .cw-graph-socket {
+    left: -8px;
+    width: 16px;
+    height: 16px;
+  }
+  .cw-socket-out {
+    left: auto;
+    right: -8px;
+  }
 }
 
 /* KeyframeCurveEditor */

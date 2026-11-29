@@ -93,11 +93,10 @@ pub fn CanvasStageSection() -> Element {
                 title: "InteractiveCanvas & TransformGizmo".to_string(),
                 code: "InteractiveCanvas {\n    stage_width: 560.0,\n    stage_height: 315.0,\n    items: items(),\n    selected_id: selected_id(),\n    backdrop: CanvasBackdrop::Checkerboard,\n    snap_to_guides: true,\n    on_select: Some(EventHandler::new(move |id| selected_id.set(id))),\n    on_change_items: Some(EventHandler::new(move |next| items.set(next))),\n}".to_string(),
                 div {
-                    class: "cw-stack",
-                    style: "gap:12px;",
+                    class: "cw-stack-md cw-w-full",
                     div {
                         class: "cw-row-between",
-                        style: "flex-wrap:wrap;gap:10px;padding:8px 12px;border-radius:14px;background:var(--cw-bg-subtle);border:1px solid var(--cw-border);",
+                        style: "flex-wrap:wrap;gap:10px;padding:8px 12px;border-radius:14px;background:var(--cw-bg-subtle);border:1px solid var(--cw-border);min-width:0;",
                         div {
                             class: "cw-row-wrap",
                             style: "gap:8px;",

@@ -63,6 +63,14 @@ pub(crate) fn TransformGizmoOverlay(
                             let c = evt.data().client_coordinates();
                             on_begin_handle.call((rot_handle, c.x, c.y));
                         },
+                        ontouchstart: move |evt| {
+                            if let Some(t) = evt.data().touches().first() {
+                                evt.stop_propagation();
+                                evt.prevent_default();
+                                let c = t.client_coordinates();
+                                on_begin_handle.call((rot_handle, c.x, c.y));
+                            }
+                        },
                     }
                 }
             }
@@ -81,6 +89,14 @@ pub(crate) fn TransformGizmoOverlay(
                             let c = evt.data().client_coordinates();
                             on_begin_handle.call((skew_handle, c.x, c.y));
                         },
+                        ontouchstart: move |evt| {
+                            if let Some(t) = evt.data().touches().first() {
+                                evt.stop_propagation();
+                                evt.prevent_default();
+                                let c = t.client_coordinates();
+                                on_begin_handle.call((skew_handle, c.x, c.y));
+                            }
+                        },
                     }
                 }
             }
@@ -97,6 +113,14 @@ pub(crate) fn TransformGizmoOverlay(
                         let c = evt.data().client_coordinates();
                         on_begin_handle.call((h_kind, c.x, c.y));
                     },
+                    ontouchstart: move |evt| {
+                        if let Some(t) = evt.data().touches().first() {
+                            evt.stop_propagation();
+                            evt.prevent_default();
+                            let c = t.client_coordinates();
+                            on_begin_handle.call((h_kind, c.x, c.y));
+                        }
+                    },
                 }
             }
 
@@ -111,6 +135,14 @@ pub(crate) fn TransformGizmoOverlay(
                         evt.prevent_default();
                         let c = evt.data().client_coordinates();
                         on_begin_handle.call((CanvasHandle::Pivot, c.x, c.y));
+                    },
+                    ontouchstart: move |evt| {
+                        if let Some(t) = evt.data().touches().first() {
+                            evt.stop_propagation();
+                            evt.prevent_default();
+                            let c = t.client_coordinates();
+                            on_begin_handle.call((CanvasHandle::Pivot, c.x, c.y));
+                        }
                     },
                     ondoubleclick: move |evt| {
                         evt.stop_propagation();
@@ -133,6 +165,7 @@ pub(crate) fn CanvasZoomHud(
         div {
             class: "cw-canvas-hud",
             onmousedown: move |evt| evt.stop_propagation(),
+            ontouchstart: move |evt| evt.stop_propagation(),
             IconButton {
                 size: ControlSize::Sm,
                 variant: ButtonVariant::Subtle,

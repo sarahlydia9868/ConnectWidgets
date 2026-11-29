@@ -99,17 +99,6 @@ pub fn FloatingWindow(
                     }
                 },
                 onmouseup: move |_| drag.set(MoveState::Idle),
-                ontouchmove: move |evt| {
-                    if let MoveState::Active { start_x, start_y, orig_x, orig_y } = drag() {
-                        if let Some(t) = evt.data().touches().first() {
-                            let coords = t.client_coordinates();
-                            offset_x.set(orig_x + (coords.x - start_x));
-                            offset_y.set(orig_y + (coords.y - start_y));
-                        }
-                    }
-                },
-                ontouchend: move |_| drag.set(MoveState::Idle),
-                ontouchcancel: move |_| drag.set(MoveState::Idle),
             }
         }
 
@@ -125,6 +114,18 @@ pub fn FloatingWindow(
                     f.call(());
                 }
             },
+            ontouchmove: move |evt| {
+                if let MoveState::Active { start_x, start_y, orig_x, orig_y } = drag() {
+                    if let Some(t) = evt.data().touches().first() {
+                        evt.prevent_default();
+                        let coords = t.client_coordinates();
+                        offset_x.set(orig_x + (coords.x - start_x));
+                        offset_y.set(orig_y + (coords.y - start_y));
+                    }
+                }
+            },
+            ontouchend: move |_| drag.set(MoveState::Idle),
+            ontouchcancel: move |_| drag.set(MoveState::Idle),
             div {
                 class: "cw-window-header",
                 style: "{header_border}{header_cursor}",

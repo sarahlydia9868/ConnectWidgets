@@ -18,7 +18,9 @@ pub fn BeforeAfterSlider(
     let mut prev_prop = use_signal(|| clamped_prop);
     let mut live_pct = use_signal(|| clamped_prop);
     let mut frame_el: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
+    let mut cached_bounds: Signal<Option<(f64, f64)>> = use_signal(|| None);
     let mut drag_bounds: Signal<Option<(f64, f64)>> = use_signal(|| None);
+    let mut touch_dragging = use_signal(|| false);
 
     if (*prev_prop.peek() - clamped_prop).abs() > 0.05 {
         prev_prop.set(clamped_prop);
@@ -52,14 +54,6 @@ pub fn BeforeAfterSlider(
                     }
                 },
                 onmouseup: move |_| drag_bounds.set(None),
-                ontouchmove: move |evt| {
-                    if let (Some((ox, w)), Some(t)) = (drag_bounds(), evt.data().touches().first()) {
-                        let cx = t.client_coordinates().x;
-                        emit(live_pct, ((cx - ox) / w.max(1.0)) * 100.0);
-                    }
-                },
-                ontouchend: move |_| drag_bounds.set(None),
-                ontouchcancel: move |_| drag_bounds.set(None),
             }
         }
 
@@ -72,14 +66,27 @@ pub fn BeforeAfterSlider(
             aria_valuenow: "{pct:.0}",
             class: "cw-before-after",
             style: "height:{safe_h:.0}px;",
-            onmounted: move |evt| frame_el.set(Some(evt.data())),
+            onmounted: move |evt| {
+                let rc = evt.data();
+                frame_el.set(Some(rc.clone()));
+                spawn(async move {
+                    if let Ok(r) = rc.get_client_rect().await {
+                        cached_bounds.set(Some((r.origin.x, r.size.width.max(1.0))));
+                    }
+                });
+            },
             onmousedown: move |evt| {
                 evt.prevent_default();
                 let cx = evt.data().client_coordinates().x;
+                if let Some((ox, w)) = cached_bounds() {
+                    emit(live_pct, ((cx - ox) / w) * 100.0);
+                    drag_bounds.set(Some((ox, w)));
+                }
                 spawn(async move {
                     if let Some(el) = frame_el() {
                         if let Ok(r) = el.get_client_rect().await {
                             let w = r.size.width.max(1.0);
+                            cached_bounds.set(Some((r.origin.x, w)));
                             emit(live_pct, ((cx - r.origin.x) / w) * 100.0);
                             drag_bounds.set(Some((r.origin.x, w)));
                         }
@@ -88,18 +95,40 @@ pub fn BeforeAfterSlider(
             },
             ontouchstart: move |evt| {
                 if let Some(t) = evt.data().touches().first() {
+                    evt.prevent_default();
+                    evt.stop_propagation();
+                    touch_dragging.set(true);
                     let cx = t.client_coordinates().x;
+                    if let Some((ox, w)) = cached_bounds() {
+                        emit(live_pct, ((cx - ox) / w) * 100.0);
+                    }
                     spawn(async move {
                         if let Some(el) = frame_el() {
                             if let Ok(r) = el.get_client_rect().await {
                                 let w = r.size.width.max(1.0);
-                                emit(live_pct, ((cx - r.origin.x) / w) * 100.0);
-                                drag_bounds.set(Some((r.origin.x, w)));
+                                cached_bounds.set(Some((r.origin.x, w)));
+                                if touch_dragging() {
+                                    emit(live_pct, ((cx - r.origin.x) / w) * 100.0);
+                                }
                             }
                         }
                     });
                 }
             },
+            ontouchmove: move |evt| {
+                if touch_dragging() {
+                    if let Some(t) = evt.data().touches().first() {
+                        evt.prevent_default();
+                        evt.stop_propagation();
+                        if let Some((ox, w)) = cached_bounds() {
+                            let cx = t.client_coordinates().x;
+                            emit(live_pct, ((cx - ox) / w.max(1.0)) * 100.0);
+                        }
+                    }
+                }
+            },
+            ontouchend: move |_| touch_dragging.set(false),
+            ontouchcancel: move |_| touch_dragging.set(false),
             onkeydown: move |evt| {
                 let step = if evt.modifiers().shift() { 10.0 } else { 2.5 };
                 match evt.key() {

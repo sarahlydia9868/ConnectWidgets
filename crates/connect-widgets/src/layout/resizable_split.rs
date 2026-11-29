@@ -101,17 +101,6 @@ pub fn ResizableSplitPane(
                     }
                 },
                 onmouseup: move |_| active_bounds.set(None),
-                ontouchmove: move |evt| {
-                    if let Some((origin, span)) = active_bounds() {
-                        if let Some(t) = evt.data().touches().first() {
-                            let coords = t.client_coordinates();
-                            let c = if is_horiz { coords.x } else { coords.y };
-                            ratio.set(compute_split_ratio(c, origin, span, lo, hi));
-                        }
-                    }
-                },
-                ontouchend: move |_| active_bounds.set(None),
-                ontouchcancel: move |_| active_bounds.set(None),
             }
         }
 
@@ -120,6 +109,25 @@ pub fn ResizableSplitPane(
             class: "cw-card cw-w-full cw-split-pane {class}",
             style: "{container_style}",
             onmounted: move |evt| container_el.set(Some(evt.data())),
+            ontouchmove: move |evt| {
+                if let Some((origin, span)) = active_bounds() {
+                    if let Some(t) = evt.data().touches().first() {
+                        let coords = t.client_coordinates();
+                        let c = if is_horiz { coords.x } else { coords.y };
+                        ratio.set(compute_split_ratio(c, origin, span, lo, hi));
+                    }
+                }
+            },
+            ontouchend: move |_| {
+                if active_bounds().is_some() {
+                    active_bounds.set(None);
+                }
+            },
+            ontouchcancel: move |_| {
+                if active_bounds().is_some() {
+                    active_bounds.set(None);
+                }
+            },
             div {
                 class: "cw-split-first",
                 style: "{first_style}",

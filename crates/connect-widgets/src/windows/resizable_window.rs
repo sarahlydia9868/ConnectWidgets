@@ -207,19 +207,6 @@ pub fn ResizableWindow(
                     snap_preview.set(None);
                     drag.set(DragAction::Idle);
                 },
-                ontouchmove: move |evt| {
-                    if let Some((cx, cy)) = touch_xy(&evt) {
-                        apply_drag_step(drag(), cx, cy, rect, min_bound, min_width, min_height, max_width, max_height);
-                    }
-                },
-                ontouchend: move |_| {
-                    snap_preview.set(None);
-                    drag.set(DragAction::Idle);
-                },
-                ontouchcancel: move |_| {
-                    snap_preview.set(None);
-                    drag.set(DragAction::Idle);
-                },
             }
         }
 
@@ -234,6 +221,22 @@ pub fn ResizableWindow(
                 if let Some(f) = &on_focus {
                     f.call(());
                 }
+            },
+            ontouchmove: move |evt| {
+                if !matches!(drag(), DragAction::Idle) {
+                    if let Some((cx, cy)) = touch_xy(&evt) {
+                        evt.prevent_default();
+                        apply_drag_step(drag(), cx, cy, rect, min_bound, min_width, min_height, max_width, max_height);
+                    }
+                }
+            },
+            ontouchend: move |_| {
+                snap_preview.set(None);
+                drag.set(DragAction::Idle);
+            },
+            ontouchcancel: move |_| {
+                snap_preview.set(None);
+                drag.set(DragAction::Idle);
             },
             div {
                 class: "cw-window-header",

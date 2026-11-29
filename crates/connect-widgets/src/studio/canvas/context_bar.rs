@@ -111,6 +111,7 @@ pub fn ContextualFloatingBar(
             class: "cw-canvas-ctx-bar cw-flyout cw-anim-pop",
             style: "left:{cx:.1}px;top:{ty:.1}px;transform:translateX(-50%) scale({inv_zoom:.3});",
             onmousedown: move |evt| evt.stop_propagation(),
+            ontouchstart: move |evt| evt.stop_propagation(),
             button {
                 r#type: "button",
                 title: "Duplicate layer",
@@ -184,12 +185,13 @@ pub(crate) fn CanvasStageItemView(
     allow_rotate: bool,
     allow_skew: bool,
     allow_pivot: bool,
-    on_item_mousedown: EventHandler<(usize, String, MouseEvent)>,
+    on_item_down: EventHandler<(usize, String, f64, f64, bool)>,
     on_begin_handle: EventHandler<(usize, CanvasHandle, f64, f64)>,
     on_reset_pivot: EventHandler<usize>,
 ) -> Element {
     let item_id = item.id.clone();
     let click_id = item.id.clone();
+    let touch_id = item.id.clone();
     let is_locked = item.locked;
     let rgb = track_color_rgb(&item.color_hex);
     let piv_x_pct = item.pivot_x * 100.0;
@@ -222,7 +224,16 @@ pub(crate) fn CanvasStageItemView(
             onmousedown: move |evt| {
                 evt.stop_propagation();
                 evt.prevent_default();
-                on_item_mousedown.call((idx, click_id.clone(), evt));
+                let c = evt.data().client_coordinates();
+                on_item_down.call((idx, click_id.clone(), c.x, c.y, evt.modifiers().shift()));
+            },
+            ontouchstart: move |evt| {
+                if let Some(t) = evt.data().touches().first() {
+                    evt.stop_propagation();
+                    evt.prevent_default();
+                    let c = t.client_coordinates();
+                    on_item_down.call((idx, touch_id.clone(), c.x, c.y, false));
+                }
             },
 
             div {
