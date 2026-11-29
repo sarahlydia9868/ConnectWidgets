@@ -120,6 +120,8 @@ fn DockZonePane(
                     {
                         let tid_sel = tab.id.clone();
                         let tid_drag = tab.id.clone();
+                        let tid_touch_sel = tab.id.clone();
+                        let tid_touch_drag = tab.id.clone();
                         let tid_flt = tab.id.clone();
                         let is_active = selected.as_ref().map(|s| s.id == tab.id).unwrap_or(false);
                         rsx! {
@@ -132,6 +134,11 @@ fn DockZonePane(
                                     evt.prevent_default();
                                     on_select_tab.call(tid_sel.clone());
                                     on_start_drag_tab.call(tid_drag.clone());
+                                },
+                                onclick: move |_| on_select_tab.call(tid_touch_sel.clone()),
+                                oncontextmenu: move |evt| {
+                                    evt.prevent_default();
+                                    on_start_drag_tab.call(tid_touch_drag.clone());
                                 },
                                 if let Some(ic) = tab.icon {
                                     Icon { name: ic, size: 13 }
@@ -294,8 +301,13 @@ pub fn DockableWorkspace(
             if cur_drag.is_some() {
                 div {
                     class: "cw-dock-compass-scrim",
+                    onclick: move |_| {
+                        dragging_tab.set(None);
+                        hovered_zone.set(None);
+                    },
                     div {
                         class: "cw-dock-compass",
+                        onclick: move |evt| evt.stop_propagation(),
                         for z in [
                             DockZone::Left,
                             DockZone::Center,
@@ -313,6 +325,13 @@ pub fn DockableWorkspace(
                                     if hovered_zone() == Some(z) {
                                         hovered_zone.set(None);
                                     }
+                                },
+                                onclick: move |_| {
+                                    if let Some(tid) = dragging_tab() {
+                                        apply_move(live_tabs, active_by_zone, tid, z);
+                                    }
+                                    dragging_tab.set(None);
+                                    hovered_zone.set(None);
                                 },
                                 "{z.label()}"
                             }

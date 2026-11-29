@@ -101,8 +101,11 @@
 
 .cw-dock-compass {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 8px;
+  max-width: calc(100% - 20px);
   padding: 10px 14px;
   border-radius: 16px;
   background: var(--cw-bg-window);
@@ -286,6 +289,17 @@
   opacity: 1;
   animation: none;
   user-select: none;
+}
+
+@media (pointer: coarse) {
+  .cw-rh-n { top: -8px; height: 18px; }
+  .cw-rh-s { bottom: -8px; height: 18px; }
+  .cw-rh-w { left: -8px; width: 18px; }
+  .cw-rh-e { right: -8px; width: 18px; }
+  .cw-rh-nw,
+  .cw-rh-ne,
+  .cw-rh-sw { width: 28px; height: 28px; }
+  .cw-rh-se { width: 32px; height: 32px; }
 }
 
 .cw-window[data-ghost="true"] {

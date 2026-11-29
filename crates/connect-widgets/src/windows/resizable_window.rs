@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 
 use super::window_shelf::{
@@ -25,17 +27,42 @@ fn apply_drag_step(
     cx: f64,
     cy: f64,
     mut rect: Signal<WindowRect>,
+    vp: (f64, f64),
+    inline_mode: bool,
     min_bound: f64,
     min_width: f64,
     min_height: f64,
     max_width: f64,
     max_height: f64,
 ) {
+    let (vw, vh) = vp;
+    let eff_min_w = if inline_mode {
+        min_width.min(180.0)
+    } else if vw > 80.0 {
+        min_width.min((vw - 56.0).max(190.0))
+    } else {
+        min_width
+    };
+    let eff_min_h = min_height.min(160.0);
+    let eff_max_w = if !inline_mode && vw > 80.0 {
+        max_width.min((vw - 16.0).max(eff_min_w))
+    } else {
+        max_width
+    };
+    let eff_max_h = if !inline_mode && vh > 100.0 {
+        max_height.min((vh - 24.0).max(eff_min_h))
+    } else {
+        max_height
+    };
+
     match state {
         DragAction::Move { start_x, start_y, orig_x, orig_y } => {
             let mut cur = rect();
-            cur.x = (orig_x + cx - start_x).max(min_bound);
-            cur.y = (orig_y + cy - start_y).max(min_bound);
+            let min_x = (72.0 - cur.width).min(min_bound);
+            let max_x = if vw > 80.0 { (vw - 72.0).max(min_bound) } else { 4000.0 };
+            let max_y = if vh > 80.0 { (vh - 64.0).max(min_bound) } else { 4000.0 };
+            cur.x = (orig_x + cx - start_x).clamp(min_x, max_x);
+            cur.y = (orig_y + cy - start_y).clamp(min_bound, max_y);
             rect.set(cur);
         }
         DragAction::Resize { dir, start_x, start_y, origin } => {
@@ -44,10 +71,10 @@ fn apply_drag_step(
                 dir,
                 cx - start_x,
                 cy - start_y,
-                min_width,
-                min_height,
-                max_width,
-                max_height,
+                eff_min_w,
+                eff_min_h,
+                eff_max_w,
+                eff_max_h,
                 min_bound,
                 min_bound,
             ));
@@ -94,6 +121,7 @@ pub fn ResizableWindow(
     let mut ghost_mode = use_signal(|| false);
     let mut snap_preview: Signal<Option<WindowSnapZone>> = use_signal(|| None);
     let mut vp_dims = use_signal(|| (1280.0_f64, 840.0_f64));
+    let mut window_el: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let mut drag = use_signal(|| DragAction::Idle);
 
     if !is_open {
@@ -137,8 +165,8 @@ pub fn ResizableWindow(
         let ry = r.y.round();
         let rw = r.width.round();
         format!(
-            "position:fixed;left:min({rx}px,max(12px,calc(100vw - min({rw}px,calc(100vw - 24px)) - 12px)));\
-             top:min({ry}px,max(calc(12px + var(--cw-safe-top, 0px)),calc(100dvh - 72px)));width:{rw}px;max-width:calc(100vw - 24px);\
+            "position:fixed;left:{rx}px;top:max({ry}px,calc(8px + var(--cw-safe-top, 0px)));\
+             width:{rw}px;max-width:calc(100vw - 16px);\
              z-index:{z_index};border-radius:22px;display:flex;flex-direction:column;"
         )
     } else {
@@ -147,9 +175,9 @@ pub fn ResizableWindow(
         let rw = r.width.round();
         let rh = r.height.round();
         format!(
-            "position:fixed;left:min({rx}px,max(12px,calc(100vw - min({rw}px,calc(100vw - 24px)) - 12px)));\
-             top:min({ry}px,max(calc(12px + var(--cw-safe-top, 0px)),calc(100dvh - 84px)));width:{rw}px;height:{rh}px;\
-             max-width:calc(100vw - 24px);max-height:calc(100dvh - var(--cw-safe-top, 0px) - var(--cw-safe-bottom, 0px) - 24px);\
+            "position:fixed;left:{rx}px;top:max({ry}px,calc(8px + var(--cw-safe-top, 0px)));\
+             width:{rw}px;height:{rh}px;max-width:calc(100vw - 16px);\
+             max-height:calc(100dvh - var(--cw-safe-top, 0px) - var(--cw-safe-bottom, 0px) - 16px);\
              z-index:{z_index};border-radius:22px;display:flex;flex-direction:column;"
         )
     };
@@ -188,7 +216,7 @@ pub fn ResizableWindow(
                     }
                     let (cx, cy) = mouse_xy(&evt);
                     let cur_action = drag();
-                    apply_drag_step(cur_action, cx, cy, rect, min_bound, min_width, min_height, max_width, max_height);
+                    apply_drag_step(cur_action, cx, cy, rect, vp_dims(), inline_mode, min_bound, min_width, min_height, max_width, max_height);
                     if !inline_mode && matches!(cur_action, DragAction::Move { .. }) {
                         snap_preview.set(detect_window_snap_zone(cx, cy, vp_dims().0));
                     }
@@ -217,6 +245,35 @@ pub fn ResizableWindow(
             "data-dragging": "{is_dragging}",
             class: "cw-window cw-anim-pop",
             style: "{frame_style}",
+            onmounted: move |evt| {
+                let rc = evt.data();
+                window_el.set(Some(rc.clone()));
+                spawn(async move {
+                    let (vw, vh) = theme.viewport_size().await;
+                    vp_dims.set((vw, vh));
+                    if inline_mode {
+                        if let Ok(dr) = rc.get_client_rect().await {
+                            if dr.size.width > 40.0 && dr.size.width + 2.0 < rect().width {
+                                rect.write().width = dr.size.width;
+                            }
+                        }
+                    } else if vw > 80.0 {
+                        let cur = rect();
+                        let pad_w = if vw < 560.0 { 40.0 } else { 24.0 };
+                        let fw = cur.width.min((vw - pad_w).max(200.0));
+                        let fh = cur.height.min((vh - 96.0).max(180.0));
+                        let fx = cur.x.clamp(12.0, (vw - fw - 12.0).max(12.0));
+                        let fy = cur.y.clamp(48.0, (vh - fh - 24.0).max(48.0));
+                        if (fw - cur.width).abs() > 0.5
+                            || (fh - cur.height).abs() > 0.5
+                            || (fx - cur.x).abs() > 0.5
+                            || (fy - cur.y).abs() > 0.5
+                        {
+                            rect.set(WindowRect { x: fx, y: fy, width: fw, height: fh });
+                        }
+                    }
+                });
+            },
             onmousedown: move |_| {
                 if let Some(f) = &on_focus {
                     f.call(());
@@ -226,7 +283,7 @@ pub fn ResizableWindow(
                 if !matches!(drag(), DragAction::Idle) {
                     if let Some((cx, cy)) = touch_xy(&evt) {
                         evt.prevent_default();
-                        apply_drag_step(drag(), cx, cy, rect, min_bound, min_width, min_height, max_width, max_height);
+                        apply_drag_step(drag(), cx, cy, rect, vp_dims(), inline_mode, min_bound, min_width, min_height, max_width, max_height);
                     }
                 }
             },
@@ -266,12 +323,16 @@ pub fn ResizableWindow(
                     }
                     if !maximized() && !inline_mode {
                         if let Some((cx, cy)) = touch_xy(&evt) {
+                            evt.prevent_default();
                             let cur = rect();
                             drag.set(DragAction::Move {
                                 start_x: cx,
                                 start_y: cy,
                                 orig_x: cur.x,
                                 orig_y: cur.y,
+                            });
+                            spawn(async move {
+                                vp_dims.set(theme.viewport_size().await);
                             });
                         }
                     }
@@ -433,16 +494,40 @@ pub fn ResizableWindow(
                                     },
                                     ontouchstart: move |evt| {
                                         evt.stop_propagation();
+                                        evt.prevent_default();
                                         if let Some(f) = &on_focus {
                                             f.call(());
                                         }
                                         if let Some((cx, cy)) = touch_xy(&evt) {
+                                            let cur = rect();
                                             drag.set(DragAction::Resize {
                                                 dir: d,
                                                 start_x: cx,
                                                 start_y: cy,
-                                                origin: rect(),
+                                                origin: cur,
                                             });
+                                            if let Some(el) = window_el() {
+                                                spawn(async move {
+                                                    if let Ok(dr) = el.get_client_rect().await {
+                                                        if dr.size.width > 40.0 && dr.size.height > 40.0 {
+                                                            let synced = WindowRect {
+                                                                x: if inline_mode { 0.0 } else { dr.origin.x },
+                                                                y: if inline_mode { 0.0 } else { dr.origin.y },
+                                                                width: dr.size.width,
+                                                                height: dr.size.height,
+                                                            };
+                                                            if matches!(drag(), DragAction::Resize { .. }) {
+                                                                drag.set(DragAction::Resize {
+                                                                    dir: d,
+                                                                    start_x: cx,
+                                                                    start_y: cy,
+                                                                    origin: synced,
+                                                                });
+                                                            }
+                                                        }
+                                                    }
+                                                });
+                                            }
                                         }
                                     },
                                     if matches!(d, ResizeDirection::Se) {
