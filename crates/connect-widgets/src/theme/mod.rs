@@ -4,6 +4,7 @@ pub mod backdrop_panel;
 pub mod palette;
 pub mod persistence;
 pub mod provider;
+mod runtime_bridge;
 pub mod system_accent;
 
 pub use appearance::{AppearancePanel, AppearancePopover, SurfaceSettings, UiDensity, ViewTransition};

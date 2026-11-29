@@ -155,7 +155,8 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
 
             let w = 1, h = 1, dpr = 1, isMobile = false, pScale = 1;
             let tx = -9999, ty = -9999, mx = -9999, my = -9999, pmx = -9999, pmy = -9999, hasPtr = false;
-            let phase = 0, lastTs = 0, lastDrawTs = 0, rafId = 0, canvasClean = true;
+            let phase = 0, lastTs = 0, lastDrawTs = 0, rafId = 0, resumeTimer = 0, canvasClean = true;
+            let touchBusy = false, scrollBusyUntil = 0;
             let winFocused = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
             const trail = [];
             const ripples = [];
@@ -181,8 +182,8 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                 h = Math.max(1, r.height);
                 isMobile = typeof window.matchMedia === 'function'
                     && window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
-                pScale = isMobile ? 0.55 : 1.0;
-                dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.15 : 1.5);
+                pScale = isMobile ? 0.42 : 1.0;
+                dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 0.85 : 1.5);
                 const nw = Math.floor(w * dpr), nh = Math.floor(h * dpr);
                 if (canvas.width !== nw || canvas.height !== nh) {{
                     canvas.width = nw;
@@ -259,8 +260,13 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
 
             const cleanup = () => {{
                 if (rafId) {{ cancelAnimationFrame(rafId); rafId = 0; }}
+                if (resumeTimer) {{ clearTimeout(resumeTimer); resumeTimer = 0; }}
                 window.removeEventListener('mousemove', onMove);
                 window.removeEventListener('mouseleave', onLeave);
+                window.removeEventListener('touchstart', onTouchStart);
+                window.removeEventListener('touchend', onTouchEnd);
+                window.removeEventListener('touchcancel', onTouchEnd);
+                window.removeEventListener('scroll', onScroll, true);
                 window.removeEventListener('blur', onBlur);
                 window.removeEventListener('focus', onFocus);
                 document.removeEventListener('visibilitychange', onVis);
@@ -268,14 +274,28 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                 mo.disconnect();
             }};
 
+            const scheduleResume = (ms) => {{
+                if (!resumeTimer) {{
+                    resumeTimer = setTimeout(() => {{
+                        resumeTimer = 0;
+                        lastTs = 0;
+                        ensureLoop();
+                    }}, ms);
+                }}
+            }};
+
             const loop = (ts) => {{
                 rafId = 0;
                 if (!document.body.contains(host)) {{ cleanup(); return; }}
                 if (document.visibilityState === 'hidden') return;
                 if (host.dataset.pauseBlur === 'true' && !winFocused) return;
+                if (isMobile && (touchBusy || ts < scrollBusyUntil)) {{
+                    scheduleResume(140);
+                    return;
+                }}
                 const minInterval = (host.dataset.style === 'none' && !hasPtr)
-                    ? 31.0
-                    : (isMobile && !hasPtr ? 24.0 : 15.8);
+                    ? 34.0
+                    : (isMobile && !hasPtr ? 32.0 : 15.8);
                 if (lastDrawTs && ts - lastDrawTs < minInterval) {{
                     rafId = requestAnimationFrame(loop);
                     return;
@@ -293,6 +313,20 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
             const ensureLoop = () => {{
                 if (!rafId && document.visibilityState !== 'hidden') {{
                     rafId = requestAnimationFrame(loop);
+                }}
+            }};
+
+            const onTouchStart = () => {{ touchBusy = true; }};
+            const onTouchEnd = (e) => {{
+                if (!e.touches || e.touches.length === 0) {{
+                    touchBusy = false;
+                    scrollBusyUntil = performance.now() + 120;
+                    scheduleResume(130);
+                }}
+            }};
+            const onScroll = () => {{
+                if (isMobile) {{
+                    scrollBusyUntil = performance.now() + 160;
                 }}
             }};
 
@@ -320,6 +354,10 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
 
             window.addEventListener('mousemove', onMove, {{ passive: true }});
             window.addEventListener('mouseleave', onLeave, {{ passive: true }});
+            window.addEventListener('touchstart', onTouchStart, {{ passive: true }});
+            window.addEventListener('touchend', onTouchEnd, {{ passive: true }});
+            window.addEventListener('touchcancel', onTouchEnd, {{ passive: true }});
+            window.addEventListener('scroll', onScroll, {{ passive: true, capture: true }});
             window.addEventListener('blur', onBlur, {{ passive: true }});
             window.addEventListener('focus', onFocus, {{ passive: true }});
             document.addEventListener('visibilitychange', onVis);

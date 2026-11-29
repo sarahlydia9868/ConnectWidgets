@@ -492,12 +492,13 @@ button.cw-card:hover:not(:disabled)::before {
   .cw-window::before,
   .cw-flyout,
   .cw-topbar::before {
-    backdrop-filter: blur(min(var(--cw-surface-blur), 14px)) saturate(150%);
-    -webkit-backdrop-filter: blur(min(var(--cw-surface-blur), 14px)) saturate(150%);
+    backdrop-filter: blur(min(var(--cw-surface-blur), 12px)) saturate(145%);
+    -webkit-backdrop-filter: blur(min(var(--cw-surface-blur), 12px)) saturate(145%);
   }
-  .cw-card::before {
-    backdrop-filter: blur(10px) saturate(135%);
-    -webkit-backdrop-filter: blur(10px) saturate(135%);
+  .cw-card::before,
+  .cw-card-active::before {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }
 

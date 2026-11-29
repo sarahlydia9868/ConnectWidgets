@@ -9,6 +9,7 @@ use super::palette::{
     DEFAULT_ACCENT_HEX,
 };
 use super::persistence::{load_theme_config, save_theme_config, PersistedThemeConfig};
+use super::runtime_bridge::RUNTIME_BRIDGE_JS;
 use super::system_accent::{
     detect_system_accent_hex, detect_system_theme_mode, parse_css_color_to_hex,
 };
@@ -210,55 +211,7 @@ pub fn ConnectThemeProvider(
     use_context_provider(|| ctx);
 
     use_effect(move || {
-        let _ = document::eval(
-            r#"
-            if (!window.__cwCardSpotInit) {
-                window.__cwCardSpotInit = true;
-                let activeCard = null, cx = 0, cy = 0, spotRaf = 0;
-                const clearSpot = () => {
-                    if (activeCard) {
-                        activeCard.removeAttribute('data-spot');
-                        activeCard = null;
-                    }
-                };
-                window.addEventListener('pointermove', (e) => {
-                    const next = e.target && e.target.closest ? e.target.closest('.cw-card-interactive') : null;
-                    if (next !== activeCard) {
-                        if (activeCard) activeCard.removeAttribute('data-spot');
-                        activeCard = next;
-                    }
-                    if (!activeCard) return;
-                    cx = e.clientX; cy = e.clientY;
-                    if (!spotRaf) {
-                        spotRaf = requestAnimationFrame(() => {
-                            spotRaf = 0;
-                            if (!activeCard) return;
-                            const r = activeCard.getBoundingClientRect();
-                            activeCard.setAttribute('data-spot', 'true');
-                            activeCard.style.setProperty('--cw-spot-x', (cx - r.left).toFixed(1) + 'px');
-                            activeCard.style.setProperty('--cw-spot-y', (cy - r.top).toFixed(1) + 'px');
-                        });
-                    }
-                }, { passive: true });
-                window.addEventListener('pointerleave', clearSpot, { passive: true });
-                window.addEventListener('pointerdown', (e) => {
-                    if (e.button !== 0) return;
-                    const btn = e.target && e.target.closest ? e.target.closest('.cw-btn:not(:disabled), .cw-icon-btn:not(:disabled)') : null;
-                    if (!btn) return;
-                    const root = btn.closest('[data-cw-reduced-motion]');
-                    if (root && root.getAttribute('data-cw-reduced-motion') === 'true') return;
-                    const r = btn.getBoundingClientRect();
-                    const rip = document.createElement('span');
-                    rip.className = 'cw-btn-ripple';
-                    rip.style.left = (e.clientX - r.left).toFixed(1) + 'px';
-                    rip.style.top = (e.clientY - r.top).toFixed(1) + 'px';
-                    btn.appendChild(rip);
-                    rip.addEventListener('animationend', () => rip.remove(), { once: true });
-                    setTimeout(() => { if (rip.parentNode) rip.remove(); }, 600);
-                }, { passive: true });
-            }
-            "#,
-        );
+        let _ = document::eval(RUNTIME_BRIDGE_JS);
     });
 
     use_effect(move || {
