@@ -206,7 +206,7 @@ fn GalleryShell() -> Element {
                 active_item_id: current.as_id().to_string(),
                 on_select_item: move |id: String| active_page.set(GalleryPageId::from_id(&id)),
                 on_header_mousedown: Some(EventHandler::new(move |evt: MouseEvent| {
-                    crate::window_chrome::start_header_drag(&evt);
+                    crate::window_chrome::start_header_drag(&evt, win_maximized);
                 })),
                 on_header_doubleclick: Some(EventHandler::new(move |_| {
                     crate::window_chrome::toggle_header_maximize(win_maximized);

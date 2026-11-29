@@ -43,18 +43,25 @@ pub fn persist_live_window(ctx: &dioxus::desktop::DesktopContext) {
 }
 
 #[cfg(feature = "desktop")]
-pub fn start_header_drag(evt: &MouseEvent) {
+pub fn start_header_drag(evt: &MouseEvent, mut max_sig: Signal<bool>) {
     if evt.data().trigger_button() != Some(MouseButton::Primary) {
         return;
     }
     if let Some(desktop) = desktop_ctx() {
+        let live_max = desktop.window.is_maximized();
+        if *max_sig.peek() != live_max {
+            max_sig.set(live_max);
+        }
+        if live_max {
+            return;
+        }
         desktop.drag();
     }
 }
 
 #[cfg(not(feature = "desktop"))]
-pub fn start_header_drag(_evt: &MouseEvent) {
-    let _ = MouseButton::Primary;
+pub fn start_header_drag(_evt: &MouseEvent, max_sig: Signal<bool>) {
+    let _ = (MouseButton::Primary, max_sig);
 }
 
 #[cfg(feature = "desktop")]
@@ -85,6 +92,35 @@ pub fn DesktopWindowControls(is_maximized: Signal<bool>) -> Element {
 
     #[cfg(any(feature = "desktop", test))]
     {
+        #[cfg(feature = "desktop")]
+        use_effect(move || {
+            if cfg!(test) {
+                return;
+            }
+            spawn(async move {
+                let mut ev = document::eval(
+                    r#"
+                    let t = 0;
+                    const notify = () => {
+                        if (t) clearTimeout(t);
+                        t = setTimeout(() => { try { dioxus.send(true); } catch (_) {} }, 60);
+                    };
+                    window.addEventListener('resize', notify, { passive: true });
+                    notify();
+                    dioxus.recv().finally(() => window.removeEventListener('resize', notify));
+                    "#,
+                );
+                while ev.recv::<bool>().await.is_ok() {
+                    if let Some(ctx) = desktop_ctx() {
+                        let live = ctx.window.is_maximized();
+                        if *is_maximized.peek() != live {
+                            is_maximized.set(live);
+                        }
+                    }
+                }
+            });
+        });
+
         let maxed = is_maximized();
         let max_label = if maxed { "Restore window" } else { "Maximize window" };
 
