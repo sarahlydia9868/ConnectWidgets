@@ -177,16 +177,19 @@ pub fn HexViewer(
         div {
             class: "cw-card cw-media-shell",
             div {
-                class: "cw-media-header",
+                class: "cw-hex-header",
                 div {
-                    class: "cw-row cw-truncate",
-                    style: "gap:8px;min-width:0;",
-                    InfoBadge { value: "HEX".to_string(), severity: BadgeSeverity::Caution }
-                    if let Some(sig) = detected_sig {
-                        InfoBadge { value: sig, severity: BadgeSeverity::Accent }
-                    }
-                    if let Some(t) = title {
-                        span { class: "cw-text-sm cw-text-fg cw-truncate", style: "font-weight:700;", "{t}" }
+                    class: "cw-hex-titlebar",
+                    div {
+                        class: "cw-row cw-truncate",
+                        style: "gap:8px;min-width:0;",
+                        InfoBadge { value: "HEX".to_string(), severity: BadgeSeverity::Caution }
+                        if let Some(sig) = detected_sig {
+                            InfoBadge { value: sig, severity: BadgeSeverity::Accent }
+                        }
+                        if let Some(t) = title {
+                            span { class: "cw-text-sm cw-text-fg cw-truncate", style: "font-weight:700;", "{t}" }
+                        }
                     }
                     span {
                         class: "cw-mono cw-text-xs cw-text-subtle cw-shrink-0",
@@ -195,148 +198,165 @@ pub fn HexViewer(
                 }
 
                 div {
-                    class: "cw-row-wrap",
-                    style: "gap:5px;",
+                    class: "cw-hex-toolbar",
                     div {
-                        class: "cw-explorer-search",
-                        style: "width:158px;flex:0 1 158px;height:26px;",
-                        Icon { name: IconName::Search, size: 12, class: "cw-text-muted cw-shrink-0".to_string() }
-                        input {
-                            r#type: "text",
-                            placeholder: "Find 4D 5A or text...",
-                            aria_label: "Search hex or ASCII pattern",
-                            class: "cw-mono",
-                            value: "{sq}",
-                            oninput: move |evt| search_query.set(evt.value()),
-                            onkeydown: move |evt| {
-                                if evt.key() == Key::Enter && !needle_for_enter.is_empty() {
-                                    evt.prevent_default();
-                                    if let Some(hit) = next_local_in_slice {
-                                        active_idx.set(hit);
-                                    } else if let Some(cb) = &on_search_pattern {
-                                        cb.call((needle_for_enter.clone(), scan_from_disk));
-                                    } else if let Some(abs_hit) = in_mem_hit {
-                                        let aligned = (abs_hit / cols) * cols;
-                                        local_offset.set(aligned as u64);
-                                        active_idx.set(abs_hit - aligned);
+                        class: "cw-hex-inputs",
+                        div {
+                            class: "cw-explorer-search",
+                            style: "flex:1 1 0%;min-width:0;height:28px;",
+                            Icon { name: IconName::Search, size: 12, class: "cw-text-muted cw-shrink-0".to_string() }
+                            input {
+                                r#type: "text",
+                                placeholder: "Find hex or text...",
+                                aria_label: "Search hex or ASCII pattern",
+                                class: "cw-mono",
+                                value: "{sq}",
+                                oninput: move |evt| search_query.set(evt.value()),
+                                onkeydown: move |evt| {
+                                    if evt.key() == Key::Enter && !needle_for_enter.is_empty() {
+                                        evt.prevent_default();
+                                        if let Some(hit) = next_local_in_slice {
+                                            active_idx.set(hit);
+                                        } else if let Some(cb) = &on_search_pattern {
+                                            cb.call((needle_for_enter.clone(), scan_from_disk));
+                                        } else if let Some(abs_hit) = in_mem_hit {
+                                            let aligned = (abs_hit / cols) * cols;
+                                            local_offset.set(aligned as u64);
+                                            active_idx.set(abs_hit - aligned);
+                                        }
                                     }
+                                },
+                            }
+                            if !needle.is_empty() {
+                                span {
+                                    class: "cw-mono cw-text-subtle cw-shrink-0",
+                                    style: "font-size:10px;",
+                                    "{match_count}"
                                 }
-                            },
+                                button {
+                                    r#type: "button",
+                                    title: "Find next match (Enter)",
+                                    aria_label: "Find next match",
+                                    class: "cw-text-accent cw-shrink-0",
+                                    style: "cursor:pointer;display:inline-flex;",
+                                    onclick: move |_| {
+                                        if let Some(hit) = next_local_in_slice {
+                                            active_idx.set(hit);
+                                        } else if let Some(cb) = &on_search_pattern {
+                                            cb.call((needle_for_btn.clone(), scan_from_disk));
+                                        } else if let Some(abs_hit) = in_mem_hit {
+                                            let aligned = (abs_hit / cols) * cols;
+                                            local_offset.set(aligned as u64);
+                                            active_idx.set(abs_hit - aligned);
+                                        }
+                                    },
+                                    Icon { name: IconName::ChevronDown, size: 12 }
+                                }
+                            }
                         }
-                        if !needle.is_empty() {
-                            span {
-                                class: "cw-mono cw-text-subtle cw-shrink-0",
-                                style: "font-size:10px;",
-                                "{match_count}"
+                        div {
+                            class: "cw-explorer-search",
+                            style: "flex:0 0 96px;width:96px;height:28px;",
+                            input {
+                                r#type: "text",
+                                placeholder: "0xOffset",
+                                aria_label: "Jump to hex offset",
+                                class: "cw-mono",
+                                value: "{jump_input}",
+                                oninput: move |evt| jump_input.set(evt.value()),
+                                onkeydown: move |evt| {
+                                    if evt.key() == Key::Enter {
+                                        if let Some(off) = parse_hex_offset_input(&jump_input()) {
+                                            emit_seek(off);
+                                        }
+                                    }
+                                },
+                            }
+                        }
+                    }
+
+                    div {
+                        class: "cw-hex-actions",
+                        div {
+                            class: "cw-row",
+                            style: "gap:4px;",
+                            button {
+                                r#type: "button",
+                                disabled: !can_prev,
+                                aria_label: "Previous window",
+                                class: "cw-icon-btn cw-icon-btn-sm cw-btn-subtle",
+                                style: "width:28px;height:28px;",
+                                onclick: move |_| emit_seek(eff_base.saturating_sub(win_cap as u64)),
+                                Icon { name: IconName::ChevronLeft, size: 13 }
                             }
                             button {
                                 r#type: "button",
-                                title: "Find next match (Enter)",
-                                aria_label: "Find next match",
-                                class: "cw-text-accent cw-shrink-0",
-                                style: "cursor:pointer;display:inline-flex;",
+                                disabled: !can_next,
+                                aria_label: "Next window",
+                                class: "cw-icon-btn cw-icon-btn-sm cw-btn-subtle",
+                                style: "width:28px;height:28px;",
+                                onclick: move |_| emit_seek(eff_base.saturating_add(win_cap as u64)),
+                                Icon { name: IconName::ChevronRight, size: 13 }
+                            }
+                            button {
+                                r#type: "button",
+                                title: "Bookmark selected offset",
+                                aria_label: "Bookmark offset",
+                                class: if has_bm { "cw-icon-btn cw-icon-btn-sm cw-btn-accent" } else { "cw-icon-btn cw-icon-btn-sm cw-btn-subtle" },
+                                style: "width:28px;height:28px;",
                                 onclick: move |_| {
-                                    if let Some(hit) = next_local_in_slice {
-                                        active_idx.set(hit);
-                                    } else if let Some(cb) = &on_search_pattern {
-                                        cb.call((needle_for_btn.clone(), scan_from_disk));
-                                    } else if let Some(abs_hit) = in_mem_hit {
-                                        let aligned = (abs_hit / cols) * cols;
-                                        local_offset.set(aligned as u64);
-                                        active_idx.set(abs_hit - aligned);
+                                    let mut list = bookmarks.write();
+                                    if let Some(pos) = list.iter().position(|x| x.offset == sel_abs_offset) {
+                                        list.remove(pos);
+                                    } else {
+                                        list.push(HexBookmark {
+                                            offset: sel_abs_offset,
+                                            preview_byte: sel_byte.unwrap_or(0),
+                                        });
                                     }
                                 },
-                                Icon { name: IconName::ChevronDown, size: 12 }
+                                Icon { name: IconName::Bookmark, size: 13 }
                             }
                         }
-                    }
-                    div {
-                        class: "cw-explorer-search",
-                        style: "width:106px;flex:0 1 106px;height:26px;",
-                        input {
-                            r#type: "text",
-                            placeholder: "0xOffset...",
-                            aria_label: "Jump to hex offset",
-                            class: "cw-mono",
-                            value: "{jump_input}",
-                            oninput: move |evt| jump_input.set(evt.value()),
-                            onkeydown: move |evt| {
-                                if evt.key() == Key::Enter {
-                                    if let Some(off) = parse_hex_offset_input(&jump_input()) {
-                                        emit_seek(off);
+                        div {
+                            class: "cw-row",
+                            style: "gap:4px;",
+                            button {
+                                r#type: "button",
+                                class: "cw-btn-subtle cw-mono cw-text-xs",
+                                style: "height:28px;padding:0 8px;border-radius:8px;font-weight:700;cursor:pointer;",
+                                onclick: move |_| cols_8.set(!cols_8()),
+                                if cols_8() { "8B" } else { "16B" }
+                            }
+                            button {
+                                r#type: "button",
+                                title: "Pin current window as Diff reference",
+                                class: if has_diff { "cw-btn-accent cw-mono cw-text-xs" } else { "cw-btn-subtle cw-mono cw-text-xs" },
+                                style: "height:28px;padding:0 8px;border-radius:8px;font-weight:700;cursor:pointer;",
+                                onclick: move |_| {
+                                    if diff_ref.read().is_some() {
+                                        diff_ref.set(None);
+                                    } else {
+                                        diff_ref.set(Some((eff_base, snap_vec.clone())));
                                     }
-                                }
-                            },
+                                },
+                                "Diff"
+                            }
+                            button {
+                                r#type: "button",
+                                class: "cw-btn-subtle cw-row cw-text-xs",
+                                style: "height:28px;padding:0 8px;border-radius:8px;font-weight:600;cursor:pointer;gap:4px;",
+                                onclick: move |_| {
+                                    copied.set(true);
+                                    let js_str = format!("{copy_hex:?}");
+                                    let _ = document::eval(&format!(
+                                        "if (navigator.clipboard) {{ navigator.clipboard.writeText({js_str}).catch(() => {{}}); }}"
+                                    ));
+                                },
+                                Icon { name: if copied() { IconName::Check } else { IconName::Copy }, size: 12 }
+                                span { if copied() { "Copied" } else { "Copy" } }
+                            }
                         }
-                    }
-                    button {
-                        r#type: "button",
-                        disabled: !can_prev,
-                        aria_label: "Previous window",
-                        class: "cw-icon-btn cw-icon-btn-sm cw-btn-subtle",
-                        onclick: move |_| emit_seek(eff_base.saturating_sub(win_cap as u64)),
-                        Icon { name: IconName::ChevronLeft, size: 13 }
-                    }
-                    button {
-                        r#type: "button",
-                        disabled: !can_next,
-                        aria_label: "Next window",
-                        class: "cw-icon-btn cw-icon-btn-sm cw-btn-subtle",
-                        onclick: move |_| emit_seek(eff_base.saturating_add(win_cap as u64)),
-                        Icon { name: IconName::ChevronRight, size: 13 }
-                    }
-                    button {
-                        r#type: "button",
-                        title: "Bookmark selected offset",
-                        aria_label: "Bookmark offset",
-                        class: if has_bm { "cw-icon-btn cw-icon-btn-sm cw-btn-accent" } else { "cw-icon-btn cw-icon-btn-sm cw-btn-subtle" },
-                        onclick: move |_| {
-                            let mut list = bookmarks.write();
-                            if let Some(pos) = list.iter().position(|x| x.offset == sel_abs_offset) {
-                                list.remove(pos);
-                            } else {
-                                list.push(HexBookmark {
-                                    offset: sel_abs_offset,
-                                    preview_byte: sel_byte.unwrap_or(0),
-                                });
-                            }
-                        },
-                        Icon { name: IconName::Bookmark, size: 13 }
-                    }
-                    button {
-                        r#type: "button",
-                        title: "Pin current window as Diff reference",
-                        class: if has_diff { "cw-btn-accent cw-mono cw-text-xs" } else { "cw-btn-subtle cw-mono cw-text-xs" },
-                        style: "height:26px;padding:0 8px;border-radius:7px;font-weight:700;cursor:pointer;",
-                        onclick: move |_| {
-                            if diff_ref.read().is_some() {
-                                diff_ref.set(None);
-                            } else {
-                                diff_ref.set(Some((eff_base, snap_vec.clone())));
-                            }
-                        },
-                        "Diff"
-                    }
-                    button {
-                        r#type: "button",
-                        class: "cw-btn-subtle cw-mono cw-text-xs",
-                        style: "height:26px;padding:0 8px;border-radius:7px;font-weight:700;cursor:pointer;",
-                        onclick: move |_| cols_8.set(!cols_8()),
-                        if cols_8() { "8B" } else { "16B" }
-                    }
-                    button {
-                        r#type: "button",
-                        class: "cw-btn-subtle cw-row cw-text-xs",
-                        style: "height:26px;padding:0 8px;border-radius:7px;font-weight:600;cursor:pointer;gap:4px;",
-                        onclick: move |_| {
-                            copied.set(true);
-                            let js_str = format!("{copy_hex:?}");
-                            let _ = document::eval(&format!(
-                                "if (navigator.clipboard) {{ navigator.clipboard.writeText({js_str}).catch(() => {{}}); }}"
-                            ));
-                        },
-                        Icon { name: if copied() { IconName::Check } else { IconName::Copy }, size: 12 }
-                        span { if copied() { "Copied" } else { "Copy" } }
                     }
                 }
             }
@@ -374,98 +394,101 @@ pub fn HexViewer(
                     }
                 },
                 div {
-                    class: "cw-hex-header-row",
-                    span { class: "cw-hex-offset-col", "Offset(h)" }
-                    span {
-                        class: "cw-hex-bytes-col",
-                        for c in 0..cols {
-                            span {
-                                key: "hc-{c}",
-                                class: if c == 8 { "cw-hex-cell cw-hex-gap" } else { "cw-hex-cell" },
-                                "{c:02X}"
+                    class: "cw-hex-grid",
+                    div {
+                        class: "cw-hex-header-row",
+                        span { class: "cw-hex-offset-col", "Offset(h)" }
+                        span {
+                            class: "cw-hex-bytes-col",
+                            for c in 0..cols {
+                                span {
+                                    key: "hc-{c}",
+                                    class: if c == 8 { "cw-hex-cell cw-hex-gap" } else { "cw-hex-cell" },
+                                    "{c:02X}"
+                                }
                             }
                         }
+                        span { class: "cw-hex-ascii-col", "Decoded text" }
                     }
-                    span { class: "cw-hex-ascii-col", "Decoded text" }
-                }
 
-                if slice.is_empty() {
-                    div {
-                        class: "cw-text-xs cw-text-muted",
-                        style: "padding:16px;text-align:center;",
-                        "Empty byte stream (0 bytes)"
-                    }
-                } else {
-                    for r in 0..row_count {
-                        {
-                            let row_start = r * cols;
-                            let row_end = (row_start + cols).min(slice.len());
-                            let row_bytes = &slice[row_start..row_end];
-                            let row_off = eff_base + row_start as u64;
-                            rsx! {
-                                div {
-                                    key: "hr-{row_off}",
-                                    class: "cw-hex-row",
-                                    span {
-                                        class: "cw-hex-offset-col",
-                                        "{format_hex_offset(row_off, effective_total)}"
-                                    }
-                                    span {
-                                        class: "cw-hex-bytes-col",
-                                        for c in 0..cols {
-                                            if let Some(&b) = row_bytes.get(c) {
+                    if slice.is_empty() {
+                        div {
+                            class: "cw-text-xs cw-text-muted",
+                            style: "padding:16px;text-align:center;",
+                            "Empty byte stream (0 bytes)"
+                        }
+                    } else {
+                        for r in 0..row_count {
+                            {
+                                let row_start = r * cols;
+                                let row_end = (row_start + cols).min(slice.len());
+                                let row_bytes = &slice[row_start..row_end];
+                                let row_off = eff_base + row_start as u64;
+                                rsx! {
+                                    div {
+                                        key: "hr-{row_off}",
+                                        class: "cw-hex-row",
+                                        span {
+                                            class: "cw-hex-offset-col",
+                                            "{format_hex_offset(row_off, effective_total)}"
+                                        }
+                                        span {
+                                            class: "cw-hex-bytes-col",
+                                            for c in 0..cols {
+                                                if let Some(&b) = row_bytes.get(c) {
+                                                    {
+                                                        let idx = row_start + c;
+                                                        let is_sel = idx == sel_i;
+                                                        let is_match = match_mask.get(idx).copied().unwrap_or(false);
+                                                        let is_diff = diff_mask.get(idx).copied().unwrap_or(false);
+                                                        let gap_cls = if c == 8 { " cw-hex-gap" } else { "" };
+                                                        let tone_cls = if b == 0 {
+                                                            "cw-hex-zero"
+                                                        } else if (0x20..=0x7E).contains(&b) {
+                                                            "cw-hex-print"
+                                                        } else {
+                                                            "cw-hex-high"
+                                                        };
+                                                        rsx! {
+                                                            span {
+                                                                key: "hb-{c}",
+                                                                "data-selected": "{is_sel}",
+                                                                "data-match": "{is_match}",
+                                                                "data-diff": "{is_diff}",
+                                                                class: "cw-hex-cell {tone_cls}{gap_cls}",
+                                                                onclick: move |_| active_idx.set(idx),
+                                                                "{b:02X}"
+                                                            }
+                                                        }
+                                                    }
+                                                } else {
+                                                    span {
+                                                        key: "hp-{c}",
+                                                        class: if c == 8 { "cw-hex-cell cw-hex-gap" } else { "cw-hex-cell" },
+                                                        "  "
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        span {
+                                            class: "cw-hex-ascii-col",
+                                            for (c, &b) in row_bytes.iter().enumerate() {
                                                 {
                                                     let idx = row_start + c;
                                                     let is_sel = idx == sel_i;
                                                     let is_match = match_mask.get(idx).copied().unwrap_or(false);
                                                     let is_diff = diff_mask.get(idx).copied().unwrap_or(false);
-                                                    let gap_cls = if c == 8 { " cw-hex-gap" } else { "" };
-                                                    let tone_cls = if b == 0 {
-                                                        "cw-hex-zero"
-                                                    } else if (0x20..=0x7E).contains(&b) {
-                                                        "cw-hex-print"
-                                                    } else {
-                                                        "cw-hex-high"
-                                                    };
+                                                    let ch = decode_ascii_byte(b);
                                                     rsx! {
                                                         span {
-                                                            key: "hb-{c}",
+                                                            key: "ha-{c}",
                                                             "data-selected": "{is_sel}",
                                                             "data-match": "{is_match}",
                                                             "data-diff": "{is_diff}",
-                                                            class: "cw-hex-cell {tone_cls}{gap_cls}",
+                                                            class: if b == 0 { "cw-hex-ascii-ch cw-hex-zero" } else { "cw-hex-ascii-ch" },
                                                             onclick: move |_| active_idx.set(idx),
-                                                            "{b:02X}"
+                                                            "{ch}"
                                                         }
-                                                    }
-                                                }
-                                            } else {
-                                                span {
-                                                    key: "hp-{c}",
-                                                    class: if c == 8 { "cw-hex-cell cw-hex-gap" } else { "cw-hex-cell" },
-                                                    "  "
-                                                }
-                                            }
-                                        }
-                                    }
-                                    span {
-                                        class: "cw-hex-ascii-col",
-                                        for (c, &b) in row_bytes.iter().enumerate() {
-                                            {
-                                                let idx = row_start + c;
-                                                let is_sel = idx == sel_i;
-                                                let is_match = match_mask.get(idx).copied().unwrap_or(false);
-                                                let is_diff = diff_mask.get(idx).copied().unwrap_or(false);
-                                                let ch = decode_ascii_byte(b);
-                                                rsx! {
-                                                    span {
-                                                        key: "ha-{c}",
-                                                        "data-selected": "{is_sel}",
-                                                        "data-match": "{is_match}",
-                                                        "data-diff": "{is_diff}",
-                                                        class: if b == 0 { "cw-hex-ascii-ch cw-hex-zero" } else { "cw-hex-ascii-ch" },
-                                                        onclick: move |_| active_idx.set(idx),
-                                                        "{ch}"
                                                     }
                                                 }
                                             }

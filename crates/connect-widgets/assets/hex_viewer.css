@@ -1,4 +1,54 @@
 /* HxD HexViewer, Pattern Search, Bookmarks & Byte Diff */
+.cw-hex-header {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--cw-border);
+  background: var(--cw-bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cw-hex-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cw-hex-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.cw-hex-inputs {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cw-hex-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 640px) {
+  .cw-hex-inputs {
+    flex: 1 1 100%;
+  }
+  .cw-hex-actions {
+    flex: 1 1 100%;
+  }
+}
+
 .cw-hex-scroll {
   width: 100%;
   overflow: auto;
@@ -8,13 +58,18 @@
   outline: none;
 }
 
+.cw-hex-grid {
+  min-width: max-content;
+  width: 100%;
+}
+
 .cw-hex-header-row,
 .cw-hex-row {
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 2px 14px;
-  min-width: max-content;
+  width: 100%;
 }
 
 .cw-hex-header-row {
@@ -115,7 +170,7 @@
   padding-left: 10px;
   border-left: 1px solid var(--cw-border);
   letter-spacing: 0.04em;
-  flex-shrink: 0;
+  flex: 1 0 auto;
 }
 
 .cw-hex-ascii-ch {
