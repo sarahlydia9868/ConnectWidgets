@@ -323,6 +323,11 @@ pub fn AppMenuBar(
                                                             open_sub.set(None);
                                                             highlight_idx.set(Some(ei));
                                                         },
+                                                        onmouseleave: move |_| {
+                                                            if highlight_idx() == Some(ei) {
+                                                                highlight_idx.set(None);
+                                                            }
+                                                        },
                                                         onclick: move |_| {
                                                             open_menu.set(None);
                                                             open_sub.set(None);

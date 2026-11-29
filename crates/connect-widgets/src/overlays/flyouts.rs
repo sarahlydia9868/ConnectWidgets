@@ -105,7 +105,6 @@ pub fn MenuFlyout(
     let is_open = open();
     let cur_hi = highlight_idx();
     let enabled_flags: Vec<bool> = items.iter().map(|it| !it.disabled).collect();
-    let enabled_click = enabled_flags.clone();
     let items_for_key = items.clone();
 
     rsx! {
@@ -167,11 +166,7 @@ pub fn MenuFlyout(
                 onclick: move |_| {
                     let next = !is_open;
                     open.set(next);
-                    highlight_idx.set(if next {
-                        boundary_enabled_menu_index(&enabled_click, false)
-                    } else {
-                        None
-                    });
+                    highlight_idx.set(None);
                 },
                 "{label}"
             }
@@ -211,6 +206,11 @@ pub fn MenuFlyout(
                                     onmouseenter: move |_| {
                                         if !disabled {
                                             highlight_idx.set(Some(idx));
+                                        }
+                                    },
+                                    onmouseleave: move |_| {
+                                        if highlight_idx() == Some(idx) {
+                                            highlight_idx.set(None);
                                         }
                                     },
                                     onclick: move |_| {

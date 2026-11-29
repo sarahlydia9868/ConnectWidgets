@@ -276,12 +276,21 @@
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
-.cw-menu-item:hover:not(:disabled) { background: var(--cw-bg-subtle); }
-.cw-menu-item[data-active="true"],
-.cw-menu-item[data-highlighted="true"] {
+.cw-menu-item:hover:not(:disabled):not([data-active="true"]),
+.cw-menu-item[data-highlighted="true"]:not([data-active="true"]) {
+  background: var(--cw-bg-card-hover);
+  border-color: var(--cw-border-strong);
+}
+.cw-menu-item[data-active="true"] {
   background: rgba(var(--cw-accent-rgb), 0.2);
   border-color: rgba(var(--cw-accent-border-rgb), 0.45);
   font-weight: 600;
+}
+@media (hover: none) {
+  .cw-menu-item:hover:not(:disabled):not([data-active="true"]):not([data-highlighted="true"]) {
+    background: transparent;
+    border-color: transparent;
+  }
 }
 .cw-menu-item[data-danger="true"] { color: var(--cw-status-danger); }
 .cw-menu-item[data-danger="true"]:hover:not(:disabled) { background: rgba(244, 63, 94, 0.15); }

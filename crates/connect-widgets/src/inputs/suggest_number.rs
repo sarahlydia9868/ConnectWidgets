@@ -38,7 +38,7 @@ pub fn AutoSuggestBox(
     #[props(default = false)] disabled: bool,
 ) -> Element {
     let mut open = use_signal(|| false);
-    let mut highlight_idx = use_signal(|| 0_usize);
+    let mut highlight_idx: Signal<Option<usize>> = use_signal(|| None);
     let mut anchor_data: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
 
     let q = value.trim().to_ascii_lowercase();
@@ -60,9 +60,9 @@ pub fn AutoSuggestBox(
 
     let is_open = open() && !filtered.is_empty();
     let active_hi = if filtered.is_empty() {
-        0
+        None
     } else {
-        highlight_idx().min(filtered.len() - 1)
+        highlight_idx().map(|idx| idx.min(filtered.len() - 1))
     };
     let aria = label.clone().unwrap_or_else(|| placeholder.clone());
     let key_items = filtered.clone();
@@ -89,12 +89,12 @@ pub fn AutoSuggestBox(
                     aria_label: "{aria}",
                     class: "cw-input-bare",
                     onfocus: move |_| {
-                        highlight_idx.set(0);
+                        highlight_idx.set(None);
                         open.set(true);
                     },
                     oninput: move |evt| {
                         on_change.call(evt.value());
-                        highlight_idx.set(0);
+                        highlight_idx.set(Some(0));
                         open.set(true);
                     },
                     onkeydown: move |evt| {
@@ -102,6 +102,7 @@ pub fn AutoSuggestBox(
                             Key::Escape => {
                                 if open() {
                                     evt.prevent_default();
+                                    highlight_idx.set(None);
                                     open.set(false);
                                 }
                             }
@@ -109,32 +110,39 @@ pub fn AutoSuggestBox(
                                 evt.prevent_default();
                                 if !open() {
                                     open.set(true);
-                                    highlight_idx.set(0);
+                                    highlight_idx.set(Some(0));
                                 } else if !key_items.is_empty() {
-                                    highlight_idx.set((active_hi + 1) % key_items.len());
+                                    let next = match active_hi {
+                                        Some(cur) => (cur + 1) % key_items.len(),
+                                        None => 0,
+                                    };
+                                    highlight_idx.set(Some(next));
                                 }
                             }
                             Key::ArrowUp => {
                                 evt.prevent_default();
                                 if !open() {
                                     open.set(true);
+                                    if !key_items.is_empty() {
+                                        highlight_idx.set(Some(key_items.len() - 1));
+                                    }
                                 } else if !key_items.is_empty() {
-                                    let prev = if active_hi == 0 {
-                                        key_items.len() - 1
-                                    } else {
-                                        active_hi - 1
+                                    let prev = match active_hi {
+                                        Some(0) | None => key_items.len() - 1,
+                                        Some(cur) => cur - 1,
                                     };
-                                    highlight_idx.set(prev);
+                                    highlight_idx.set(Some(prev));
                                 }
                             }
                             Key::Enter => {
                                 if is_open {
-                                    if let Some(chosen) = key_items.get(active_hi).cloned() {
+                                    if let Some(chosen) = active_hi.or(Some(0)).and_then(|i| key_items.get(i)).cloned() {
                                         evt.prevent_default();
                                         on_change.call(chosen.label.clone());
                                         if let Some(handler) = &on_select_suggestion {
                                             handler.call(chosen);
                                         }
+                                        highlight_idx.set(None);
                                         open.set(false);
                                     }
                                 }
@@ -151,7 +159,7 @@ pub fn AutoSuggestBox(
                         style: "cursor:pointer;display:flex;padding:2px;",
                         onclick: move |_| {
                             on_change.call(String::new());
-                            highlight_idx.set(0);
+                            highlight_idx.set(None);
                         },
                         Icon { name: IconName::X, size: 14 }
                     }
@@ -164,14 +172,17 @@ pub fn AutoSuggestBox(
                 match_width: true,
                 min_width: 180.0,
                 role: "listbox".to_string(),
-                on_close: move |_| open.set(false),
+                on_close: move |_| {
+                    highlight_idx.set(None);
+                    open.set(false);
+                },
                 for (idx, item) in filtered.iter().enumerate() {
                     {
                         let entry = item.clone();
                         let entry_id = entry.id.clone();
                         let entry_lbl = entry.label.clone();
                         let entry_sub = entry.subtitle.clone();
-                        let highlighted = idx == active_hi;
+                        let highlighted = active_hi == Some(idx);
                         rsx! {
                             button {
                                 key: "{entry_id}",
@@ -180,12 +191,18 @@ pub fn AutoSuggestBox(
                                 aria_selected: "{highlighted}",
                                 "data-highlighted": "{highlighted}",
                                 class: "cw-menu-item",
-                                onmouseenter: move |_| highlight_idx.set(idx),
+                                onmouseenter: move |_| highlight_idx.set(Some(idx)),
+                                onmouseleave: move |_| {
+                                    if highlight_idx() == Some(idx) {
+                                        highlight_idx.set(None);
+                                    }
+                                },
                                 onclick: move |_| {
                                     on_change.call(entry.label.clone());
                                     if let Some(handler) = &on_select_suggestion {
                                         handler.call(entry.clone());
                                     }
+                                    highlight_idx.set(None);
                                     open.set(false);
                                 },
                                 div {

@@ -325,9 +325,9 @@ button.cw-card:hover:not(:disabled)::before {
   box-shadow: 0 0 0 3px rgba(var(--cw-accent-rgb), 0.22);
 }
 
-.cw-menu-item[data-highlighted="true"] {
+.cw-menu-item[data-highlighted="true"]:not([data-active="true"]) {
   background: var(--cw-bg-card-hover);
-  border-color: rgba(var(--cw-accent-border-rgb), 0.38);
+  border-color: var(--cw-border-strong);
 }
 
 .cw-input-surface {

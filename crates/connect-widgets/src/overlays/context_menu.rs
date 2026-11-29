@@ -151,6 +151,11 @@ pub fn ContextMenuArea(
                                                 highlight_idx.set(Some(idx));
                                             }
                                         },
+                                        onmouseleave: move |_| {
+                                            if highlight_idx() == Some(idx) {
+                                                highlight_idx.set(None);
+                                            }
+                                        },
                                         onclick: move |evt| {
                                             evt.stop_propagation();
                                             if !disabled {
