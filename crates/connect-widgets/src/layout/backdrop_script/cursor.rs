@@ -23,17 +23,9 @@ pub const CURSOR_FX_JS: &str = r#"
         }
 
         if (mouseOn && mouseFx === 'spotlight') {
-            const outerR = 250;
             const outerAl = (isLight ? 0.20 : 0.26) * vis;
-            const aura = ctx.createRadialGradient(mx, my, 0, mx, my, outerR);
-            aura.addColorStop(0, `rgba(${lightRgb}, ${outerAl.toFixed(3)})`);
-            aura.addColorStop(0.36, `rgba(${rgb}, ${(outerAl * 0.56).toFixed(3)})`);
-            aura.addColorStop(0.68, `rgba(99, 102, 241, ${(outerAl * 0.28).toFixed(3)})`);
-            aura.addColorStop(1, 'rgba(99, 102, 241, 0)');
-            ctx.fillStyle = aura;
-            ctx.beginPath();
-            ctx.arc(mx, my, outerR, 0, 6.283);
-            ctx.fill();
+            drawGlow(mx, my, 250, rgb, outerAl);
+            drawGlow(mx, my, 175, '99, 102, 241', outerAl * 0.42);
 
             const breathe = 0.82 + 0.18 * Math.sin(phase * 2.3);
             const coreR = (54 + Math.min(22, moveDist * 0.9)) * breathe;

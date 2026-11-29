@@ -140,19 +140,26 @@ pub const RUNTIME_BRIDGE_JS: &str = r#"
 
     if (!window.__cwCardSpotInit) {
         window.__cwCardSpotInit = true;
-        let activeCard = null, cx = 0, cy = 0, spotRaf = 0;
+        let activeCard = null, cardLeft = 0, cardTop = 0, cardDirty = true, cx = 0, cy = 0, spotRaf = 0;
         const clearSpot = () => {
             if (activeCard) {
                 activeCard.removeAttribute('data-spot');
                 activeCard = null;
             }
         };
+        const markCardDirty = () => { cardDirty = true; };
+        window.addEventListener('scroll', markCardDirty, { passive: true, capture: true });
+        window.addEventListener('resize', markCardDirty, { passive: true });
         window.addEventListener('pointermove', (e) => {
             if (e.pointerType && e.pointerType !== 'mouse') return;
             const next = e.target && e.target.closest ? e.target.closest('.cw-card-interactive') : null;
             if (next !== activeCard) {
                 if (activeCard) activeCard.removeAttribute('data-spot');
                 activeCard = next;
+                cardDirty = true;
+                if (activeCard && activeCard.getAttribute('data-spot') !== 'true') {
+                    activeCard.setAttribute('data-spot', 'true');
+                }
             }
             if (!activeCard) return;
             cx = e.clientX; cy = e.clientY;
@@ -160,10 +167,14 @@ pub const RUNTIME_BRIDGE_JS: &str = r#"
                 spotRaf = requestAnimationFrame(() => {
                     spotRaf = 0;
                     if (!activeCard) return;
-                    const r = activeCard.getBoundingClientRect();
-                    activeCard.setAttribute('data-spot', 'true');
-                    activeCard.style.setProperty('--cw-spot-x', (cx - r.left).toFixed(1) + 'px');
-                    activeCard.style.setProperty('--cw-spot-y', (cy - r.top).toFixed(1) + 'px');
+                    if (cardDirty) {
+                        const r = activeCard.getBoundingClientRect();
+                        cardLeft = r.left;
+                        cardTop = r.top;
+                        cardDirty = false;
+                    }
+                    activeCard.style.setProperty('--cw-spot-x', (cx - cardLeft).toFixed(1) + 'px');
+                    activeCard.style.setProperty('--cw-spot-y', (cy - cardTop).toFixed(1) + 'px');
                 });
             }
         }, { passive: true });

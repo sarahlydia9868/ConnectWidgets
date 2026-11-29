@@ -104,10 +104,21 @@ pub fn StudioTimeline(
                 r#"
                 let prev = performance.now();
                 let stopped = false;
+                const minInterval = (window.matchMedia && window.matchMedia('(max-width: 768px), (pointer: coarse)').matches) ? 32.0 : 16.0;
                 dioxus.recv().then(() => { stopped = true; }).catch(() => { stopped = true; });
                 const step = (now) => {
                     if (stopped) return;
-                    const dt = Math.min(Math.max((now - prev) / 1000, 0), 0.1);
+                    if (document.visibilityState === 'hidden') {
+                        prev = now;
+                        requestAnimationFrame(step);
+                        return;
+                    }
+                    const elapsed = now - prev;
+                    if (elapsed < minInterval) {
+                        requestAnimationFrame(step);
+                        return;
+                    }
+                    const dt = Math.min(Math.max(elapsed / 1000, 0), 0.1);
                     prev = now;
                     dioxus.send(dt);
                     requestAnimationFrame(step);

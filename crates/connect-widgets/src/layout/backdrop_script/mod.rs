@@ -17,15 +17,15 @@ const HELPERS_JS: &str = r#"
         if (sp) return sp;
         if (glowCache.size > 16) glowCache.clear();
         sp = document.createElement('canvas');
-        sp.width = 64; sp.height = 64;
+        sp.width = 96; sp.height = 96;
         const gctx = sp.getContext('2d');
         if (gctx) {
-            const g = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+            const g = gctx.createRadialGradient(48, 48, 0, 48, 48, 48);
             g.addColorStop(0, `rgba(${col}, 1)`);
-            g.addColorStop(0.45, `rgba(${col}, 0.36)`);
+            g.addColorStop(0.45, `rgba(${col}, 0.37)`);
             g.addColorStop(1, `rgba(${col}, 0)`);
             gctx.fillStyle = g;
-            gctx.fillRect(0, 0, 64, 64);
+            gctx.fillRect(0, 0, 96, 96);
         }
         glowCache.set(col, sp);
         return sp;
@@ -91,41 +91,27 @@ const HELPERS_JS: &str = r#"
 
     const drawAmbientOrbs = (intensity, isLight, rgb, lightRgb) => {
         const diag = Math.max(w, h);
-        const orbs = [
-            [
-                w * (0.18 + 0.08 * Math.sin(phase * 0.314)),
-                h * (0.16 + 0.07 * Math.cos(phase * 0.314)),
-                diag * 0.50,
-                rgb,
-                (isLight ? 0.24 : 0.31) * intensity
-            ],
-            [
-                w * (0.84 - 0.07 * Math.sin(phase * 0.251 + 1.2)),
-                h * (0.28 + 0.08 * Math.cos(phase * 0.251 + 1.2)),
-                diag * 0.45,
-                '99, 102, 241',
-                (isLight ? 0.16 : 0.23) * intensity
-            ],
-            [
-                w * (0.48 - 0.06 * Math.cos(phase * 0.285 + 2.4)),
-                h * (0.86 - 0.07 * Math.sin(phase * 0.285 + 2.4)),
-                diag * 0.50,
-                lightRgb,
-                (isLight ? 0.20 : 0.25) * intensity
-            ]
-        ];
-        for (let i = 0; i < 3; i++) {
-            const [ox, oy, rad, col, al] = orbs[i];
-            if (al <= 0.004 || rad <= 1) continue;
-            const g = ctx.createRadialGradient(ox, oy, 0, ox, oy, rad);
-            g.addColorStop(0, `rgba(${col}, ${al.toFixed(3)})`);
-            g.addColorStop(0.45, `rgba(${col}, ${(al * 0.38).toFixed(3)})`);
-            g.addColorStop(1, `rgba(${col}, 0)`);
-            ctx.fillStyle = g;
-            ctx.beginPath();
-            ctx.arc(ox, oy, rad, 0, 6.283);
-            ctx.fill();
-        }
+        drawGlow(
+            w * (0.18 + 0.08 * Math.sin(phase * 0.314)),
+            h * (0.16 + 0.07 * Math.cos(phase * 0.314)),
+            diag * 0.50,
+            rgb,
+            (isLight ? 0.24 : 0.31) * intensity
+        );
+        drawGlow(
+            w * (0.84 - 0.07 * Math.sin(phase * 0.251 + 1.2)),
+            h * (0.28 + 0.08 * Math.cos(phase * 0.251 + 1.2)),
+            diag * 0.45,
+            '99, 102, 241',
+            (isLight ? 0.16 : 0.23) * intensity
+        );
+        drawGlow(
+            w * (0.48 - 0.06 * Math.cos(phase * 0.285 + 2.4)),
+            h * (0.86 - 0.07 * Math.sin(phase * 0.285 + 2.4)),
+            diag * 0.50,
+            lightRgb,
+            (isLight ? 0.20 : 0.25) * intensity
+        );
     };
 
     const drawStarSparkle = (px, py, arm, col, alpha) => {
@@ -153,7 +139,7 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
             const ctx = canvas.getContext('2d');
             if (!ctx) return;
 
-            let w = 1, h = 1, dpr = 1, isMobile = false, pScale = 1;
+            let w = 1, h = 1, hostLeft = 0, hostTop = 0, rectDirty = false, dpr = 1, isMobile = false, pScale = 1;
             let tx = -9999, ty = -9999, mx = -9999, my = -9999, pmx = -9999, pmy = -9999, hasPtr = false;
             let phase = 0, lastTs = 0, lastDrawTs = 0, rafId = 0, resumeTimer = 0, canvasClean = true;
             let touchBusy = false, scrollBusyUntil = 0;
@@ -178,6 +164,9 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
 
             const syncSize = () => {{
                 const r = host.getBoundingClientRect();
+                hostLeft = r.left;
+                hostTop = r.top;
+                rectDirty = false;
                 w = Math.max(1, r.width);
                 h = Math.max(1, r.height);
                 isMobile = typeof window.matchMedia === 'function'
@@ -325,16 +314,22 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                 }}
             }};
             const onScroll = () => {{
+                rectDirty = true;
                 if (isMobile) {{
                     scrollBusyUntil = performance.now() + 160;
                 }}
             }};
 
             const onMove = (e) => {{
-                const r = host.getBoundingClientRect();
-                const x = e.clientX - r.left;
-                const y = e.clientY - r.top;
-                if (x >= -40 && x <= r.width + 40 && y >= -40 && y <= r.height + 40) {{
+                if (rectDirty) {{
+                    const r = host.getBoundingClientRect();
+                    hostLeft = r.left;
+                    hostTop = r.top;
+                    rectDirty = false;
+                }}
+                const x = e.clientX - hostLeft;
+                const y = e.clientY - hostTop;
+                if (x >= -40 && x <= w + 40 && y >= -40 && y <= h + 40) {{
                     if (!hasPtr) {{
                         mx = x; my = y; pmx = x; pmy = y;
                         hasPtr = true;

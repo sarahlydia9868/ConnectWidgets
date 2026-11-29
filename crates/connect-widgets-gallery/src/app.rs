@@ -56,71 +56,78 @@ fn GalleryShell() -> Element {
         }
     });
 
-    let shortcut_groups = vec![
-        ShortcutGroup::new(
-            "Global",
-            vec![
-                ShortcutBinding::new(vec!["Ctrl", "K"], "Command Palette"),
-                ShortcutBinding::new(vec!["Ctrl", "/"], "Keyboard Shortcuts"),
-                ShortcutBinding::new(vec!["Esc"], "Dismiss Overlay"),
-            ],
-        )
-        .with_icon(IconName::Compass),
-        ShortcutGroup::new(
-            "Canvas & Studio",
-            vec![
-                ShortcutBinding::new(vec!["Shift", "Drag"], "Snap Rotation 15° / Skew 5°"),
-                ShortcutBinding::new(vec!["Alt", "Drag"], "Symmetric Resize"),
-                ShortcutBinding::new(vec!["Double-Click"], "Reset Pivot / Toggle Keyframe"),
-            ],
-        )
-        .with_icon(IconName::Sparkles),
-        ShortcutGroup::new(
-            "Windows",
-            vec![
-                ShortcutBinding::new(vec!["Drag Edge"], "Snap Left / Right / Maximize"),
-                ShortcutBinding::new(vec!["Right-Click"], "Context / Radial Menu"),
-            ],
-        )
-        .with_icon(IconName::AppWindow),
-    ];
+    let shortcut_groups = use_hook(|| {
+        vec![
+            ShortcutGroup::new(
+                "Global",
+                vec![
+                    ShortcutBinding::new(vec!["Ctrl", "K"], "Command Palette"),
+                    ShortcutBinding::new(vec!["Ctrl", "/"], "Keyboard Shortcuts"),
+                    ShortcutBinding::new(vec!["Esc"], "Dismiss Overlay"),
+                ],
+            )
+            .with_icon(IconName::Compass),
+            ShortcutGroup::new(
+                "Canvas & Studio",
+                vec![
+                    ShortcutBinding::new(vec!["Shift", "Drag"], "Snap Rotation 15° / Skew 5°"),
+                    ShortcutBinding::new(vec!["Alt", "Drag"], "Symmetric Resize"),
+                    ShortcutBinding::new(vec!["Double-Click"], "Reset Pivot / Toggle Keyframe"),
+                ],
+            )
+            .with_icon(IconName::Sparkles),
+            ShortcutGroup::new(
+                "Windows",
+                vec![
+                    ShortcutBinding::new(vec!["Drag Edge"], "Snap Left / Right / Maximize"),
+                    ShortcutBinding::new(vec!["Right-Click"], "Context / Radial Menu"),
+                ],
+            )
+            .with_icon(IconName::AppWindow),
+        ]
+    });
 
-    let mut palette_items = vec![
-        CommandPaletteItem::new("cmd:shortcuts", "Keyboard Shortcuts")
-            .with_group("Workspace")
-            .with_icon(IconName::Terminal)
-            .with_shortcut("Ctrl+/"),
-        CommandPaletteItem::new("cmd:toggle-mode", "Toggle Dark / Light Mode")
-            .with_group("Appearance")
-            .with_icon(IconName::Palette),
-        CommandPaletteItem::new("cmd:toggle-auto-accent", "Toggle Auto System Accent")
-            .with_group("Appearance")
-            .with_icon(IconName::Sparkles),
-        CommandPaletteItem::new("cmd:toggle-motion", "Toggle Reduced Motion")
-            .with_group("Appearance")
-            .with_icon(IconName::Sparkles),
-        CommandPaletteItem::new("nav:home", "Overview")
-            .with_group("Categories")
-            .with_icon(IconName::Home),
-    ];
-    for cat in GALLERY_CATEGORIES.iter() {
-        palette_items.push(
-            CommandPaletteItem::new(format!("nav:{}", cat.id.as_id()), cat.title)
+    let palette_items = use_hook(|| {
+        let mut items = vec![
+            CommandPaletteItem::new("cmd:shortcuts", "Keyboard Shortcuts")
+                .with_group("Workspace")
+                .with_icon(IconName::Terminal)
+                .with_shortcut("Ctrl+/"),
+            CommandPaletteItem::new("cmd:toggle-mode", "Toggle Dark / Light Mode")
+                .with_group("Appearance")
+                .with_icon(IconName::Palette),
+            CommandPaletteItem::new("cmd:toggle-auto-accent", "Toggle Auto System Accent")
+                .with_group("Appearance")
+                .with_icon(IconName::Sparkles),
+            CommandPaletteItem::new("cmd:toggle-motion", "Toggle Reduced Motion")
+                .with_group("Appearance")
+                .with_icon(IconName::Sparkles),
+            CommandPaletteItem::new("nav:home", "Overview")
                 .with_group("Categories")
-                .with_subtitle(cat.controls.join(", "))
-                .with_icon(cat.icon),
-        );
-    }
+                .with_icon(IconName::Home),
+        ];
+        for cat in GALLERY_CATEGORIES.iter() {
+            items.push(
+                CommandPaletteItem::new(format!("nav:{}", cat.id.as_id()), cat.title)
+                    .with_group("Categories")
+                    .with_subtitle(cat.controls.join(", "))
+                    .with_icon(cat.icon),
+            );
+        }
+        items
+    });
 
-    let suggestions: Vec<SuggestionItem> = GALLERY_CATEGORIES
-        .iter()
-        .flat_map(|cat| {
-            cat.controls.iter().map(move |ctrl| {
-                SuggestionItem::new(format!("{}:{}", cat.id.as_id(), ctrl), *ctrl)
-                    .with_subtitle(cat.title)
+    let suggestions: Vec<SuggestionItem> = use_hook(|| {
+        GALLERY_CATEGORIES
+            .iter()
+            .flat_map(|cat| {
+                cat.controls.iter().map(move |ctrl| {
+                    SuggestionItem::new(format!("{}:{}", cat.id.as_id(), ctrl), *ctrl)
+                        .with_subtitle(cat.title)
+                })
             })
-        })
-        .collect();
+            .collect()
+    });
 
     let current = active_page();
     let active_cat = GALLERY_CATEGORIES.iter().find(|c| c.id == current);
@@ -133,15 +140,17 @@ fn GalleryShell() -> Element {
         None => vec![BreadcrumbEntry::new("home", "Overview", false)],
     };
 
-    let nav_items: Vec<NavItem> = GALLERY_CATEGORIES
-        .iter()
-        .take(GALLERY_CATEGORIES.len() - 1)
-        .map(|cat| {
-            NavItem::new(cat.id.as_id(), cat.title)
-                .with_icon(cat.icon)
-                .with_badge(cat.controls.len().to_string())
-        })
-        .collect();
+    let nav_items: Vec<NavItem> = use_hook(|| {
+        GALLERY_CATEGORIES
+            .iter()
+            .take(GALLERY_CATEGORIES.len() - 1)
+            .map(|cat| {
+                NavItem::new(cat.id.as_id(), cat.title)
+                    .with_icon(cat.icon)
+                    .with_badge(cat.controls.len().to_string())
+            })
+            .collect()
+    });
 
     let is_dark = *theme.mode.read() == ThemeMode::Dark;
     let mode_lbl = if is_dark { "Light mode" } else { "Dark mode" };

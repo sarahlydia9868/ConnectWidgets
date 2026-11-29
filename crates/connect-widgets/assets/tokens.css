@@ -261,19 +261,25 @@ input[type="number"] {
     radial-gradient(ellipse 64% 52% at 52% 96%, rgba(var(--cw-accent-light-rgb), 0.12) 0%, transparent 64%);
 }
 
+.cw-scrollbar,
+.cw-root,
+.cw-main-scroll,
+.cw-root div,
+.cw-root nav,
+.cw-root aside,
+.cw-root pre,
+.cw-root textarea {
+  scrollbar-width: thin;
+  scrollbar-color: var(--cw-border-strong) transparent;
+}
+
 .cw-no-scrollbar {
   -ms-overflow-style: none;
-  scrollbar-width: none;
+  scrollbar-width: none !important;
 }
 
 .cw-no-scrollbar::-webkit-scrollbar {
   display: none;
-}
-
-.cw-scrollbar,
-.cw-root *:not(.cw-no-scrollbar) {
-  scrollbar-width: thin;
-  scrollbar-color: var(--cw-border-strong) transparent;
 }
 
 .cw-scrollbar::-webkit-scrollbar,

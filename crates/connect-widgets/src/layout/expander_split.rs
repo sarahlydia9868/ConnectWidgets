@@ -13,7 +13,9 @@ pub fn Expander(
     children: Element,
 ) -> Element {
     let mut expanded = use_signal(|| default_expanded);
+    let mut ever_opened = use_signal(|| default_expanded);
     let is_open = expanded();
+    let render_body = is_open || ever_opened();
 
     rsx! {
         div {
@@ -21,10 +23,16 @@ pub fn Expander(
             style: "border-radius:16px;overflow:hidden;{style}",
             button {
                 r#type: "button",
+                "data-cw-expander-btn": "",
                 aria_expanded: "{is_open}",
                 class: "cw-row-between cw-w-full",
                 style: "padding:12px 16px;cursor:pointer;text-align:left;",
-                onclick: move |_| expanded.set(!is_open),
+                onclick: move |_| {
+                    if !is_open {
+                        ever_opened.set(true);
+                    }
+                    expanded.set(!is_open);
+                },
                 div {
                     class: "cw-row",
                     if let Some(ic) = icon {
@@ -56,10 +64,12 @@ pub fn Expander(
                 class: "cw-expander-grid",
                 div {
                     class: "cw-expander-inner",
-                    div {
-                        class: "cw-text-sm cw-text-muted",
-                        style: "padding:14px 16px;border-top:1px solid var(--cw-border);background:var(--cw-bg-subtle);",
-                        {children}
+                    if render_body {
+                        div {
+                            class: "cw-text-sm cw-text-muted",
+                            style: "padding:14px 16px;border-top:1px solid var(--cw-border);background:var(--cw-bg-subtle);",
+                            {children}
+                        }
                     }
                 }
             }
@@ -127,6 +137,7 @@ pub fn Accordion(
                             style: "border-radius:16px;overflow:hidden;",
                             button {
                                 r#type: "button",
+                                "data-cw-expander-btn": "",
                                 aria_expanded: "{is_open}",
                                 class: "cw-row-between cw-w-full",
                                 style: "padding:12px 16px;cursor:pointer;text-align:left;",

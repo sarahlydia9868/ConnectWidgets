@@ -7,7 +7,7 @@ pub const SCENES_EXTRA_JS: &str = r#"
                 '99, 102, 241',
                 isLight ? '13, 148, 136' : '45, 212, 191'
             ];
-            const steps = 28;
+            const steps = isMobile ? 16 : 28;
             for (let b = 0; b < 4; b++) {
                 const col = cols[b];
                 const baseY = h * (0.20 + b * 0.16);
@@ -106,7 +106,8 @@ pub const SCENES_EXTRA_JS: &str = r#"
                 ctx.fill();
             }
         } else if (style === 'meteors') {
-            for (let i = 20; i < 50; i++) {
+            const nStars = 20 + Math.round(30 * pScale);
+            for (let i = 20; i < nStars; i++) {
                 const p = pts[i];
                 const tw = 0.35 + 0.65 * Math.sin(phase * (1.2 + (i % 4) * 0.3) + p.tw);
                 const al = Math.max(0.06, (isLight ? 0.42 : 0.54) * tw * vis);
@@ -221,7 +222,8 @@ pub const SCENES_EXTRA_JS: &str = r#"
                 ctx.restore();
             }
         } else if (style === 'prism') {
-            for (let i = 0; i < 26; i++) {
+            const nPrism = Math.round(26 * pScale);
+            for (let i = 0; i < nPrism; i++) {
                 const p = pts[i];
                 p.v = wrap(p.v - (dt * speed * (10 + 14 * p.z)) / Math.max(280, h), 0.10);
                 p.u = wrap(p.u + Math.sin(phase * 0.52 + p.tw) * dt * 0.012 * speed * p.z, 0.10);

@@ -74,7 +74,8 @@ pub const SCENES_CLASSIC_JS: &str = r#"
         }
         if (style === 'fireflies') {
             const warmRgb = isLight ? '217, 119, 6' : '252, 211, 77';
-            for (let i = 0; i < 38; i++) {
+            const nFire = Math.round(38 * pScale);
+            for (let i = 0; i < nFire; i++) {
                 const p = pts[i];
                 const vx = Math.cos(phase * 0.65 + p.tw * 1.9) + 0.5 * Math.sin(phase * 1.1 - p.tw);
                 const vy = Math.sin(phase * 0.55 + p.tw * 1.4) + 0.5 * Math.cos(phase * 0.9 + p.tw * 2.1);
@@ -105,7 +106,8 @@ pub const SCENES_CLASSIC_JS: &str = r#"
         if (style === 'bokeh') {
             const parX = mouseOn ? (mx - w * 0.5) * 0.048 : 0;
             const parY = mouseOn ? (my - h * 0.5) * 0.048 : 0;
-            for (let i = 0; i < 26; i++) {
+            const nBokeh = Math.round(26 * pScale);
+            for (let i = 0; i < nBokeh; i++) {
                 const p = pts[i];
                 p.v = wrap(p.v - (dt * speed * 11 * p.z) / Math.max(280, h), 0.14);
                 p.u = wrap(p.u + Math.sin(phase * 0.48 + p.tw) * dt * 0.01 * speed * p.z, 0.14);
@@ -125,7 +127,8 @@ pub const SCENES_CLASSIC_JS: &str = r#"
             return true;
         }
         if (style === 'bubbles') {
-            for (let i = 0; i < 32; i++) {
+            const nBubbles = Math.round(32 * pScale);
+            for (let i = 0; i < nBubbles; i++) {
                 const p = pts[i];
                 p.v = wrap(p.v - (dt * speed * (18 + 20 * p.z)) / Math.max(260, h), 0.08);
                 p.u = wrap(p.u + Math.sin(phase * 1.25 + p.tw) * dt * 0.016 * speed * p.z, 0.08);
@@ -150,7 +153,8 @@ pub const SCENES_CLASSIC_JS: &str = r#"
             return true;
         }
         if (style === 'petals') {
-            for (let i = 0; i < 38; i++) {
+            const nPetals = Math.round(38 * pScale);
+            for (let i = 0; i < nPetals; i++) {
                 const p = pts[i];
                 p.v = wrap(p.v + (dt * speed * (18 + 22 * p.z)) / Math.max(260, h), 0.07);
                 p.u = wrap(p.u + (dt * speed * (11 + 14 * Math.sin(phase * 0.75 + p.tw))) / Math.max(340, w), 0.07);
