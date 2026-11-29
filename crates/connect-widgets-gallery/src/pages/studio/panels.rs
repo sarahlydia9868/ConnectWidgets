@@ -95,11 +95,10 @@ pub fn StudioPanelsDemoSection() -> Element {
             title: "ToolDock & HierarchyTree".to_string(),
             code: "ToolDock { items: tool_items, active_id: active_tool() }\nHierarchyTree { nodes: nodes(), selected_id: selected_node() }".to_string(),
             div {
-                class: "cw-stack",
-                style: "gap:12px;",
+                class: "cw-stack-md cw-w-full",
                 div {
                     class: "cw-row-between",
-                    style: "flex-wrap:wrap;gap:10px;",
+                    style: "flex-wrap:wrap;gap:10px;padding:2px 2px 4px;",
                     ToolDock {
                         items: tool_items,
                         active_id: active_tool(),
@@ -141,10 +140,10 @@ pub fn StudioPanelsDemoSection() -> Element {
             title: "AssetTileGrid & GridSlicePreview".to_string(),
             code: "AssetTileGrid {\n    tiles: asset_tiles,\n    selected_id: selected_asset(),\n    action_label: Some(\"Insert\".into()),\n}\nGridSlicePreview {\n    spec: slice_spec(),\n    selected_indices: selected_slices(),\n}".to_string(),
             div {
-                class: "cw-stack",
-                style: "gap:14px;",
+                class: "cw-stack-md cw-w-full",
                 div {
                     class: "cw-row-between",
+                    style: "padding:2px 4px 4px;",
                     span { class: "cw-label-caps", "Assets" }
                     InfoBadge {
                         value: format!(

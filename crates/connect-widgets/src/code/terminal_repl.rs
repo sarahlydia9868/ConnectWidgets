@@ -410,12 +410,14 @@ pub fn EnvVarEditor(
                                 },
                             }
                             div {
-                                class: "cw-row",
-                                style: "gap:4px;",
+                                class: "cw-row cw-shrink-0",
+                                style: "gap:3px;",
                                 if row.secret {
-                                    Button {
-                                        size: ControlSize::Sm,
-                                        variant: ButtonVariant::Subtle,
+                                    button {
+                                        r#type: "button",
+                                        aria_label: if is_revealed { "Hide value" } else { "Reveal value" },
+                                        class: "cw-icon-btn cw-icon-btn-sm cw-btn-subtle",
+                                        style: "width:28px;height:28px;",
                                         onclick: move |_| {
                                             let mut rk = revealed_keys.write();
                                             if let Some(pos) = rk.iter().position(|k| k == &row_key_id) {
@@ -427,9 +429,11 @@ pub fn EnvVarEditor(
                                         Icon { name: eye_icon, size: 13 }
                                     }
                                 }
-                                Button {
-                                    size: ControlSize::Sm,
-                                    variant: ButtonVariant::Subtle,
+                                button {
+                                    r#type: "button",
+                                    aria_label: "Delete variable",
+                                    class: "cw-icon-btn cw-icon-btn-sm cw-btn-subtle",
+                                    style: "width:28px;height:28px;",
                                     onclick: move |_| {
                                         let mut next = rows_for_del.clone();
                                         if idx < next.len() {
@@ -461,17 +465,24 @@ pub fn EnvVarEditor(
                     oninput: move |e| draft_val.set(e.value()),
                 }
                 div {
-                    class: "cw-row",
+                    class: "cw-row cw-shrink-0",
                     style: "gap:4px;",
-                    Button {
-                        size: ControlSize::Sm,
-                        variant: if draft_secret() { ButtonVariant::Accent } else { ButtonVariant::Subtle },
+                    button {
+                        r#type: "button",
+                        aria_label: "Toggle secret value",
+                        class: if draft_secret() {
+                            "cw-icon-btn cw-icon-btn-sm cw-btn-accent"
+                        } else {
+                            "cw-icon-btn cw-icon-btn-sm cw-btn-subtle"
+                        },
+                        style: "width:28px;height:28px;",
                         onclick: move |_| draft_secret.set(!draft_secret()),
                         Icon { name: IconName::Lock, size: 13 }
                     }
-                    Button {
-                        size: ControlSize::Sm,
-                        variant: ButtonVariant::Standard,
+                    button {
+                        r#type: "button",
+                        class: "cw-btn cw-btn-sm cw-btn-standard",
+                        style: "height:28px;padding:0 9px;",
                         onclick: move |_| {
                             let k = draft_key().trim().to_string();
                             if !k.is_empty() {

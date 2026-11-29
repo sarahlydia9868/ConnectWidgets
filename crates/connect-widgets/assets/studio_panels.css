@@ -1,6 +1,9 @@
 /* HierarchyTree & ToolDock */
 .cw-tooldock {
   display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
   gap: 5px;
   padding: 6px;
   border-radius: 14px;
@@ -16,6 +19,8 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
+  white-space: nowrap;
   gap: 7px;
   padding: 7px 10px;
   border-radius: 10px;
@@ -53,6 +58,9 @@
 
 .cw-hierarchy {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   border-radius: 16px;
   padding: 8px;
   background: var(--cw-bg-subtle);
@@ -67,6 +75,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
   height: 34px;
   padding: 0 8px;
   border-radius: 9px;
@@ -120,6 +130,8 @@
 
 .cw-asset-search {
   display: flex;
+  flex: 1 1 160px;
+  min-width: 0;
   align-items: center;
   gap: 7px;
   height: 32px;
@@ -130,12 +142,14 @@
 }
 
 .cw-asset-search input {
+  flex: 1 1 0%;
+  min-width: 0;
   border: none;
   outline: none;
   background: transparent;
   color: var(--cw-text-primary);
   font-size: 12px;
-  width: 160px;
+  width: 100%;
 }
 
 .cw-asset-grid {

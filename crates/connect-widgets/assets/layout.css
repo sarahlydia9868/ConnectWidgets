@@ -295,17 +295,27 @@
   }
 }
 
+.cw-grid-2 > *,
+.cw-grid-3 > *,
+.cw-grid-5 > *,
+.cw-sample-grid > *,
+.cw-category-grid > * {
+  min-width: 0;
+}
+
 /* Sample Card Split Layout */
 .cw-sample-section {
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .cw-sample-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
 }
 
 .cw-sample-canvas {
@@ -315,6 +325,12 @@
   align-items: center;
   gap: 14px;
   min-height: 120px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cw-sample-canvas > * {
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -340,10 +356,11 @@
 }
 
 /* Flex, Stack & Text Utilities */
-.cw-stack-xs { display: flex; flex-direction: column; gap: 6px; }
-.cw-stack-sm { display: flex; flex-direction: column; gap: 10px; }
-.cw-stack-md { display: flex; flex-direction: column; gap: 16px; }
-.cw-stack-lg { display: flex; flex-direction: column; gap: 28px; }
+.cw-stack { display: flex; flex-direction: column; gap: 12px; width: 100%; min-width: 0; }
+.cw-stack-xs { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cw-stack-sm { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cw-stack-md { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.cw-stack-lg { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
 
 .cw-row { display: flex; align-items: center; gap: 10px; }
 .cw-row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
