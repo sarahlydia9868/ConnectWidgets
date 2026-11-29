@@ -1,15 +1,20 @@
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 
 use super::status::{BadgeSeverity, InfoBadge, StatusSeverity};
 use super::toast::{use_toast, ToastHistoryEntry};
 use crate::icons::{Icon, IconName};
+use crate::overlays::AnchoredFlyout;
 
 #[component]
 pub fn NotificationCenterPopover() -> Element {
     let mut open = use_signal(|| false);
     let mut alerts_only = use_signal(|| false);
+    let mut anchor_data: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let mut toast = use_toast();
 
+    let is_open = open();
     let unread = (toast.unread_count)();
     let history: Vec<ToastHistoryEntry> = toast.history.read().clone();
     let filtered: Vec<ToastHistoryEntry> = history
@@ -26,16 +31,23 @@ pub fn NotificationCenterPopover() -> Element {
 
     rsx! {
         div {
-            class: "cw-anchor-wrap",
+            class: if is_open { "cw-anchor-wrap cw-flyout-open" } else { "cw-anchor-wrap" },
             style: "position:relative;display:inline-flex;",
+            onmounted: move |evt| anchor_data.set(Some(evt.data())),
+            onkeydown: move |evt| {
+                if is_open && evt.key() == Key::Escape {
+                    evt.prevent_default();
+                    open.set(false);
+                }
+            },
             button {
                 r#type: "button",
                 title: "Notification Center",
                 aria_label: "Notification center",
-                aria_expanded: "{open()}",
+                aria_expanded: "{is_open}",
                 class: "cw-icon-btn cw-icon-btn-sm cw-btn-standard",
                 onclick: move |_| {
-                    let next = !open();
+                    let next = !is_open;
                     open.set(next);
                     if next {
                         toast.mark_all_read();
@@ -56,92 +68,89 @@ pub fn NotificationCenterPopover() -> Element {
                 }
             }
 
-            if open() {
+            AnchoredFlyout {
+                open: is_open,
+                anchor: anchor_data,
+                align_end: true,
+                min_width: 312.0,
+                estimated_height: 360.0,
+                role: "dialog".to_string(),
+                extra_style: "width:min(320px,calc(100vw - 24px));padding:12px;gap:10px;".to_string(),
+                on_close: move |_| open.set(false),
                 div {
-                    class: "cw-backdrop-dismiss",
-                    onclick: move |_| open.set(false),
-                }
-                div {
-                    role: "dialog",
-                    aria_label: "Notification history",
-                    "data-align": "end",
-                    class: "cw-flyout cw-dropdown-panel cw-anim-flyout",
-                    style: "width:320px;max-height:380px;padding:12px;gap:10px;",
+                    class: "cw-row-between",
                     div {
-                        class: "cw-row-between",
-                        div {
-                            class: "cw-row",
-                            style: "gap:6px;",
-                            span { class: "cw-text-sm cw-text-fg", style: "font-weight:700;", "Notifications" }
-                            InfoBadge {
-                                value: filtered.len().to_string(),
-                                severity: BadgeSeverity::Neutral,
-                            }
+                        class: "cw-row",
+                        style: "gap:6px;",
+                        span { class: "cw-text-sm cw-text-fg", style: "font-weight:700;", "Notifications" }
+                        InfoBadge {
+                            value: filtered.len().to_string(),
+                            severity: BadgeSeverity::Neutral,
                         }
-                        div {
-                            class: "cw-row",
-                            style: "gap:4px;",
+                    }
+                    div {
+                        class: "cw-row",
+                        style: "gap:4px;",
+                        button {
+                            r#type: "button",
+                            class: if alerts_only() {
+                                "cw-btn-accent cw-text-xs"
+                            } else {
+                                "cw-btn-standard cw-text-xs"
+                            },
+                            style: "height:24px;padding:0 8px;border-radius:7px;font-weight:600;cursor:pointer;",
+                            onclick: move |_| alerts_only.set(!alerts_only()),
+                            "Alerts"
+                        }
+                        if !filtered.is_empty() {
                             button {
                                 r#type: "button",
-                                class: if alerts_only() {
-                                    "cw-btn-accent cw-text-xs"
-                                } else {
-                                    "cw-btn-standard cw-text-xs"
-                                },
-                                style: "height:24px;padding:0 8px;border-radius:7px;font-weight:600;cursor:pointer;",
-                                onclick: move |_| alerts_only.set(!alerts_only()),
-                                "Alerts"
-                            }
-                            if !filtered.is_empty() {
-                                button {
-                                    r#type: "button",
-                                    class: "cw-btn-subtle cw-text-xs cw-text-muted",
-                                    style: "height:24px;padding:0 7px;border-radius:7px;cursor:pointer;",
-                                    onclick: move |_| toast.clear_history(),
-                                    "Clear"
-                                }
+                                class: "cw-btn-subtle cw-text-xs cw-text-muted",
+                                style: "height:24px;padding:0 7px;border-radius:7px;cursor:pointer;",
+                                onclick: move |_| toast.clear_history(),
+                                "Clear"
                             }
                         }
                     }
+                }
 
-                    if filtered.is_empty() {
-                        div {
-                            class: "cw-stack-xs",
-                            style: "padding:22px 12px;align-items:center;text-align:center;",
-                            Icon { name: IconName::Inbox, size: 22, class: "cw-text-subtle".to_string() }
-                            span { class: "cw-text-xs cw-text-muted", "No notifications recorded yet. Trigger a toast to populate the feed." }
-                        }
-                    } else {
-                        div {
-                            class: "cw-stack-xs",
-                            style: "overflow-y:auto;max-height:290px;padding-right:2px;",
-                            for item in filtered {
-                                {
-                                    let (dot_var, ic) = match item.severity {
-                                        StatusSeverity::Informational => ("var(--cw-status-info)", IconName::Info),
-                                        StatusSeverity::Success => ("var(--cw-status-success)", IconName::CheckCircle),
-                                        StatusSeverity::Warning => ("var(--cw-status-warning)", IconName::AlertTriangle),
-                                        StatusSeverity::Error => ("var(--cw-status-danger)", IconName::AlertTriangle),
-                                    };
-                                    rsx! {
+                if filtered.is_empty() {
+                    div {
+                        class: "cw-stack-xs",
+                        style: "padding:22px 12px;align-items:center;text-align:center;",
+                        Icon { name: IconName::Inbox, size: 22, class: "cw-text-subtle".to_string() }
+                        span { class: "cw-text-xs cw-text-muted", "No notifications recorded yet." }
+                    }
+                } else {
+                    div {
+                        class: "cw-stack-xs",
+                        style: "overflow-y:auto;max-height:290px;padding-right:2px;",
+                        for item in filtered {
+                            {
+                                let (dot_var, ic) = match item.severity {
+                                    StatusSeverity::Informational => ("var(--cw-status-info)", IconName::Info),
+                                    StatusSeverity::Success => ("var(--cw-status-success)", IconName::CheckCircle),
+                                    StatusSeverity::Warning => ("var(--cw-status-warning)", IconName::AlertTriangle),
+                                    StatusSeverity::Error => ("var(--cw-status-danger)", IconName::AlertTriangle),
+                                };
+                                rsx! {
+                                    div {
+                                        key: "hist-{item.id}",
+                                        class: "cw-card cw-row",
+                                        style: "padding:9px 11px;border-radius:12px;align-items:flex-start;gap:9px;",
+                                        span {
+                                            style: "color:{dot_var};display:flex;margin-top:2px;flex-shrink:0;",
+                                            Icon { name: ic, size: 15 }
+                                        }
                                         div {
-                                            key: "hist-{item.id}",
-                                            class: "cw-card cw-row",
-                                            style: "padding:9px 11px;border-radius:12px;align-items:flex-start;gap:9px;",
-                                            span {
-                                                style: "color:{dot_var};display:flex;margin-top:2px;flex-shrink:0;",
-                                                Icon { name: ic, size: 15 }
-                                            }
+                                            class: "cw-stack-xs cw-flex-1",
                                             div {
-                                                class: "cw-stack-xs cw-flex-1",
-                                                div {
-                                                    class: "cw-row-between",
-                                                    span { class: "cw-text-xs cw-text-fg", style: "font-weight:700;", "{item.title}" }
-                                                    span { class: "cw-mono cw-text-subtle", style: "font-size:10px;", "#{item.id}" }
-                                                }
-                                                if let Some(d) = item.description {
-                                                    p { class: "cw-text-xs cw-text-muted", "{d}" }
-                                                }
+                                                class: "cw-row-between",
+                                                span { class: "cw-text-xs cw-text-fg", style: "font-weight:700;", "{item.title}" }
+                                                span { class: "cw-mono cw-text-subtle", style: "font-size:10px;", "#{item.id}" }
+                                            }
+                                            if let Some(d) = item.description {
+                                                p { class: "cw-text-xs cw-text-muted", "{d}" }
                                             }
                                         }
                                     }

@@ -1,9 +1,12 @@
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 
 use super::backdrop_model::{BackdropStyle, MouseEffect};
 use super::provider::use_connect_theme;
 use crate::icons::{Icon, IconName};
 use crate::inputs::ToggleSwitch;
+use crate::overlays::AnchoredFlyout;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum UiDensity {
@@ -222,137 +225,145 @@ pub fn AppearancePanel() -> Element {
 #[component]
 pub fn AppearancePopover() -> Element {
     let mut open = use_signal(|| false);
+    let mut anchor_data: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let mut theme = use_connect_theme();
+    let is_open = open();
     let s = *theme.surface.read();
     let b = *theme.backdrop.read();
 
     rsx! {
         div {
-            class: "cw-anchor-wrap",
+            class: if is_open { "cw-anchor-wrap cw-flyout-open" } else { "cw-anchor-wrap" },
+            onmounted: move |evt| anchor_data.set(Some(evt.data())),
+            onkeydown: move |evt| {
+                if is_open && evt.key() == Key::Escape {
+                    evt.prevent_default();
+                    open.set(false);
+                }
+            },
             button {
                 r#type: "button",
                 title: "Appearance settings",
                 aria_label: "Appearance settings",
-                aria_expanded: "{open()}",
+                aria_expanded: "{is_open}",
                 class: "cw-icon-btn cw-icon-btn-sm cw-btn-standard",
-                onclick: move |_| open.set(!open()),
+                onclick: move |_| open.set(!is_open),
                 Icon { name: IconName::Sliders, size: 15 }
             }
-            if open() {
+            AnchoredFlyout {
+                open: is_open,
+                anchor: anchor_data,
+                align_end: true,
+                min_width: 280.0,
+                estimated_height: 410.0,
+                role: "dialog".to_string(),
+                extra_style: "width:min(288px,calc(100vw - 24px));padding:14px;gap:11px;".to_string(),
+                on_close: move |_| open.set(false),
                 div {
-                    class: "cw-backdrop-dismiss",
-                    onclick: move |_| open.set(false),
+                    class: "cw-row-between",
+                    span { class: "cw-text-xs cw-text-fg", style: "font-weight:700;", "Appearance" }
+                    span { class: "cw-mono cw-text-xs cw-text-accent", "{s.opacity_pct:.0}% · {s.blur_px:.0}px" }
                 }
                 div {
-                    class: "cw-flyout cw-dropdown-panel cw-anim-flyout",
-                    "data-align": "end",
-                    style: "width:280px;max-height:min(440px,calc(100dvh - 80px));padding:14px;gap:11px;",
+                    class: "cw-stack-xs",
+                    span { class: "cw-text-xs cw-text-muted", "Opacity" }
+                    input {
+                        r#type: "range",
+                        min: "25",
+                        max: "92",
+                        value: "{s.opacity_pct:.0}",
+                        aria_label: "Quick surface opacity",
+                        class: "cw-range",
+                        oninput: move |evt| {
+                            if let Ok(v) = evt.value().parse::<f64>() {
+                                theme.surface.write().opacity_pct = v.clamp(25.0, 92.0);
+                            }
+                        },
+                    }
+                }
+                div {
+                    class: "cw-stack-xs",
+                    span { class: "cw-text-xs cw-text-muted", "Blur ({s.blur_px:.0}px)" }
+                    input {
+                        r#type: "range",
+                        min: "6",
+                        max: "44",
+                        value: "{s.blur_px:.0}",
+                        aria_label: "Quick backdrop blur",
+                        class: "cw-range",
+                        oninput: move |evt| {
+                            if let Ok(v) = evt.value().parse::<f64>() {
+                                theme.surface.write().blur_px = v.clamp(6.0, 44.0);
+                            }
+                        },
+                    }
+                }
+                div {
+                    class: "cw-stack-xs",
+                    style: "padding-top:6px;border-top:1px solid var(--cw-border);",
                     div {
-                        class: "cw-row-between",
-                        span { class: "cw-text-xs cw-text-fg", style: "font-weight:700;", "Appearance" }
-                        span { class: "cw-mono cw-text-xs cw-text-accent", "{s.opacity_pct:.0}% · {s.blur_px:.0}px" }
+                        class: "cw-row-between cw-text-xs",
+                        span { class: "cw-text-muted", "Background" }
+                        ToggleSwitch {
+                            small: true,
+                            checked: b.ambient_enabled,
+                            on_label: Some("Ambient".to_string()),
+                            off_label: Some("Ambient".to_string()),
+                            aria_label: Some("Ambient background layer".to_string()),
+                            on_toggle: move |next| theme.backdrop.write().ambient_enabled = next,
+                        }
                     }
                     div {
-                        class: "cw-stack-xs",
-                        span { class: "cw-text-xs cw-text-muted", "Opacity" }
-                        input {
-                            r#type: "range",
-                            min: "25",
-                            max: "92",
-                            value: "{s.opacity_pct:.0}",
-                            aria_label: "Quick surface opacity",
-                            class: "cw-range",
-                            oninput: move |evt| {
-                                if let Ok(v) = evt.value().parse::<f64>() {
-                                    theme.surface.write().opacity_pct = v.clamp(25.0, 92.0);
-                                }
-                            },
+                        class: "cw-preset-grid",
+                        for preset in BackdropStyle::ALL {
+                            button {
+                                key: "{preset.as_id()}",
+                                r#type: "button",
+                                aria_pressed: "{b.style == preset}",
+                                class: if b.style == preset {
+                                    "cw-btn-accent cw-text-xs"
+                                } else {
+                                    "cw-btn-standard cw-text-xs"
+                                },
+                                style: "height:25px;padding:0 8px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;",
+                                onclick: move |_| theme.backdrop.write().style = preset,
+                                "{preset.label()}"
+                            }
                         }
                     }
                     div {
-                        class: "cw-stack-xs",
-                        span { class: "cw-text-xs cw-text-muted", "Blur ({s.blur_px:.0}px)" }
-                        input {
-                            r#type: "range",
-                            min: "6",
-                            max: "44",
-                            value: "{s.blur_px:.0}",
-                            aria_label: "Quick backdrop blur",
-                            class: "cw-range",
-                            oninput: move |evt| {
-                                if let Ok(v) = evt.value().parse::<f64>() {
-                                    theme.surface.write().blur_px = v.clamp(6.0, 44.0);
-                                }
-                            },
+                        class: "cw-row-between cw-text-xs",
+                        style: "padding-top:4px;",
+                        span { class: "cw-text-muted", "Mouse Hover" }
+                        ToggleSwitch {
+                            small: true,
+                            checked: b.mouse_reactive,
+                            on_label: Some("On".to_string()),
+                            off_label: Some("Off".to_string()),
+                            aria_label: Some("Mouse hover effects".to_string()),
+                            on_toggle: move |next| theme.backdrop.write().mouse_reactive = next,
                         }
                     }
                     div {
-                        class: "cw-stack-xs",
-                        style: "padding-top:6px;border-top:1px solid var(--cw-border);",
-                        div {
-                            class: "cw-row-between cw-text-xs",
-                            span { class: "cw-text-muted", "Background" }
-                            ToggleSwitch {
-                                small: true,
-                                checked: b.ambient_enabled,
-                                on_label: Some("Ambient".to_string()),
-                                off_label: Some("Ambient".to_string()),
-                                aria_label: Some("Ambient background layer".to_string()),
-                                on_toggle: move |next| theme.backdrop.write().ambient_enabled = next,
-                            }
-                        }
-                        div {
-                            class: "cw-preset-grid",
-                            for preset in BackdropStyle::ALL {
-                                button {
-                                    key: "{preset.as_id()}",
-                                    r#type: "button",
-                                    aria_pressed: "{b.style == preset}",
-                                    class: if b.style == preset {
-                                        "cw-btn-accent cw-text-xs"
-                                    } else {
-                                        "cw-btn-standard cw-text-xs"
-                                    },
-                                    style: "height:25px;padding:0 8px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;",
-                                    onclick: move |_| theme.backdrop.write().style = preset,
-                                    "{preset.label()}"
-                                }
-                            }
-                        }
-                        div {
-                            class: "cw-row-between cw-text-xs",
-                            style: "padding-top:4px;",
-                            span { class: "cw-text-muted", "Mouse Hover" }
-                            ToggleSwitch {
-                                small: true,
-                                checked: b.mouse_reactive,
-                                on_label: Some("On".to_string()),
-                                off_label: Some("Off".to_string()),
-                                aria_label: Some("Mouse hover effects".to_string()),
-                                on_toggle: move |next| theme.backdrop.write().mouse_reactive = next,
-                            }
-                        }
-                        div {
-                            class: "cw-preset-grid",
-                            style: if !b.mouse_reactive { "opacity:0.62;" } else { "" },
-                            for fx in MouseEffect::ALL {
-                                button {
-                                    key: "{fx.as_id()}",
-                                    r#type: "button",
-                                    aria_pressed: "{b.mouse_reactive && b.mouse_effect == fx}",
-                                    class: if b.mouse_reactive && b.mouse_effect == fx {
-                                        "cw-btn-accent cw-text-xs"
-                                    } else {
-                                        "cw-btn-standard cw-text-xs"
-                                    },
-                                    style: "height:25px;padding:0 8px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;",
-                                    onclick: move |_| {
-                                        let mut bd = theme.backdrop.write();
-                                        bd.mouse_reactive = true;
-                                        bd.mouse_effect = fx;
-                                    },
-                                    "{fx.label()}"
-                                }
+                        class: "cw-preset-grid",
+                        style: if !b.mouse_reactive { "opacity:0.62;" } else { "" },
+                        for fx in MouseEffect::ALL {
+                            button {
+                                key: "{fx.as_id()}",
+                                r#type: "button",
+                                aria_pressed: "{b.mouse_reactive && b.mouse_effect == fx}",
+                                class: if b.mouse_reactive && b.mouse_effect == fx {
+                                    "cw-btn-accent cw-text-xs"
+                                } else {
+                                    "cw-btn-standard cw-text-xs"
+                                },
+                                style: "height:25px;padding:0 8px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;",
+                                onclick: move |_| {
+                                    let mut bd = theme.backdrop.write();
+                                    bd.mouse_reactive = true;
+                                    bd.mouse_effect = fx;
+                                },
+                                "{fx.label()}"
                             }
                         }
                     }

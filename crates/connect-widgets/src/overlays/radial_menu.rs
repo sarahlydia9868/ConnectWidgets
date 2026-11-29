@@ -96,7 +96,18 @@ pub fn RadialPieMenu(
     on_select: EventHandler<String>,
     on_close: EventHandler<()>,
 ) -> Element {
+    let theme = use_connect_theme();
+    let mut vp_size = use_signal(|| (1280.0_f64, 840.0_f64));
     let mut hovered_idx: Signal<Option<usize>> = use_signal(|| None);
+
+    use_effect(use_reactive!(|(is_open, center)| {
+        let _ = center;
+        if is_open {
+            spawn(async move {
+                vp_size.set(theme.viewport_size().await);
+            });
+        }
+    }));
 
     if !is_open || slices.is_empty() {
         return rsx! {};
@@ -108,8 +119,11 @@ pub fn RadialPieMenu(
     let outer_r = 108.0;
     let label_r = 76.0;
     let count = slices.len();
-    let left = (center.0 - half).max(8.0);
-    let top = (center.1 - half).max(8.0);
+    let (vw, vh) = vp_size();
+    let max_left = (vw - size - 8.0).max(8.0);
+    let max_top = (vh - size - 8.0).max(8.0);
+    let left = (center.0 - half).clamp(8.0, max_left);
+    let top = (center.1 - half).clamp(8.0, max_top);
     let active_slice = hovered_idx().and_then(|i| slices.get(i));
     let hub_title = active_slice
         .map(|s| s.label.as_str())
@@ -117,6 +131,7 @@ pub fn RadialPieMenu(
     let hub_sub = active_slice
         .and_then(|s| s.shortcut.as_deref())
         .unwrap_or("Esc / Click");
+    let slices_touch = slices.clone();
 
     rsx! {
         div {
@@ -152,12 +167,32 @@ pub fn RadialPieMenu(
             role: "menu",
             aria_label: "Radial quick action menu",
             class: "cw-radial-menu cw-anim-pop",
-            style: "left:{left:.1}px;top:{top:.1}px;width:{size:.0}px;height:{size:.0}px;",
+            style: "left:clamp(8px,{left:.1}px,calc(100vw - {size:.0}px - 8px));\
+                    top:clamp(calc(var(--cw-safe-top, 0px) + 8px),{top:.1}px,calc(100dvh - {size:.0}px - 8px));\
+                    width:{size:.0}px;height:{size:.0}px;touch-action:none;",
             onmousemove: move |evt| {
                 let c = evt.data().client_coordinates();
                 let dx = c.x - (left + half);
                 let dy = c.y - (top + half);
                 hovered_idx.set(hit_test_pie_sector(dx, dy, count, inner_r * 0.85));
+            },
+            ontouchmove: move |evt| {
+                if let Some(t) = evt.data().touches().first() {
+                    evt.prevent_default();
+                    let c = t.client_coordinates();
+                    let dx = c.x - (left + half);
+                    let dy = c.y - (top + half);
+                    hovered_idx.set(hit_test_pie_sector(dx, dy, count, inner_r * 0.85));
+                }
+            },
+            ontouchend: move |_| {
+                if let Some(idx) = hovered_idx() {
+                    if let Some(sl) = slices_touch.get(idx) {
+                        on_select.call(sl.id.clone());
+                    }
+                    hovered_idx.set(None);
+                    on_close.call(());
+                }
             },
 
             div {

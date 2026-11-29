@@ -16,7 +16,7 @@ pub fn OverlaysPage() -> Element {
     let mut tip_open = use_signal(|| true);
     let mut menu_result = use_signal(|| "None".to_string());
     let mut ctx_result = use_signal(|| "Right-click area below".to_string());
-    let mut radial_open = use_signal(|| false);
+    let mut radial_center: Signal<Option<(f64, f64)>> = use_signal(|| None);
     let mut radial_result = use_signal(|| "Right-click area below".to_string());
     let mut tour_open = use_signal(|| true);
     let mut tour_step = use_signal(|| 0_usize);
@@ -167,7 +167,10 @@ pub fn OverlaysPage() -> Element {
                             Button {
                                 variant: ButtonVariant::Accent,
                                 left_icon: Some(IconName::Compass),
-                                onclick: move |_| radial_open.set(true),
+                                onclick: move |evt: MouseEvent| {
+                                    let c = evt.data().client_coordinates();
+                                    radial_center.set(Some((c.x, c.y)));
+                                },
                                 "Open RadialPieMenu"
                             }
                             span { class: "cw-mono cw-text-xs cw-text-muted", "{radial_result}" }
@@ -183,11 +186,11 @@ pub fn OverlaysPage() -> Element {
                             }
                         }
                         RadialPieMenu {
-                            is_open: radial_open(),
-                            center: (420.0, 320.0),
+                            is_open: radial_center().is_some(),
+                            center: radial_center().unwrap_or((180.0, 280.0)),
                             slices: pie_slices,
                             on_select: move |id| radial_result.set(id),
-                            on_close: move |_| radial_open.set(false),
+                            on_close: move |_| radial_center.set(None),
                         }
                     }
                 }

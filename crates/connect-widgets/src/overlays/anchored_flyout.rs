@@ -47,11 +47,13 @@ pub async fn measure_flyout_placement(
         return FlyoutPlacement::default();
     };
 
+    let avail_w = (vw - margin * 2.0).max(140.0);
     let target_w = if match_width {
         rect.size.width.max(min_width)
     } else {
         min_width.max(rect.size.width)
-    };
+    }
+    .min(avail_w);
 
     let mut left = if align_end {
         rect.origin.x + rect.size.width - target_w
@@ -147,7 +149,7 @@ pub fn AnchoredFlyout(
         ("cw-flyout", "opacity:0;pointer-events:none;")
     };
     let panel_style = format!(
-        "position:fixed;left:{:.1}px;{vert_pos}min-width:{:.1}px;max-height:{:.1}px;\
+        "position:fixed;left:{:.1}px;{vert_pos}min-width:{:.1}px;max-width:calc(100vw - 24px);max-height:{:.1}px;\
          z-index:9200;overflow-y:auto;border-radius:16px;padding:6px;display:flex;\
          flex-direction:column;gap:3px;{vis}{extra_style}",
         p.left, p.min_width, p.max_height
