@@ -455,7 +455,7 @@ dependencies = [
 
 [[package]]
 name = "connect-widgets"
-version = "0.92.0"
+version = "0.93.0"
 dependencies = [
  "dioxus",
  "dioxus-ssr",
@@ -465,7 +465,7 @@ dependencies = [
 
 [[package]]
 name = "connect-widgets-gallery"
-version = "0.92.0"
+version = "0.93.0"
 dependencies = [
  "connect-widgets",
  "dioxus",
