@@ -125,6 +125,7 @@ pub fn AudioWaveformScrubber(
             div {
                 aria_label: "Audio waveform scrubber",
                 class: "cw-waveform-track",
+                style: "touch-action:none;",
                 onmounted: move |evt| wave_el.set(Some(evt.data())),
                 onmousedown: move |evt| {
                     evt.prevent_default();
@@ -143,6 +144,67 @@ pub fn AudioWaveformScrubber(
                         }
                     });
                 },
+                ontouchstart: move |evt| {
+                    if let Some(t_pt) = evt.data().touches().first() {
+                        evt.prevent_default();
+                        let cx = t_pt.client_coordinates().x;
+                        spawn(async move {
+                            if let Some(el) = wave_el() {
+                                if let Ok(r) = el.get_client_rect().await {
+                                    let w = r.size.width.max(1.0);
+                                    let t = (((cx - r.origin.x) / w).clamp(0.0, 1.0)) * safe_dur;
+                                    live_t.set(t);
+                                    if let Some(cb) = &on_scrub {
+                                        cb.call(t);
+                                    }
+                                    drag.set(WaveDrag::Scrub { ox: r.origin.x, w });
+                                }
+                            }
+                        });
+                    }
+                },
+                ontouchmove: move |evt| {
+                    if !matches!(drag(), WaveDrag::Idle) {
+                        if let Some(t_pt) = evt.data().touches().first() {
+                            evt.prevent_default();
+                            let cx = t_pt.client_coordinates().x;
+                            match drag() {
+                                WaveDrag::Idle => {}
+                                WaveDrag::Scrub { ox, w } => {
+                                    let t = (((cx - ox) / w.max(1.0)).clamp(0.0, 1.0)) * safe_dur;
+                                    live_t.set(t);
+                                    if let Some(cb) = &on_scrub {
+                                        cb.call(t);
+                                    }
+                                }
+                                WaveDrag::LoopIn { ox, w } => {
+                                    let (_, cur_out) = live_loop();
+                                    let next_in = ((((cx - ox) / w.max(1.0)).clamp(0.0, 1.0)) * safe_dur)
+                                        .min(cur_out - 0.2)
+                                        .max(0.0);
+                                    let next = (next_in, cur_out);
+                                    live_loop.set(next);
+                                    if let Some(cb) = &on_change_loop {
+                                        cb.call(next);
+                                    }
+                                }
+                                WaveDrag::LoopOut { ox, w } => {
+                                    let (cur_in, _) = live_loop();
+                                    let next_out = ((((cx - ox) / w.max(1.0)).clamp(0.0, 1.0)) * safe_dur)
+                                        .max(cur_in + 0.2)
+                                        .min(safe_dur);
+                                    let next = (cur_in, next_out);
+                                    live_loop.set(next);
+                                    if let Some(cb) = &on_change_loop {
+                                        cb.call(next);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                ontouchend: move |_| drag.set(WaveDrag::Idle),
+                ontouchcancel: move |_| drag.set(WaveDrag::Idle),
 
                 div {
                     class: "cw-waveform-loop",
@@ -150,7 +212,19 @@ pub fn AudioWaveformScrubber(
                     span {
                         aria_label: "Loop In handle",
                         class: "cw-waveform-loop-handle cw-loop-in",
+                        style: "touch-action:none;",
                         onmousedown: move |evt| {
+                            evt.stop_propagation();
+                            evt.prevent_default();
+                            spawn(async move {
+                                if let Some(el) = wave_el() {
+                                    if let Ok(r) = el.get_client_rect().await {
+                                        drag.set(WaveDrag::LoopIn { ox: r.origin.x, w: r.size.width.max(1.0) });
+                                    }
+                                }
+                            });
+                        },
+                        ontouchstart: move |evt| {
                             evt.stop_propagation();
                             evt.prevent_default();
                             spawn(async move {
@@ -165,7 +239,19 @@ pub fn AudioWaveformScrubber(
                     span {
                         aria_label: "Loop Out handle",
                         class: "cw-waveform-loop-handle cw-loop-out",
+                        style: "touch-action:none;",
                         onmousedown: move |evt| {
+                            evt.stop_propagation();
+                            evt.prevent_default();
+                            spawn(async move {
+                                if let Some(el) = wave_el() {
+                                    if let Ok(r) = el.get_client_rect().await {
+                                        drag.set(WaveDrag::LoopOut { ox: r.origin.x, w: r.size.width.max(1.0) });
+                                    }
+                                }
+                            });
+                        },
+                        ontouchstart: move |evt| {
                             evt.stop_propagation();
                             evt.prevent_default();
                             spawn(async move {

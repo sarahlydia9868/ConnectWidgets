@@ -1,4 +1,5 @@
 use std::collections::VecDeque;
+use std::rc::Rc;
 
 use dioxus::prelude::*;
 
@@ -142,6 +143,8 @@ pub fn TileGridEditor(
     let mut mirror_x = use_signal(|| true);
     let mut mirror_y = use_signal(|| false);
     let mut painting = use_signal(|| false);
+    let mut board_el: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
+    let mut board_rect: Signal<Option<(f64, f64, f64, f64)>> = use_signal(|| None);
 
     if *prev_prop.peek() != model {
         prev_prop.set(model.clone());
@@ -281,7 +284,44 @@ pub fn TileGridEditor(
                 role: "grid",
                 aria_label: "Pixel tilemap canvas",
                 class: "cw-tile-board",
-                style: "grid-template-columns:repeat({cols}, minmax(0, 1fr));",
+                style: "grid-template-columns:repeat({cols}, minmax(0, 1fr));touch-action:none;",
+                onmounted: move |evt| board_el.set(Some(evt.data())),
+                ontouchstart: move |evt| {
+                    if let Some(t) = evt.data().touches().first() {
+                        evt.prevent_default();
+                        let pt = t.client_coordinates();
+                        painting.set(true);
+                        spawn(async move {
+                            if let Some(el) = board_el() {
+                                if let Ok(r) = el.get_client_rect().await {
+                                    let w = r.size.width.max(1.0);
+                                    let h = r.size.height.max(1.0);
+                                    board_rect.set(Some((r.origin.x, r.origin.y, w, h)));
+                                    let c_idx = ((((pt.x - r.origin.x) / w) * cols as f64).floor() as isize)
+                                        .clamp(0, cols.saturating_sub(1) as isize) as usize;
+                                    let r_idx = ((((pt.y - r.origin.y) / h) * rows as f64).floor() as isize)
+                                        .clamp(0, rows.saturating_sub(1) as isize) as usize;
+                                    apply_at(c_idx, r_idx, active_tool, brush_hex, tool);
+                                }
+                            }
+                        });
+                    }
+                },
+                ontouchmove: move |evt| {
+                    if painting() && matches!(active_tool, PaintTool::Brush | PaintTool::Eraser) {
+                        if let (Some((ox, oy, w, h)), Some(t)) = (board_rect(), evt.data().touches().first()) {
+                            evt.prevent_default();
+                            let pt = t.client_coordinates();
+                            let c_idx = ((((pt.x - ox) / w.max(1.0)) * cols as f64).floor() as isize)
+                                .clamp(0, cols.saturating_sub(1) as isize) as usize;
+                            let r_idx = ((((pt.y - oy) / h.max(1.0)) * rows as f64).floor() as isize)
+                                .clamp(0, rows.saturating_sub(1) as isize) as usize;
+                            apply_at(c_idx, r_idx, active_tool, brush_hex, tool);
+                        }
+                    }
+                },
+                ontouchend: move |_| painting.set(false),
+                ontouchcancel: move |_| painting.set(false),
                 for r in 0..rows {
                     for c in 0..cols {
                         {

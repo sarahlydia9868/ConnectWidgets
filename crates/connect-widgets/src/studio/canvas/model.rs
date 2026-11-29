@@ -437,3 +437,16 @@ pub fn snap_canvas_item_guides(
 
     (snapped_x, snapped_y, guides)
 }
+
+pub(crate) fn touch_pinch_metrics(
+    touches: &[dioxus::html::TouchPoint],
+) -> Option<(f64, (f64, f64))> {
+    use dioxus::events::InteractionLocation;
+    if touches.len() < 2 {
+        return None;
+    }
+    let a = touches[0].client_coordinates();
+    let b = touches[1].client_coordinates();
+    let dist = (b.x - a.x).hypot(b.y - a.y).max(8.0);
+    Some((dist, ((a.x + b.x) * 0.5, (a.y + b.y) * 0.5)))
+}

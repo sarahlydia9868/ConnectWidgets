@@ -7,7 +7,9 @@ use super::context_bar::{
 };
 use super::gizmo::CanvasZoomHud;
 use super::minimap::CanvasMinimap;
-use super::model::{AlignmentGuide, CanvasBackdrop, CanvasHandle, CanvasItem, GuideAxis};
+use super::model::{
+    touch_pinch_metrics, AlignmentGuide, CanvasBackdrop, CanvasHandle, CanvasItem, GuideAxis,
+};
 use super::rulers_marquee::{
     items_intersecting_marquee, normalize_marquee_rect, CanvasRuler, CustomCanvasGuide, MarqueeBox,
     MotionPathOverlay, MotionPathPoint, StageGuidesLayer,
@@ -22,6 +24,12 @@ enum StageDrag {
     Pan {
         start_cx: f64,
         start_cy: f64,
+        orig_pan: (f64, f64),
+    },
+    Pinch {
+        start_dist: f64,
+        orig_zoom: f64,
+        start_mid: (f64, f64),
         orig_pan: (f64, f64),
     },
     Marquee {
@@ -73,7 +81,7 @@ pub fn InteractiveCanvas(
 ) -> Element {
     let safe_w = stage_width.max(120.0);
     let safe_h = stage_height.max(90.0);
-    let clamped_zoom = zoom.clamp(0.4, 3.0);
+    let clamped_zoom = zoom.clamp(0.25, 3.0);
 
     let mut stage_el: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let mut stage_origin: Signal<Option<(f64, f64)>> = use_signal(|| None);
@@ -116,7 +124,7 @@ pub fn InteractiveCanvas(
     let is_dragging = !matches!(active_drag, StageDrag::Idle);
     let is_panning = matches!(active_drag, StageDrag::Pan { .. });
     let shield_cursor = match &active_drag {
-        StageDrag::Idle => "",
+        StageDrag::Idle | StageDrag::Pinch { .. } => "",
         StageDrag::Pan { .. } => "var(--cw-cursor-grabbing)",
         StageDrag::Marquee { .. } => "crosshair",
         StageDrag::Transform { handle, .. } => handle.cursor(),
@@ -148,7 +156,7 @@ pub fn InteractiveCanvas(
     let mut step_drag = move |cx: f64, cy: f64, shift: bool, alt: bool| {
         let cur_z = live_zoom().max(0.2);
         match drag() {
-            StageDrag::Idle => {}
+            StageDrag::Idle | StageDrag::Pinch { .. } => {}
             StageDrag::Pan { start_cx, start_cy, orig_pan } => {
                 pan.set((orig_pan.0 + (cx - start_cx), orig_pan.1 + (cy - start_cy)));
             }
@@ -247,7 +255,7 @@ pub fn InteractiveCanvas(
                 spawn(async move {
                     if let Ok(r) = rc.get_client_rect().await {
                         if r.size.width > 0.0 && r.size.width < safe_w + 16.0 {
-                            let fz = ((r.size.width - 20.0) / safe_w).clamp(0.45, 1.0);
+                            let fz = ((r.size.width - 20.0) / safe_w).clamp(0.3, 1.0);
                             fit_zoom.set(fz);
                             if (clamped_zoom - 1.0).abs() < 1e-3 {
                                 live_zoom.set(fz);
@@ -263,15 +271,47 @@ pub fn InteractiveCanvas(
                 begin_bg_drag(c.x, c.y, marquee_select || evt.modifiers().shift());
             },
             ontouchstart: move |evt| {
-                if let Some(t) = evt.data().touches().first() {
+                let touches = evt.data().touches();
+                if let Some((dist, mid)) = touch_pinch_metrics(&touches) {
+                    evt.prevent_default();
+                    guides.set(Vec::new());
+                    drag.set(StageDrag::Pinch {
+                        start_dist: dist,
+                        orig_zoom: live_zoom(),
+                        start_mid: mid,
+                        orig_pan: pan(),
+                    });
+                } else if let Some(t) = touches.first() {
                     evt.prevent_default();
                     let c = t.client_coordinates();
                     begin_bg_drag(c.x, c.y, marquee_select);
                 }
             },
             ontouchmove: move |evt| {
-                if !matches!(drag(), StageDrag::Idle) {
-                    if let Some(t) = evt.data().touches().first() {
+                let touches = evt.data().touches();
+                if let Some((dist, mid)) = touch_pinch_metrics(&touches) {
+                    evt.prevent_default();
+                    match drag() {
+                        StageDrag::Pinch { start_dist, orig_zoom, start_mid, orig_pan } => {
+                            let next_z = (orig_zoom * (dist / start_dist)).clamp(0.25, 3.0);
+                            live_zoom.set(next_z);
+                            pan.set((orig_pan.0 + (mid.0 - start_mid.0), orig_pan.1 + (mid.1 - start_mid.1)));
+                            if let Some(cb) = &on_zoom_change {
+                                cb.call(next_z);
+                            }
+                        }
+                        _ => {
+                            guides.set(Vec::new());
+                            drag.set(StageDrag::Pinch {
+                                start_dist: dist,
+                                orig_zoom: live_zoom(),
+                                start_mid: mid,
+                                orig_pan: pan(),
+                            });
+                        }
+                    }
+                } else if !matches!(drag(), StageDrag::Idle | StageDrag::Pinch { .. }) {
+                    if let Some(t) = touches.first() {
                         evt.prevent_default();
                         let c = t.client_coordinates();
                         step_drag(c.x, c.y, false, false);
@@ -354,6 +394,7 @@ pub fn InteractiveCanvas(
                             key: "{item.id}",
                             idx,
                             item: item.clone(),
+                            zoom: z,
                             is_selected: active_sel.as_deref() == Some(item.id.as_str())
                                 || active_multi.iter().any(|s| s == &item.id),
                             show_ghosts,
@@ -496,7 +537,7 @@ pub fn InteractiveCanvas(
                 CanvasZoomHud {
                     zoom: z,
                     on_zoom_step: EventHandler::new(move |delta: f64| {
-                        let next = (live_zoom() + delta).clamp(0.4, 3.0);
+                        let next = (live_zoom() + delta).clamp(0.25, 3.0);
                         live_zoom.set(next);
                         if let Some(cb) = &on_zoom_change {
                             cb.call(next);

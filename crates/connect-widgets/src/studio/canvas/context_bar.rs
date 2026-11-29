@@ -100,7 +100,7 @@ pub fn ContextualFloatingBar(
     on_action: EventHandler<CanvasQuickAction>,
 ) -> Element {
     let (cx, ty) = compute_context_bar_anchor(&item, (stage_width, stage_height));
-    let inv_zoom = (1.0 / zoom.max(0.4)).clamp(0.45, 2.2);
+    let inv_zoom = (1.0 / zoom.max(0.25)).clamp(0.45, 2.5);
     let is_locked = item.locked;
     let lock_title = if is_locked { "Unlock layer" } else { "Lock layer" };
 
@@ -180,6 +180,7 @@ pub fn ContextualFloatingBar(
 pub(crate) fn CanvasStageItemView(
     idx: usize,
     item: CanvasItem,
+    zoom: f64,
     is_selected: bool,
     show_ghosts: bool,
     allow_rotate: bool,
@@ -260,6 +261,7 @@ pub(crate) fn CanvasStageItemView(
                     allow_rotate,
                     allow_skew,
                     allow_pivot,
+                    zoom,
                     pivot_x_pct: piv_x_pct,
                     pivot_y_pct: piv_y_pct,
                     skew_x_deg: item.skew_x_deg,

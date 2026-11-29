@@ -110,7 +110,24 @@ pub fn NineSliceEditor(
                     div {
                         aria_label: "9-slice border guide viewport",
                         class: "cw-nineslice-stage",
+                        style: "touch-action:none;",
                         onmounted: move |evt| box_el.set(Some(evt.data())),
+                        ontouchmove: move |evt| {
+                            if let (Some((edge, ox, oy, w, h)), Some(t)) = (drag(), evt.data().touches().first()) {
+                                evt.prevent_default();
+                                let c = t.client_coordinates();
+                                let mut next = live();
+                                match edge {
+                                    SliceEdge::Left => next.left_pct = ((c.x - ox) / w.max(1.0)) * 100.0,
+                                    SliceEdge::Right => next.right_pct = (1.0 - (c.x - ox) / w.max(1.0)) * 100.0,
+                                    SliceEdge::Top => next.top_pct = ((c.y - oy) / h.max(1.0)) * 100.0,
+                                    SliceEdge::Bottom => next.bottom_pct = (1.0 - (c.y - oy) / h.max(1.0)) * 100.0,
+                                }
+                                emit(live, next);
+                            }
+                        },
+                        ontouchend: move |_| drag.set(None),
+                        ontouchcancel: move |_| drag.set(None),
                         div {
                             class: "cw-nineslice-sprite",
                             span { class: "cw-mono cw-text-xs cw-text-muted", "Center Stretch" }
@@ -126,8 +143,25 @@ pub fn NineSliceEditor(
                                 role: "separator",
                                 aria_label: "{lbl}",
                                 class: "{cls}",
-                                style: "{style_pos}",
+                                style: "{style_pos}touch-action:none;",
                                 onmousedown: move |evt| {
+                                    evt.prevent_default();
+                                    spawn(async move {
+                                        if let Some(el) = box_el() {
+                                            if let Ok(r) = el.get_client_rect().await {
+                                                drag.set(Some((
+                                                    edge,
+                                                    r.origin.x,
+                                                    r.origin.y,
+                                                    r.size.width.max(1.0),
+                                                    r.size.height.max(1.0),
+                                                )));
+                                            }
+                                        }
+                                    });
+                                },
+                                ontouchstart: move |evt| {
+                                    evt.stop_propagation();
                                     evt.prevent_default();
                                     spawn(async move {
                                         if let Some(el) = box_el() {

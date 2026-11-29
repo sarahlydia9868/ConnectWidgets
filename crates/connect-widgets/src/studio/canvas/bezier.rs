@@ -216,6 +216,33 @@ pub fn CubicBezierEditor(
                             }
                         });
                     },
+                    ontouchmove: move |evt| {
+                        if active_pt() != ActivePoint::None {
+                            if let (Some((ox, oy, rw, rh)), Some(t)) = (svg_bounds(), evt.data().touches().first()) {
+                                evt.prevent_default();
+                                let coords = t.client_coordinates();
+                                let (nx, ny) = from_pointer_to_norm(coords.x, coords.y, ox, oy, rw, rh);
+                                let mut next = live_curve();
+                                match active_pt() {
+                                    ActivePoint::P1 => {
+                                        next.x1 = nx;
+                                        next.y1 = ny;
+                                    }
+                                    ActivePoint::P2 => {
+                                        next.x2 = nx;
+                                        next.y2 = ny;
+                                    }
+                                    ActivePoint::None => return,
+                                }
+                                live_curve.set(next);
+                                if let Some(cb) = &on_change {
+                                    cb.call(next);
+                                }
+                            }
+                        }
+                    },
+                    ontouchend: move |_| active_pt.set(ActivePoint::None),
+                    ontouchcancel: move |_| active_pt.set(ActivePoint::None),
                     svg {
                         xmlns: "http://www.w3.org/2000/svg",
                         view_box: "0 0 220 220",
@@ -284,6 +311,18 @@ pub fn CubicBezierEditor(
                                 }
                             });
                         },
+                        ontouchstart: move |evt| {
+                            evt.stop_propagation();
+                            evt.prevent_default();
+                            active_pt.set(ActivePoint::P1);
+                            spawn(async move {
+                                if let Some(el) = svg_el() {
+                                    if let Ok(r) = el.get_client_rect().await {
+                                        svg_bounds.set(Some((r.origin.x, r.origin.y, r.size.width, r.size.height)));
+                                    }
+                                }
+                            });
+                        },
                     }
                     button {
                         r#type: "button",
@@ -291,6 +330,18 @@ pub fn CubicBezierEditor(
                         class: "cw-bezier-handle",
                         style: "left:{(p2x / 220.0) * 100.0:.2}%;top:{(p2y / 220.0) * 100.0:.2}%;",
                         onmousedown: move |evt| {
+                            evt.stop_propagation();
+                            evt.prevent_default();
+                            active_pt.set(ActivePoint::P2);
+                            spawn(async move {
+                                if let Some(el) = svg_el() {
+                                    if let Ok(r) = el.get_client_rect().await {
+                                        svg_bounds.set(Some((r.origin.x, r.origin.y, r.size.width, r.size.height)));
+                                    }
+                                }
+                            });
+                        },
+                        ontouchstart: move |evt| {
                             evt.stop_propagation();
                             evt.prevent_default();
                             active_pt.set(ActivePoint::P2);

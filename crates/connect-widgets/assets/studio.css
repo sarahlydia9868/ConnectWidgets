@@ -135,6 +135,7 @@
   border: 2px solid var(--cw-accent-primary);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
   pointer-events: auto;
+  touch-action: none;
   z-index: 14;
   transform: translate(-50%, -50%);
 }
@@ -144,6 +145,7 @@
   width: 22px;
   height: 22px;
   pointer-events: auto;
+  touch-action: none;
   z-index: 11;
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%230f172a' stroke-width='4.2'%3E%3Cpath d='M4 10a8 8 0 0 1 13.6-5.6L20 7'/%3E%3Cpath d='M20 3v4h-4'/%3E%3Cpath d='M20 14a8 8 0 0 1-13.6 5.6L4 17'/%3E%3Cpath d='M4 21v-4h4'/%3E%3C/g%3E%3Cg stroke='%23ffffff' stroke-width='2'%3E%3Cpath d='M4 10a8 8 0 0 1 13.6-5.6L20 7'/%3E%3Cpath d='M20 3v4h-4'/%3E%3Cpath d='M20 14a8 8 0 0 1-13.6 5.6L4 17'/%3E%3Cpath d='M4 21v-4h4'/%3E%3C/g%3E%3C/svg%3E") 12 12, var(--cw-cursor-grab);
   transition: border-color 0.12s ease;
@@ -174,6 +176,7 @@
 .cw-gizmo-skew-edge {
   position: absolute;
   pointer-events: auto;
+  touch-action: none;
   z-index: 12;
   border-radius: 999px;
   transition: background-color 0.12s ease;
@@ -205,17 +208,34 @@
 
 @media (pointer: coarse) {
   .cw-gizmo-handle {
-    width: 16px;
-    height: 16px;
-    border-radius: 4px;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
   }
   .cw-gizmo-rot-corner {
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
   }
+  .cw-gizmo-skew-edge[data-edge="n"],
+  .cw-gizmo-skew-edge[data-edge="s"] { height: 16px; }
+  .cw-gizmo-skew-edge[data-edge="e"],
+  .cw-gizmo-skew-edge[data-edge="w"] { width: 16px; }
   .cw-gizmo-pivot {
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
+  }
+  .cw-bezier-handle {
+    width: 24px;
+    height: 24px;
+  }
+  .cw-canvas-ctx-bar {
+    height: 38px;
+    padding: 0 7px;
+    gap: 4px;
+  }
+  .cw-ctx-bar-btn {
+    width: 30px;
+    height: 30px;
   }
 }
 
@@ -259,6 +279,7 @@
   background: var(--cw-bg-app);
   border: 1px solid var(--cw-border);
   user-select: none;
+  touch-action: none;
 }
 
 .cw-bezier-svg {
@@ -339,6 +360,7 @@
   border-right: 1px solid var(--cw-border);
   cursor: ew-resize;
   user-select: none;
+  touch-action: none;
 }
 
 .cw-scrub-label:hover {

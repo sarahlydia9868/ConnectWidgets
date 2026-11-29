@@ -34,6 +34,7 @@ pub(crate) fn TransformGizmoOverlay(
     allow_rotate: bool,
     allow_skew: bool,
     allow_pivot: bool,
+    zoom: f64,
     pivot_x_pct: f64,
     pivot_y_pct: f64,
     skew_x_deg: f64,
@@ -41,8 +42,9 @@ pub(crate) fn TransformGizmoOverlay(
     on_begin_handle: EventHandler<(CanvasHandle, f64, f64)>,
     on_reset_pivot: EventHandler<()>,
 ) -> Element {
+    let inv_z = (1.0 / zoom.max(0.25)).clamp(0.65, 2.2);
     let unskew_tf = format!(
-        "skewY({:.2}deg) skewX({:.2}deg) translate(-50%, -50%)",
+        "skewY({:.2}deg) skewX({:.2}deg) translate(-50%, -50%) scale({inv_z:.3})",
         -skew_y_deg, -skew_x_deg
     );
 
@@ -57,6 +59,7 @@ pub(crate) fn TransformGizmoOverlay(
                         title: "Drag outside corner to rotate (hold Shift to snap 15°)",
                         "data-corner": "{corner_id}",
                         class: "cw-gizmo-rot-corner",
+                        style: "transform:scale({inv_z:.3});",
                         onmousedown: move |evt| {
                             evt.stop_propagation();
                             evt.prevent_default();

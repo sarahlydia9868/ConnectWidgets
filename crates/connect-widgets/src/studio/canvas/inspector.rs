@@ -90,6 +90,19 @@ pub fn ScrubNumberInput(
             "data-scrubbing": "{is_scrubbing}",
             "data-disabled": "{disabled}",
             class: "cw-scrub-field",
+            ontouchmove: move |evt| {
+                if let (Some((start_x, orig_v)), Some(t)) = (scrub_drag(), evt.data().touches().first()) {
+                    evt.prevent_default();
+                    let dx = t.client_coordinates().x - start_x;
+                    let next = compute_scrubbed_value(orig_v, dx, step, min, max, false, false, decimals);
+                    live_val.set(next);
+                    if let Some(cb) = &on_change {
+                        cb.call(next);
+                    }
+                }
+            },
+            ontouchend: move |_| scrub_drag.set(None),
+            ontouchcancel: move |_| scrub_drag.set(None),
             span {
                 title: "Drag horizontally to scrub (Shift = 5×, Alt = 0.1×)",
                 class: "cw-scrub-label",
@@ -97,6 +110,14 @@ pub fn ScrubNumberInput(
                     if !disabled {
                         evt.prevent_default();
                         scrub_drag.set(Some((evt.data().client_coordinates().x, live_val())));
+                    }
+                },
+                ontouchstart: move |evt| {
+                    if !disabled {
+                        if let Some(t) = evt.data().touches().first() {
+                            evt.prevent_default();
+                            scrub_drag.set(Some((t.client_coordinates().x, live_val())));
+                        }
                     }
                 },
                 "{label}"

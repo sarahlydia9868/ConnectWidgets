@@ -145,6 +145,7 @@ pub fn IkChainPreview(
             div {
                 aria_label: "2D inverse kinematics viewport",
                 class: "cw-ik-stage",
+                style: "touch-action:none;",
                 onmounted: move |evt| stage_el.set(Some(evt.data())),
                 onmousedown: move |evt| {
                     evt.prevent_default();
@@ -162,6 +163,35 @@ pub fn IkChainPreview(
                         }
                     });
                 },
+                ontouchstart: move |evt| {
+                    if let Some(t) = evt.data().touches().first() {
+                        evt.prevent_default();
+                        let c = t.client_coordinates();
+                        spawn(async move {
+                            if let Some(el) = stage_el() {
+                                if let Ok(r) = el.get_client_rect().await {
+                                    let w = r.size.width.max(1.0);
+                                    let h = r.size.height.max(1.0);
+                                    let sx = (((c.x - r.origin.x) / w).clamp(0.02, 0.98)) * svg_w;
+                                    let sy = (((c.y - r.origin.y) / h).clamp(0.04, 0.96)) * svg_h;
+                                    target.set((sx, sy));
+                                    drag_box.set(Some((r.origin.x, r.origin.y, w, h)));
+                                }
+                            }
+                        });
+                    }
+                },
+                ontouchmove: move |evt| {
+                    if let (Some((ox, oy, w, h)), Some(t)) = (drag_box(), evt.data().touches().first()) {
+                        evt.prevent_default();
+                        let c = t.client_coordinates();
+                        let sx = (((c.x - ox) / w.max(1.0)).clamp(0.02, 0.98)) * svg_w;
+                        let sy = (((c.y - oy) / h.max(1.0)).clamp(0.04, 0.96)) * svg_h;
+                        target.set((sx, sy));
+                    }
+                },
+                ontouchend: move |_| drag_box.set(None),
+                ontouchcancel: move |_| drag_box.set(None),
 
                 svg {
                     "aria-label": "IK bone chain",

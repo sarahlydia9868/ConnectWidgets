@@ -332,6 +332,58 @@ pub fn KeyframeCurveEditor(
                         }
                     });
                 },
+                ontouchstart: move |evt| {
+                    if let Some(t) = evt.data().touches().first() {
+                        evt.prevent_default();
+                        let cx = t.client_coordinates().x;
+                        spawn(async move {
+                            if let Some(el) = plot_el() {
+                                if let Ok(r) = el.get_client_rect().await {
+                                    let w = r.size.width.max(1.0);
+                                    let next_t = (((cx - r.origin.x) / w).clamp(0.0, 1.0)) * safe_dur;
+                                    live_ph.set(next_t);
+                                    if let Some(cb) = &on_scrub_playhead {
+                                        cb.call(next_t);
+                                    }
+                                    drag.set(CurveDrag::Scrub { ox: r.origin.x, w });
+                                }
+                            }
+                        });
+                    }
+                },
+                ontouchmove: move |evt| {
+                    if !matches!(drag(), CurveDrag::Idle) {
+                        if let Some(t) = evt.data().touches().first() {
+                            evt.prevent_default();
+                            let c = t.client_coordinates();
+                            match drag() {
+                                CurveDrag::Idle => {}
+                                CurveDrag::Keyframe { id, ox, oy, w, h } => {
+                                    let tx = ((c.x - ox) / w.max(1.0)).clamp(0.0, 1.0);
+                                    let ty = (1.0 - (c.y - oy) / h.max(1.0)).clamp(0.0, 1.0);
+                                    let next_t = ((tx * safe_dur) * 20.0).round() / 20.0;
+                                    let next_v = ((min_v + ty * (max_v - min_v)) * 10.0).round() / 10.0;
+                                    let mut list = live_kf.read().clone();
+                                    if let Some(item) = list.iter_mut().find(|k| k.id == id) {
+                                        item.time = next_t;
+                                        item.value = next_v;
+                                    }
+                                    emit_kf(live_kf, list);
+                                }
+                                CurveDrag::Scrub { ox, w } => {
+                                    let tx = ((c.x - ox) / w.max(1.0)).clamp(0.0, 1.0);
+                                    let next_t = tx * safe_dur;
+                                    live_ph.set(next_t);
+                                    if let Some(cb) = &on_scrub_playhead {
+                                        cb.call(next_t);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                ontouchend: move |_| drag.set(CurveDrag::Idle),
+                ontouchcancel: move |_| drag.set(CurveDrag::Idle),
                 ondoubleclick: move |evt| {
                     let c = evt.data().client_coordinates();
                     spawn(async move {
@@ -404,6 +456,7 @@ pub fn KeyframeCurveEditor(
                         let is_sel = kf.id == sel_id;
                         let kid = kf.id.clone();
                         let drag_id = kf.id.clone();
+                        let touch_drag_id = kf.id.clone();
                         rsx! {
                             button {
                                 key: "{kid}",
@@ -413,12 +466,31 @@ pub fn KeyframeCurveEditor(
                                 "data-selected": "{is_sel}",
                                 "data-easing": "{kf.easing.as_str()}",
                                 class: "cw-curve-node",
-                                style: "left:{left_pct:.2}%;top:{top_pct:.2}%;",
+                                style: "left:{left_pct:.2}%;top:{top_pct:.2}%;touch-action:none;",
                                 onmousedown: move |evt| {
                                     evt.stop_propagation();
                                     evt.prevent_default();
                                     selected_id.set(drag_id.clone());
                                     let did = drag_id.clone();
+                                    spawn(async move {
+                                        if let Some(el) = plot_el() {
+                                            if let Ok(r) = el.get_client_rect().await {
+                                                drag.set(CurveDrag::Keyframe {
+                                                    id: did,
+                                                    ox: r.origin.x,
+                                                    oy: r.origin.y,
+                                                    w: r.size.width.max(1.0),
+                                                    h: r.size.height.max(1.0),
+                                                });
+                                            }
+                                        }
+                                    });
+                                },
+                                ontouchstart: move |evt| {
+                                    evt.stop_propagation();
+                                    evt.prevent_default();
+                                    selected_id.set(touch_drag_id.clone());
+                                    let did = touch_drag_id.clone();
                                     spawn(async move {
                                         if let Some(el) = plot_el() {
                                             if let Ok(r) = el.get_client_rect().await {

@@ -3,6 +3,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 pub use super::node_graph_model::{build_node_wire_path, GraphEdge, GraphNode, GraphPort};
+use super::model::touch_pinch_metrics;
 use super::node_graph_model::NODE_WIDTH;
 use crate::icons::IconName;
 use crate::inputs::{ButtonVariant, ControlSize, IconButton};
@@ -14,6 +15,12 @@ enum GraphDrag {
     Pan {
         start_cx: f64,
         start_cy: f64,
+        orig_pan: (f64, f64),
+    },
+    Pinch {
+        start_dist: f64,
+        orig_zoom: f64,
+        start_mid: (f64, f64),
         orig_pan: (f64, f64),
     },
     MoveNodes {
@@ -85,7 +92,7 @@ pub fn NodeGraphEditor(
     let mut step_drag = move |cx: f64, cy: f64| {
         let cur_z = zoom().max(0.25);
         match drag() {
-            GraphDrag::Idle => {}
+            GraphDrag::Idle | GraphDrag::Pinch { .. } => {}
             GraphDrag::Pan { start_cx, start_cy, orig_pan } => {
                 pan.set((orig_pan.0 + (cx - start_cx), orig_pan.1 + (cy - start_cy)));
             }
@@ -241,7 +248,16 @@ pub fn NodeGraphEditor(
                 drag.set(GraphDrag::Pan { start_cx: c.x, start_cy: c.y, orig_pan: pan() });
             },
             ontouchstart: move |evt| {
-                if let Some(t) = evt.data().touches().first() {
+                let touches = evt.data().touches();
+                if let Some((dist, mid)) = touch_pinch_metrics(&touches) {
+                    evt.prevent_default();
+                    drag.set(GraphDrag::Pinch {
+                        start_dist: dist,
+                        orig_zoom: zoom(),
+                        start_mid: mid,
+                        orig_pan: pan(),
+                    });
+                } else if let Some(t) = touches.first() {
                     evt.prevent_default();
                     refresh_shell_orig();
                     live_sel.set(Vec::new());
@@ -253,8 +269,25 @@ pub fn NodeGraphEditor(
                 }
             },
             ontouchmove: move |evt| {
-                if !matches!(drag(), GraphDrag::Idle) {
-                    if let Some(t) = evt.data().touches().first() {
+                let touches = evt.data().touches();
+                if let Some((dist, mid)) = touch_pinch_metrics(&touches) {
+                    evt.prevent_default();
+                    match drag() {
+                        GraphDrag::Pinch { start_dist, orig_zoom, start_mid, orig_pan } => {
+                            zoom.set((orig_zoom * (dist / start_dist)).clamp(0.3, 2.2));
+                            pan.set((orig_pan.0 + (mid.0 - start_mid.0), orig_pan.1 + (mid.1 - start_mid.1)));
+                        }
+                        _ => {
+                            drag.set(GraphDrag::Pinch {
+                                start_dist: dist,
+                                orig_zoom: zoom(),
+                                start_mid: mid,
+                                orig_pan: pan(),
+                            });
+                        }
+                    }
+                } else if !matches!(drag(), GraphDrag::Idle | GraphDrag::Pinch { .. }) {
+                    if let Some(t) = touches.first() {
                         evt.prevent_default();
                         let c = t.client_coordinates();
                         step_drag(c.x, c.y);
@@ -453,7 +486,7 @@ pub fn NodeGraphEditor(
                     variant: ButtonVariant::Subtle,
                     label: "Zoom out graph".to_string(),
                     icon: IconName::Minus,
-                    onclick: move |_| zoom.set((zoom() - 0.15).clamp(0.45, 2.0)),
+                    onclick: move |_| zoom.set((zoom() - 0.15).clamp(0.3, 2.2)),
                 }
                 span {
                     class: "cw-mono cw-text-xs cw-text-fg",
@@ -465,7 +498,7 @@ pub fn NodeGraphEditor(
                     variant: ButtonVariant::Subtle,
                     label: "Zoom in graph".to_string(),
                     icon: IconName::Plus,
-                    onclick: move |_| zoom.set((zoom() + 0.15).clamp(0.45, 2.0)),
+                    onclick: move |_| zoom.set((zoom() + 0.15).clamp(0.3, 2.2)),
                 }
                 IconButton {
                     size: ControlSize::Sm,

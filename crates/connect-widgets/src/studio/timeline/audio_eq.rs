@@ -192,7 +192,25 @@ pub fn ParametricEqGraph(
             div {
                 aria_label: "Parametric EQ frequency response graph",
                 class: "cw-eq-plot",
+                style: "touch-action:none;",
                 onmounted: move |evt| plot_el.set(Some(evt.data())),
+                ontouchmove: move |evt| {
+                    if let (Some(d), Some(t)) = (drag(), evt.data().touches().first()) {
+                        evt.prevent_default();
+                        let c = t.client_coordinates();
+                        let fnm = ((c.x - d.ox) / d.w.max(1.0)).clamp(0.02, 0.98);
+                        let gdb = ((0.5 - (c.y - d.oy) / d.h.max(1.0)) * 36.0).clamp(-18.0, 18.0);
+                        let rounded_db = (gdb * 10.0).round() / 10.0;
+                        let mut next = live_bands.read().clone();
+                        if let Some(b) = next.iter_mut().find(|x| x.id == d.id) {
+                            b.freq_norm = fnm;
+                            b.gain_db = rounded_db;
+                        }
+                        emit(live_bands, next);
+                    }
+                },
+                ontouchend: move |_| drag.set(None),
+                ontouchcancel: move |_| drag.set(None),
                 svg {
                     "aria-label": "EQ response curve",
                     view_box: "0 0 {svg_w} {svg_h}",
@@ -237,6 +255,7 @@ pub fn ParametricEqGraph(
                         let t_pct = ((y_px / svg_h) * 100.0).clamp(4.0, 96.0);
                         let is_sel = band.id == sel_id;
                         let bid = band.id.clone();
+                        let touch_bid = band.id.clone();
                         let reset_id = band.id.clone();
                         let num = idx + 1;
                         rsx! {
@@ -247,12 +266,31 @@ pub fn ParametricEqGraph(
                                 title: "Drag to tune frequency & gain (Double-click resets to 0 dB)",
                                 "data-selected": "{is_sel}",
                                 class: "cw-eq-node cw-mono",
-                                style: "left:{l_pct:.2}%;top:{t_pct:.2}%;",
+                                style: "left:{l_pct:.2}%;top:{t_pct:.2}%;touch-action:none;",
                                 onmousedown: move |evt| {
                                     evt.stop_propagation();
                                     evt.prevent_default();
                                     selected_id.set(bid.clone());
                                     let did = bid.clone();
+                                    spawn(async move {
+                                        if let Some(el) = plot_el() {
+                                            if let Ok(r) = el.get_client_rect().await {
+                                                drag.set(Some(BandDrag {
+                                                    id: did,
+                                                    ox: r.origin.x,
+                                                    oy: r.origin.y,
+                                                    w: r.size.width.max(1.0),
+                                                    h: r.size.height.max(1.0),
+                                                }));
+                                            }
+                                        }
+                                    });
+                                },
+                                ontouchstart: move |evt| {
+                                    evt.stop_propagation();
+                                    evt.prevent_default();
+                                    selected_id.set(touch_bid.clone());
+                                    let did = touch_bid.clone();
                                     spawn(async move {
                                         if let Some(el) = plot_el() {
                                             if let Ok(r) = el.get_client_rect().await {
