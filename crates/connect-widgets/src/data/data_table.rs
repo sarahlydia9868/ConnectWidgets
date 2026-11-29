@@ -144,6 +144,26 @@ pub fn DataTable(
                     class: "cw-table",
                     style: "{table_layout}",
                     thead {
+                        ontouchmove: move |evt| {
+                            if let (Some(active_drag), Some(t)) = (resize_drag(), evt.data().touches().first()) {
+                                evt.prevent_default();
+                                let dx = t.client_coordinates().x - active_drag.start_x;
+                                let next_w = clamp_column_width(active_drag.orig_w, dx, active_drag.min_w);
+                                if let Some(slot) = col_widths.write().get_mut(active_drag.col_idx) {
+                                    *slot = next_w;
+                                }
+                            }
+                        },
+                        ontouchend: move |_| {
+                            if resize_drag().is_some() {
+                                resize_drag.set(None);
+                            }
+                        },
+                        ontouchcancel: move |_| {
+                            if resize_drag().is_some() {
+                                resize_drag.set(None);
+                            }
+                        },
                         tr {
                             if selectable {
                                 th {
@@ -225,6 +245,7 @@ pub fn DataTable(
                                                     role: "separator",
                                                     aria_label: "Resize {header} column",
                                                     class: "cw-col-resizer",
+                                                    style: "touch-action:none;",
                                                     onmousedown: move |evt| {
                                                         evt.prevent_default();
                                                         evt.stop_propagation();
@@ -236,6 +257,20 @@ pub fn DataTable(
                                                             orig_w,
                                                             min_w,
                                                         }));
+                                                    },
+                                                    ontouchstart: move |evt| {
+                                                        if let Some(t) = evt.data().touches().first() {
+                                                            evt.prevent_default();
+                                                            evt.stop_propagation();
+                                                            let start_x = t.client_coordinates().x;
+                                                            let orig_w = col_widths.read().get(idx).copied().unwrap_or(w_px);
+                                                            resize_drag.set(Some(ColResizeDrag {
+                                                                col_idx: idx,
+                                                                start_x,
+                                                                orig_w,
+                                                                min_w,
+                                                            }));
+                                                        }
                                                     },
                                                 }
                                             }

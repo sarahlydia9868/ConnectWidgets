@@ -104,8 +104,8 @@ pub fn RatingControl(
                                 } else {
                                     "padding:2px;cursor:pointer;transition:transform 0.15s ease;"
                                 },
-                                onmouseenter: move |_| {
-                                    if !read_only {
+                                onpointerenter: move |evt| {
+                                    if !read_only && evt.data().pointer_type() == "mouse" {
                                         hovered.set(Some(idx));
                                     }
                                 },

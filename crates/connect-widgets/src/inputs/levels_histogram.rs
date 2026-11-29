@@ -156,7 +156,33 @@ pub fn LevelsHistogram(
 
             div {
                 class: "cw-levels-ramp-wrap",
+                style: "touch-action:none;",
                 onmounted: move |evt| bar_el.set(Some(evt.data())),
+                ontouchmove: move |evt| {
+                    if let (Some((stop, ox, w)), Some(t)) = (drag(), evt.data().touches().first()) {
+                        evt.prevent_default();
+                        let cx = t.client_coordinates().x;
+                        let pct = ((cx - ox) / w.max(1.0)).clamp(0.0, 1.0);
+                        let mut next = live();
+                        match stop {
+                            LevelStop::Black => {
+                                next.black_in = (pct * 255.0).clamp(0.0, (next.white_in - 8.0).max(0.0)).round();
+                            }
+                            LevelStop::White => {
+                                next.white_in = (pct * 255.0).clamp((next.black_in + 8.0).min(255.0), 255.0).round();
+                            }
+                            LevelStop::Gamma => {
+                                let lo = next.black_in / 255.0;
+                                let hi = (next.white_in / 255.0).max(lo + 0.04);
+                                let rel = ((pct - lo) / (hi - lo)).clamp(0.08, 0.92);
+                                next.gamma = (((3.0 - rel * 2.75) * 100.0).round() / 100.0).clamp(0.25, 3.0);
+                            }
+                        }
+                        emit(live, next);
+                    }
+                },
+                ontouchend: move |_| drag.set(None),
+                ontouchcancel: move |_| drag.set(None),
                 div { class: "cw-levels-ramp" }
                 for (st, pos, bg, aria) in [
                     (LevelStop::Black, b_pct, "#0f172a", "Black input point"),
@@ -168,8 +194,19 @@ pub fn LevelsHistogram(
                         r#type: "button",
                         aria_label: "{aria}",
                         class: "cw-levels-handle",
-                        style: "left:{pos:.2}%;background:{bg};",
+                        style: "left:{pos:.2}%;background:{bg};touch-action:none;",
                         onmousedown: move |evt| {
+                            evt.prevent_default();
+                            spawn(async move {
+                                if let Some(el) = bar_el() {
+                                    if let Ok(r) = el.get_client_rect().await {
+                                        drag.set(Some((st, r.origin.x, r.size.width.max(1.0))));
+                                    }
+                                }
+                            });
+                        },
+                        ontouchstart: move |evt| {
+                            evt.stop_propagation();
                             evt.prevent_default();
                             spawn(async move {
                                 if let Some(el) = bar_el() {

@@ -141,7 +141,7 @@ pub fn ImageViewer(
             div {
                 "data-backdrop": "{backdrop().as_str()}",
                 class: "cw-image-stage",
-                style: "height:{safe_h:.0}px;cursor:{cursor_css};",
+                style: "height:{safe_h:.0}px;cursor:{cursor_css};touch-action:none;",
                 onwheel: move |evt| {
                     evt.prevent_default();
                     let dy = evt.data().delta().strip_units().y;
@@ -166,6 +166,47 @@ pub fn ImageViewer(
                 },
                 onmouseup: move |_| drag_origin.set(None),
                 onmouseleave: move |_| drag_origin.set(None),
+                ontouchstart: move |evt| {
+                    let touches = evt.data().touches();
+                    if touches.len() >= 2 {
+                        evt.prevent_default();
+                        let a = touches[0].client_coordinates();
+                        let b = touches[1].client_coordinates();
+                        let dist = (b.x - a.x).hypot(b.y - a.y).max(8.0);
+                        drag_origin.set(Some((-dist, zoom_pct(), 0.0, 0.0)));
+                    } else if let Some(t) = touches.first() {
+                        evt.prevent_default();
+                        let c = t.client_coordinates();
+                        let (ox, oy) = pan();
+                        drag_origin.set(Some((c.x, c.y, ox, oy)));
+                    }
+                },
+                ontouchmove: move |evt| {
+                    let touches = evt.data().touches();
+                    if touches.len() >= 2 {
+                        evt.prevent_default();
+                        let a = touches[0].client_coordinates();
+                        let b = touches[1].client_coordinates();
+                        let dist = (b.x - a.x).hypot(b.y - a.y).max(8.0);
+                        if let Some((neg_d, orig_z, _, _)) = drag_origin() {
+                            if neg_d < 0.0 {
+                                zoom_pct.set((orig_z * (dist / -neg_d)).clamp(25.0, 400.0).round());
+                            } else {
+                                drag_origin.set(Some((-dist, zoom_pct(), 0.0, 0.0)));
+                            }
+                        } else {
+                            drag_origin.set(Some((-dist, zoom_pct(), 0.0, 0.0)));
+                        }
+                    } else if let (Some((sx, sy, ox, oy)), Some(t)) = (drag_origin(), touches.first()) {
+                        if sx >= 0.0 {
+                            evt.prevent_default();
+                            let c = t.client_coordinates();
+                            pan.set((ox + c.x - sx, oy + c.y - sy));
+                        }
+                    }
+                },
+                ontouchend: move |_| drag_origin.set(None),
+                ontouchcancel: move |_| drag_origin.set(None),
                 ondoubleclick: move |_| {
                     zoom_pct.set(100.0);
                     rot_deg.set(0);

@@ -87,12 +87,27 @@ pub fn RotaryKnob(
                 aria_valuenow: "{cur:.1}",
                 title: "Drag vertically to adjust (Shift = fine, Double-click = reset)",
                 class: "cw-knob-dial",
-                style: "width:{size_px}px;height:{size_px}px;",
+                style: "width:{size_px}px;height:{size_px}px;touch-action:none;",
                 onmousedown: move |evt| {
                     evt.prevent_default();
                     let cy = evt.data().client_coordinates().y;
                     drag_start.set(Some((cy, live_val())));
                 },
+                ontouchstart: move |evt| {
+                    if let Some(t) = evt.data().touches().first() {
+                        evt.prevent_default();
+                        drag_start.set(Some((t.client_coordinates().y, live_val())));
+                    }
+                },
+                ontouchmove: move |evt| {
+                    if let (Some((sy, orig)), Some(t)) = (drag_start(), evt.data().touches().first()) {
+                        evt.prevent_default();
+                        let delta = (sy - t.client_coordinates().y) * 0.0065 * span;
+                        emit(live_val, orig + delta);
+                    }
+                },
+                ontouchend: move |_| drag_start.set(None),
+                ontouchcancel: move |_| drag_start.set(None),
                 ondoubleclick: move |_| emit(live_val, reset_val),
                 onkeydown: move |evt| {
                     let step = span * if evt.modifiers().shift() { 0.1 } else { 0.02 };
@@ -221,7 +236,7 @@ pub fn XyVectorPad(
                 aria_label: "{label}",
                 title: "Drag to set 2D vector (Double-click to reset origin)",
                 class: "cw-xypad",
-                style: "width:{size_px}px;height:{size_px}px;",
+                style: "width:{size_px}px;height:{size_px}px;touch-action:none;",
                 onmounted: move |evt| pad_el.set(Some(evt.data())),
                 onmousedown: move |evt| {
                     evt.prevent_default();
@@ -239,6 +254,35 @@ pub fn XyVectorPad(
                         }
                     });
                 },
+                ontouchstart: move |evt| {
+                    if let Some(t) = evt.data().touches().first() {
+                        evt.prevent_default();
+                        let c = t.client_coordinates();
+                        spawn(async move {
+                            if let Some(el) = pad_el() {
+                                if let Ok(r) = el.get_client_rect().await {
+                                    let w = r.size.width.max(1.0);
+                                    let h = r.size.height.max(1.0);
+                                    let tx = ((c.x - r.origin.x) / w).clamp(0.0, 1.0);
+                                    let ty = (1.0 - (c.y - r.origin.y) / h).clamp(0.0, 1.0);
+                                    emit(live_pt, x_range.0 + tx * x_span, y_range.0 + ty * y_span);
+                                    drag_rect.set(Some((r.origin.x, r.origin.y, w, h)));
+                                }
+                            }
+                        });
+                    }
+                },
+                ontouchmove: move |evt| {
+                    if let (Some((ox, oy, w, h)), Some(t)) = (drag_rect(), evt.data().touches().first()) {
+                        evt.prevent_default();
+                        let c = t.client_coordinates();
+                        let tx = ((c.x - ox) / w.max(1.0)).clamp(0.0, 1.0);
+                        let ty = (1.0 - (c.y - oy) / h.max(1.0)).clamp(0.0, 1.0);
+                        emit(live_pt, x_range.0 + tx * x_span, y_range.0 + ty * y_span);
+                    }
+                },
+                ontouchend: move |_| drag_rect.set(None),
+                ontouchcancel: move |_| drag_rect.set(None),
                 ondoubleclick: move |_| emit(live_pt, reset_pt.0, reset_pt.1),
 
                 svg {

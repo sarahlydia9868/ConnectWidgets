@@ -225,10 +225,46 @@ pub fn HsvColorPicker(
 
         div {
             class: "cw-hsv-card",
+            ontouchmove: move |evt| {
+                if !matches!(drag(), HsvDragKind::Idle) {
+                    if let Some(t) = evt.data().touches().first() {
+                        evt.prevent_default();
+                        let c = t.client_coordinates();
+                        let mut next = live();
+                        match drag() {
+                            HsvDragKind::Idle => {}
+                            HsvDragKind::SvPad { ox, oy, w, h } => {
+                                next.s = ((c.x - ox) / w.max(1.0)).clamp(0.0, 1.0);
+                                next.v = (1.0 - (c.y - oy) / h.max(1.0)).clamp(0.0, 1.0);
+                                apply_next(live, next);
+                            }
+                            HsvDragKind::Hue { ox, w } => {
+                                next.h = (((c.x - ox) / w.max(1.0)).clamp(0.0, 1.0) * 359.9).clamp(0.0, 359.9);
+                                apply_next(live, next);
+                            }
+                            HsvDragKind::Alpha { ox, w } => {
+                                next.a = ((c.x - ox) / w.max(1.0)).clamp(0.0, 1.0);
+                                apply_next(live, next);
+                            }
+                        }
+                    }
+                }
+            },
+            ontouchend: move |_| {
+                if !matches!(drag(), HsvDragKind::Idle) {
+                    let committed_hex = live().to_hex();
+                    let mut list = recent.write();
+                    list.retain(|x| !x.eq_ignore_ascii_case(&committed_hex));
+                    list.insert(0, committed_hex);
+                    list.truncate(8);
+                    drag.set(HsvDragKind::Idle);
+                }
+            },
+            ontouchcancel: move |_| drag.set(HsvDragKind::Idle),
             div {
                 aria_label: "2D saturation and value picker",
                 class: "cw-hsv-sv-pad",
-                style: "background-color:{pure_hue_bg};",
+                style: "background-color:{pure_hue_bg};touch-action:none;",
                 onmounted: move |evt| sv_el.set(Some(evt.data())),
                 onmousedown: move |evt| {
                     evt.prevent_default();
@@ -252,6 +288,25 @@ pub fn HsvColorPicker(
                         }
                     });
                 },
+                ontouchstart: move |evt| {
+                    if let Some(t) = evt.data().touches().first() {
+                        evt.prevent_default();
+                        let c = t.client_coordinates();
+                        spawn(async move {
+                            if let Some(el) = sv_el() {
+                                if let Ok(r) = el.get_client_rect().await {
+                                    let w = r.size.width.max(1.0);
+                                    let h = r.size.height.max(1.0);
+                                    let mut next = live();
+                                    next.s = ((c.x - r.origin.x) / w).clamp(0.0, 1.0);
+                                    next.v = (1.0 - (c.y - r.origin.y) / h).clamp(0.0, 1.0);
+                                    apply_next(live, next);
+                                    drag.set(HsvDragKind::SvPad { ox: r.origin.x, oy: r.origin.y, w, h });
+                                }
+                            }
+                        });
+                    }
+                },
                 div { class: "cw-hsv-sv-white" }
                 div { class: "cw-hsv-sv-black" }
                 span {
@@ -274,6 +329,7 @@ pub fn HsvColorPicker(
                     div {
                         aria_label: "Hue slider",
                         class: "cw-hsv-track-hue",
+                        style: "touch-action:none;",
                         onmounted: move |evt| hue_el.set(Some(evt.data())),
                         onmousedown: move |evt| {
                             evt.prevent_default();
@@ -290,6 +346,23 @@ pub fn HsvColorPicker(
                                 }
                             });
                         },
+                        ontouchstart: move |evt| {
+                            if let Some(t) = evt.data().touches().first() {
+                                evt.prevent_default();
+                                let cx = t.client_coordinates().x;
+                                spawn(async move {
+                                    if let Some(el) = hue_el() {
+                                        if let Ok(r) = el.get_client_rect().await {
+                                            let w = r.size.width.max(1.0);
+                                            let mut next = live();
+                                            next.h = (((cx - r.origin.x) / w).clamp(0.0, 1.0) * 359.9).clamp(0.0, 359.9);
+                                            apply_next(live, next);
+                                            drag.set(HsvDragKind::Hue { ox: r.origin.x, w });
+                                        }
+                                    }
+                                });
+                            }
+                        },
                         span {
                             class: "cw-hsv-thumb",
                             style: "left:{(cur.h / 360.0) * 100.0:.1}%;",
@@ -300,6 +373,7 @@ pub fn HsvColorPicker(
                         div {
                             aria_label: "Alpha opacity slider",
                             class: "cw-hsv-track-alpha",
+                            style: "touch-action:none;",
                             onmounted: move |evt| alpha_el.set(Some(evt.data())),
                             onmousedown: move |evt| {
                                 evt.prevent_default();
@@ -316,6 +390,23 @@ pub fn HsvColorPicker(
                                     }
                                 });
                             },
+                            ontouchstart: move |evt| {
+                                if let Some(t) = evt.data().touches().first() {
+                                    evt.prevent_default();
+                                    let cx = t.client_coordinates().x;
+                                    spawn(async move {
+                                        if let Some(el) = alpha_el() {
+                                            if let Ok(r) = el.get_client_rect().await {
+                                                let w = r.size.width.max(1.0);
+                                                let mut next = live();
+                                                next.a = ((cx - r.origin.x) / w).clamp(0.0, 1.0);
+                                                apply_next(live, next);
+                                                drag.set(HsvDragKind::Alpha { ox: r.origin.x, w });
+                                            }
+                                        }
+                                    });
+                                }
+                            },
                             span {
                                 class: "cw-hsv-alpha-fill",
                                 style: "background:{alpha_grad};",
@@ -331,6 +422,7 @@ pub fn HsvColorPicker(
 
             div {
                 class: "cw-row-between",
+                style: "flex-wrap:wrap;gap:8px;",
                 div {
                     class: "cw-row",
                     style: "gap:4px;",
@@ -354,7 +446,7 @@ pub fn HsvColorPicker(
                     aria_label: "Color value readout",
                     value: "{formatted}",
                     class: "cw-input-surface cw-mono cw-text-xs",
-                    style: "height:28px;padding:0 10px;border-radius:8px;width:190px;text-align:right;",
+                    style: "height:28px;padding:0 10px;border-radius:8px;width:min(190px,100%);text-align:right;",
                     onchange: move |evt| {
                         let raw = evt.value();
                         let norm = normalize_hex_with_fallback(&raw, "");

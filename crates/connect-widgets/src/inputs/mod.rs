@@ -4,6 +4,7 @@ pub mod color_studio;
 pub mod fields;
 pub mod form;
 pub mod gradient_editor;
+pub mod gradient_model;
 pub mod harmony_strip;
 pub mod hotkey_recorder;
 pub mod levels_histogram;
