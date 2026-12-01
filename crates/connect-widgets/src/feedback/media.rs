@@ -154,6 +154,9 @@ pub fn FileDropzone(
     #[props(default)] on_files_engine: Option<EventHandler<std::sync::Arc<dyn dioxus::html::FileEngine>>>,
 ) -> Element {
     let mut drag_over = use_signal(|| false);
+    let picker_busy = use_signal(|| false);
+    let use_native_picker = cfg!(all(feature = "desktop", not(target_arch = "wasm32")));
+    let accept_for_click = accept.clone();
     let is_over = drag_over();
     let border_css = if is_over {
         "border:1.5px dashed var(--cw-accent-primary);background:rgba(var(--cw-accent-rgb),0.12);"
@@ -194,22 +197,35 @@ pub fn FileDropzone(
                     }
                 }
             },
-            input {
-                r#type: "file",
-                accept: "{accept}",
-                multiple,
-                directory,
-                style: "position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;",
-                onchange: move |evt| {
-                    if let Some(engine) = evt.files() {
-                        if let Some(first) = engine.files().into_iter().next() {
-                            on_file_selected.call(first);
+            onclick: move |evt| {
+                handle_dropzone_click(
+                    &evt,
+                    picker_busy,
+                    &accept_for_click,
+                    multiple,
+                    directory,
+                    on_file_selected,
+                    on_files_engine,
+                );
+            },
+            if !use_native_picker {
+                input {
+                    r#type: "file",
+                    accept: "{accept}",
+                    multiple,
+                    directory,
+                    style: "position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;",
+                    onchange: move |evt| {
+                        if let Some(engine) = evt.files() {
+                            if let Some(first) = engine.files().into_iter().next() {
+                                on_file_selected.call(first);
+                            }
+                            if let Some(cb_eng) = &on_files_engine {
+                                cb_eng.call(engine);
+                            }
                         }
-                        if let Some(cb_eng) = &on_files_engine {
-                            cb_eng.call(engine);
-                        }
-                    }
-                },
+                    },
+                }
             }
             div {
                 class: if compact { "cw-row" } else { "cw-stack-xs" },
@@ -233,4 +249,48 @@ pub fn FileDropzone(
             }
         }
     }
+}
+
+#[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
+fn handle_dropzone_click(
+    evt: &MouseEvent,
+    mut picker_busy: Signal<bool>,
+    accept: &str,
+    multiple: bool,
+    directory: bool,
+    on_file_selected: EventHandler<String>,
+    on_files_engine: Option<EventHandler<std::sync::Arc<dyn dioxus::html::FileEngine>>>,
+) {
+    evt.prevent_default();
+    if *picker_busy.peek() {
+        return;
+    }
+    picker_busy.set(true);
+    let accept_spec = accept.to_string();
+    spawn(async move {
+        let paths =
+            super::file_picker::pick_dropzone_paths_async(&accept_spec, multiple, directory).await;
+        picker_busy.set(false);
+        if let Some(first) = paths.first() {
+            on_file_selected.call(first.to_string_lossy().into_owned());
+        }
+        if !paths.is_empty() {
+            if let Some(eng_handler) = &on_files_engine {
+                let eng = std::sync::Arc::new(super::file_picker::NativePathsFileEngine::new(paths));
+                eng_handler.call(eng);
+            }
+        }
+    });
+}
+
+#[cfg(not(all(feature = "desktop", not(target_arch = "wasm32"))))]
+fn handle_dropzone_click(
+    _evt: &MouseEvent,
+    _picker_busy: Signal<bool>,
+    _accept: &str,
+    _multiple: bool,
+    _directory: bool,
+    _on_file_selected: EventHandler<String>,
+    _on_files_engine: Option<EventHandler<std::sync::Arc<dyn dioxus::html::FileEngine>>>,
+) {
 }

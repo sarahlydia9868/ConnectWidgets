@@ -12,12 +12,13 @@ full = ["data", "code", "studio"]
 data = []
 code = []
 studio = []
-desktop = ["dioxus/desktop"]
+desktop = ["dioxus/desktop", "dep:rfd"]
 web = ["dioxus/web", "dep:web-sys"]
 mobile = ["dioxus/mobile"]
 
 [dependencies]
 dioxus = { workspace = true, features = ["macro", "signals", "hooks", "html", "document"] }
+rfd = { version = "0.15", optional = true }
 web-sys = { version = "0.3", features = ["Window", "Location", "Storage"], optional = true }
 
 [target.'cfg(target_os = "windows")'.dependencies]

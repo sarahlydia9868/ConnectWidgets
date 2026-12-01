@@ -67,24 +67,27 @@ pub fn use_dialog_focus_trap(is_open: bool) -> String {
                     const getNodes = () => Array.from(root.querySelectorAll(sel));
                     const nodes = getNodes();
                     if (nodes.length > 0) nodes[0].focus(); else root.focus();
-                    root.addEventListener('keydown', (e) => {{
-                        if (e.key !== 'Tab') return;
-                        const list = getNodes();
-                        if (list.length === 0) {{ e.preventDefault(); return; }}
-                        const first = list[0];
-                        const last = list[list.length - 1];
-                        if (e.shiftKey) {{
-                            if (document.activeElement === first || !root.contains(document.activeElement)) {{
-                                e.preventDefault();
-                                last.focus();
+                    if (!root.dataset.cwTrapBound) {{
+                        root.dataset.cwTrapBound = "1";
+                        root.addEventListener('keydown', (e) => {{
+                            if (e.key !== 'Tab') return;
+                            const list = getNodes();
+                            if (list.length === 0) {{ e.preventDefault(); return; }}
+                            const first = list[0];
+                            const last = list[list.length - 1];
+                            if (e.shiftKey) {{
+                                if (document.activeElement === first || !root.contains(document.activeElement)) {{
+                                    e.preventDefault();
+                                    last.focus();
+                                }}
+                            }} else {{
+                                if (document.activeElement === last || !root.contains(document.activeElement)) {{
+                                    e.preventDefault();
+                                    first.focus();
+                                }}
                             }}
-                        }} else {{
-                            if (document.activeElement === last || !root.contains(document.activeElement)) {{
-                                e.preventDefault();
-                                first.focus();
-                            }}
-                        }}
-                    }});
+                        }});
+                    }}
                 }}
                 "#
             ));

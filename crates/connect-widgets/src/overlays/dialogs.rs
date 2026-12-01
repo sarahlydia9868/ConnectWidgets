@@ -13,6 +13,7 @@ pub fn ModalDialog(
     #[props(default)] description: Option<String>,
     #[props(default)] icon: Option<IconName>,
     #[props(default)] footer: Option<Element>,
+    #[props(default = 440.0)] max_width_px: f64,
     children: Element,
 ) -> Element {
     let trap_id = use_dialog_focus_trap(is_open);
@@ -20,6 +21,7 @@ pub fn ModalDialog(
     if !mounted {
         return rsx! {};
     }
+    let safe_max_w = max_width_px.clamp(320.0, 960.0);
     let scrim_cls = if closing { "cw-modal-scrim cw-scrim-out" } else { "cw-modal-scrim cw-anim-fade" };
     let win_cls = if closing { "cw-window cw-window-pop-out cw-stack-md" } else { "cw-window cw-anim-pop cw-stack-md" };
 
@@ -49,7 +51,7 @@ pub fn ModalDialog(
                 aria_modal: "true",
                 aria_label: "{title}",
                 class: "{win_cls}",
-                style: "position:relative;z-index:10;width:100%;max-width:440px;border-radius:24px;padding:22px 24px;",
+                style: "position:relative;z-index:10;width:100%;max-width:{safe_max_w:.0}px;border-radius:24px;padding:22px 24px;",
                 div {
                     class: "cw-row-between",
                     style: "align-items:flex-start;",
