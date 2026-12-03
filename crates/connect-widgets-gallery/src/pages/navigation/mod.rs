@@ -1,8 +1,9 @@
 use connect_widgets::{
-    AnnouncementBar, AppMenuBar, AppMenuEntry, AppTopMenu, BreadcrumbBar, BreadcrumbEntry, Button,
-    ButtonVariant, CommandAction, CommandBar, ControlSize, DockAppItem, DockEdge, FloatingDock,
-    IconName, Pagination, PivotTabs, SectionHeader, SegmentedControl, StatusSegment, StepItem,
-    Stepper, StudioStatusBar, TabOption, TabView, TabViewItem, ToggleSwitch,
+    AnnouncementBar, AppMenuBar, AppMenuEntry, AppTopMenu, BadgeSeverity, BreadcrumbBar,
+    BreadcrumbEntry, Button, ButtonVariant, CommandAction, CommandBar, ControlSize, DockAppItem,
+    DockEdge, FloatingDock, IconName, InfoBadge, Pagination, PivotTabs, SectionHeader,
+    SegmentedControl, StatusSegment, StepItem, Stepper, StudioStatusBar, TabOption, TabView,
+    TabViewItem, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -272,7 +273,14 @@ pub fn NavigationPage() -> Element {
                                     last_cmd.set(id);
                                 })),
                             }
-                            span { class: "cw-mono cw-text-xs cw-text-muted", "{last_cmd}" }
+                            InfoBadge {
+                                value: last_cmd(),
+                                severity: if last_cmd() == "Ready" {
+                                    BadgeSeverity::Success
+                                } else {
+                                    BadgeSeverity::Accent
+                                },
+                            }
                         }
 
                         CommandBar {

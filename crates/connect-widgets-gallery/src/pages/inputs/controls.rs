@@ -1,8 +1,8 @@
 use connect_widgets::{
-    Button, ButtonVariant, Checkbox, ComboBox, ControlSize, DropDownButton, FloatingButton,
-    FloatingButtonMode, HyperlinkButton, IconButton, IconName, MenuActionItem, RadioGroup,
-    RadioOption, RangeSlider, RatingControl, SelectOption, Slider, SplitButton, ToggleButton,
-    ToggleSwitch,
+    BadgeSeverity, Button, ButtonVariant, Checkbox, ComboBox, ControlSize, DropDownButton,
+    FloatingButton, FloatingButtonMode, HyperlinkButton, IconButton, IconName, InfoBadge,
+    MenuActionItem, RadioGroup, RadioOption, RangeSlider, RatingControl, SelectOption, Slider,
+    SplitButton, ToggleButton, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -127,7 +127,14 @@ pub fn BasicControlsSection() -> Element {
                         div {
                             class: "cw-row-between",
                             span { class: "cw-text-xs cw-text-muted", style: "font-weight:600;", "Action" }
-                            span { class: "cw-mono cw-text-xs cw-text-muted", "{float_action_log()}" }
+                            InfoBadge {
+                                value: float_action_log(),
+                                severity: if float_action_log().starts_with("Triggered") {
+                                    BadgeSeverity::Accent
+                                } else {
+                                    BadgeSeverity::Neutral
+                                },
+                            }
                         }
                         div {
                             class: "cw-row-wrap",
@@ -220,7 +227,14 @@ pub fn BasicControlsSection() -> Element {
                     onclick: move |_| split_status.set("Opened Docs".to_string()),
                     "Docs"
                 }
-                span { class: "cw-mono cw-text-xs cw-text-muted", "{split_status}" }
+                InfoBadge {
+                    value: split_status(),
+                    severity: if split_status() == "Ready" || split_status().starts_with("Deployed") {
+                        BadgeSeverity::Success
+                    } else {
+                        BadgeSeverity::Accent
+                    },
+                }
             }
 
             ControlSampleCard {

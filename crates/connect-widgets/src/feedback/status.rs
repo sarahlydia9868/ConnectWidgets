@@ -34,13 +34,13 @@ pub fn InfoBadge(
             "background:rgba(var(--cw-accent-rgb),0.24);border:1px solid rgba(var(--cw-accent-border-rgb),0.5);color:var(--cw-text-primary);"
         }
         BadgeSeverity::Success => {
-            "background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.42);color:#34d399;"
+            "background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.38);color:var(--cw-status-success);"
         }
         BadgeSeverity::Caution => {
-            "background:rgba(245,158,11,0.18);border:1px solid rgba(251,191,36,0.42);color:#fbbf24;"
+            "background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.38);color:var(--cw-status-warning);"
         }
         BadgeSeverity::Critical => {
-            "background:rgba(244,63,94,0.18);border:1px solid rgba(251,113,133,0.45);color:#fb7185;"
+            "background:rgba(244,63,94,0.16);border:1px solid rgba(244,63,94,0.38);color:var(--cw-status-danger);"
         }
     };
 
@@ -66,22 +66,22 @@ pub fn InfoBar(
         StatusSeverity::Informational => (
             "background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.3);",
             IconName::Info,
-            "#38bdf8",
+            "var(--cw-status-info)",
         ),
         StatusSeverity::Success => (
-            "background:rgba(16,185,129,0.1);border:1px solid rgba(52,211,153,0.32);",
+            "background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.32);",
             IconName::CheckCircle,
-            "#34d399",
+            "var(--cw-status-success)",
         ),
         StatusSeverity::Warning => (
-            "background:rgba(245,158,11,0.1);border:1px solid rgba(251,191,36,0.32);",
+            "background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.32);",
             IconName::AlertTriangle,
-            "#fbbf24",
+            "var(--cw-status-warning)",
         ),
         StatusSeverity::Error => (
-            "background:rgba(244,63,94,0.11);border:1px solid rgba(251,113,133,0.34);",
+            "background:rgba(244,63,94,0.11);border:1px solid rgba(244,63,94,0.34);",
             IconName::AlertTriangle,
-            "#fb7185",
+            "var(--cw-status-danger)",
         ),
     };
 

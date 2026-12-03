@@ -1,8 +1,8 @@
 use connect_widgets::{
-    Button, ButtonVariant, CommandPalette, CommandPaletteItem, ContextMenuArea, FlyoutMenuItem,
-    Icon, IconName, MenuFlyout, ModalDialog, PieSliceItem, Popover, RadialPieMenu,
-    RadialPieMenuArea, SectionHeader, ShortcutBinding, ShortcutGroup, ShortcutSheetModal,
-    TeachingTip, Tooltip,
+    BadgeSeverity, Button, ButtonVariant, CommandPalette, CommandPaletteItem, ContextMenuArea,
+    FlyoutMenuItem, Icon, IconName, InfoBadge, MenuFlyout, ModalDialog, PieSliceItem, Popover,
+    RadialPieMenu, RadialPieMenuArea, SectionHeader, ShortcutBinding, ShortcutGroup,
+    ShortcutSheetModal, TeachingTip, Tooltip,
 };
 use dioxus::prelude::*;
 
@@ -76,7 +76,14 @@ pub fn OverlaysPage() -> Element {
                                 onclick: move |_| palette_open.set(true),
                                 "Open CommandPalette"
                             }
-                            span { class: "cw-mono cw-text-xs cw-text-muted", "{ctx_result}" }
+                            InfoBadge {
+                                value: ctx_result(),
+                                severity: match ctx_result().as_str() {
+                                    "Right-click area below" => BadgeSeverity::Neutral,
+                                    "Delete" => BadgeSeverity::Critical,
+                                    _ => BadgeSeverity::Accent,
+                                },
+                            }
                         }
                         ContextMenuArea {
                             items: vec![
@@ -140,7 +147,15 @@ pub fn OverlaysPage() -> Element {
                                 }
                             }
 
-                            span { class: "cw-mono cw-text-xs cw-text-muted", "{menu_result}" }
+                            InfoBadge {
+                                value: menu_result(),
+                                severity: match menu_result().as_str() {
+                                    "None" => BadgeSeverity::Neutral,
+                                    "Dismissed" => BadgeSeverity::Caution,
+                                    "Delete" => BadgeSeverity::Critical,
+                                    _ => BadgeSeverity::Success,
+                                },
+                            }
                         }
 
                         TeachingTip {
@@ -171,7 +186,14 @@ pub fn OverlaysPage() -> Element {
                                 },
                                 "Open RadialPieMenu"
                             }
-                            span { class: "cw-mono cw-text-xs cw-text-muted", "{radial_result}" }
+                            InfoBadge {
+                                value: radial_result(),
+                                severity: match radial_result().as_str() {
+                                    "Right-click area below" => BadgeSeverity::Neutral,
+                                    "Delete" => BadgeSeverity::Critical,
+                                    _ => BadgeSeverity::Accent,
+                                },
+                            }
                         }
                         RadialPieMenuArea {
                             slices: pie_slices.clone(),
