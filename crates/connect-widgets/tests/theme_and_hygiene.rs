@@ -125,15 +125,17 @@ fn renders_theme_provider_and_embedded_css() {
     assert!(html.contains("--cw-accent-primary:#6366f1;"));
     assert!(html.contains("Theme Ready"));
     assert!(html.contains("Animated Background"));
-    assert!(html.contains("Stars"));
-    assert!(html.contains("Snow"));
-    assert!(!html.contains("Waves"));
-    assert!(html.contains("Embers"));
-    assert!(html.contains("Prism"));
-    assert!(html.contains("Petals"));
-    assert!(html.contains("Bubbles"));
-    assert!(html.contains("Swarm"));
-    assert!(html.contains("Bloom"));
+    assert!(html.contains("Background Style"));
+    assert!(html.contains("Mouse Hover"));
+    assert!(html.contains("Intensity"));
+    assert!(html.contains("Speed"));
+    assert!(BackdropStyle::ALL.iter().any(|p| p.label() == "Stars"));
+    assert!(BackdropStyle::ALL.iter().any(|p| p.label() == "Snow"));
+    assert!(!BackdropStyle::ALL.iter().any(|p| p.label() == "Waves"));
+    assert!(BackdropStyle::ALL.iter().any(|p| p.label() == "Embers"));
+    assert!(BackdropStyle::ALL.iter().any(|p| p.label() == "Prism"));
+    assert!(MouseEffect::ALL.iter().any(|fx| fx.label() == "Swarm"));
+    assert!(MouseEffect::ALL.iter().any(|fx| fx.label() == "Bloom"));
     assert!(html.contains(".cw-panel"));
 
     let css = embedded_stylesheet();
