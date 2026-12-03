@@ -1,7 +1,4 @@
-use connect_widgets::{
-    BadgeSeverity, Card, CodeBlock, Icon, IconName, InfoBadge, Panel, TagChip,
-    CONNECT_WIDGETS_VERSION,
-};
+use connect_widgets::{Card, CodeBlock, Icon, IconName, Panel, CONNECT_WIDGETS_VERSION};
 use dioxus::prelude::*;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -141,7 +138,7 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 9] = [
     CategoryMeta {
         id: GalleryPageId::Studio,
         title: "Code & Studio",
-        icon: IconName::Sparkles,
+        icon: IconName::Code,
         controls: &[
             "SyntaxCodeEditor", "CommandTerminal", "EnvVarEditor", "DiffViewer",
             "MarkdownPreview", "CodeBlock", "Kbd", "UndoHistoryPanel", "MacroActionStrip",
@@ -175,26 +172,19 @@ pub fn HomeOverviewPage(on_navigate: EventHandler<GalleryPageId>) -> Element {
         div {
             class: "cw-stack-lg cw-w-full",
             Panel {
-                style: "border-radius:24px;padding:24px 28px;position:relative;overflow:hidden;".to_string(),
-                div {
-                    aria_hidden: "true",
-                    style: "pointer-events:none;position:absolute;top:-110px;right:-90px;width:420px;height:420px;\
-                            border-radius:999px;background:radial-gradient(circle, rgba(var(--cw-accent-rgb), 0.26) 0%, rgba(var(--cw-accent-rgb), 0.09) 42%, transparent 74%);",
-                }
+                style: "border-radius:var(--cw-radius-lg, 16px);padding:22px 24px;".to_string(),
                 div {
                     class: "cw-hero-grid",
                     div {
-                        class: "cw-stack-sm",
-                        div {
-                            class: "cw-row-wrap",
-                            TagChip { label: format!("v{CONNECT_WIDGETS_VERSION}"), selected: true }
-                            TagChip { label: "Dioxus 0.6".to_string() }
-                            TagChip { label: "Desktop · Web · Mobile".to_string() }
-                        }
+                        class: "cw-stack-xs",
                         h1 {
                             class: "cw-text-fg",
-                            style: "font-size:28px;font-weight:800;letter-spacing:-0.025em;margin:2px 0 0;",
+                            style: "font-size:26px;font-weight:800;letter-spacing:-0.025em;margin:0;",
                             "ConnectWidgets"
+                        }
+                        p {
+                            class: "cw-text-xs cw-text-muted cw-tabular",
+                            "v{CONNECT_WIDGETS_VERSION} · Dioxus 0.6 · Desktop, Web, Mobile"
                         }
                     }
 
@@ -212,51 +202,42 @@ pub fn HomeOverviewPage(on_navigate: EventHandler<GalleryPageId>) -> Element {
                 for cat in GALLERY_CATEGORIES.iter() {
                     {
                         let target = cat.id;
-                        let visible_controls: Vec<&str> = cat.controls.iter().take(4).copied().collect();
+                        let visible_controls = cat.controls.iter().take(4).copied().collect::<Vec<_>>().join(", ");
                         let extra = cat.controls.len().saturating_sub(4);
+                        let summary = if extra > 0 {
+                            format!("{visible_controls} +{extra}")
+                        } else {
+                            visible_controls
+                        };
                         rsx! {
                             Card {
                                 key: "{cat.id.as_id()}",
                                 interactive: true,
-                                style: "border-radius:22px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;".to_string(),
+                                style: "border-radius:var(--cw-radius-lg, 16px);padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;".to_string(),
                                 onclick: move |_| on_navigate.call(target),
                                 div {
                                     class: "cw-row-between",
                                     div {
                                         class: "cw-row",
-                                        style: "gap:10px;",
-                                        div {
-                                            style: "width:36px;height:36px;border-radius:12px;background:rgba(var(--cw-accent-rgb),0.16);\
-                                                    border:1px solid rgba(var(--cw-accent-border-rgb),0.36);display:flex;align-items:center;justify-content:center;flex-shrink:0;",
-                                            Icon { name: cat.icon, size: 17, class: "cw-text-accent".to_string() }
-                                        }
+                                        style: "gap:8px;",
+                                        Icon { name: cat.icon, size: 16, class: "cw-text-accent".to_string() }
                                         h3 {
                                             class: "cw-text-base cw-text-fg",
                                             style: "font-weight:700;margin:0;",
                                             "{cat.title}"
                                         }
                                     }
-                                    InfoBadge { value: cat.controls.len().to_string(), severity: BadgeSeverity::Neutral }
+                                    span {
+                                        class: "cw-text-xs cw-text-muted cw-tabular",
+                                        style: "font-weight:600;",
+                                        "{cat.controls.len()}"
+                                    }
                                 }
 
-                                div {
-                                    class: "cw-row-wrap",
-                                    style: "gap:5px;",
-                                    for c in visible_controls {
-                                        span {
-                                            key: "{c}",
-                                            class: "cw-mono cw-text-muted",
-                                            style: "padding:2px 7px;border-radius:7px;font-size:11px;background:var(--cw-bg-subtle);border:1px solid var(--cw-border);",
-                                            "{c}"
-                                        }
-                                    }
-                                    if extra > 0 {
-                                        span {
-                                            class: "cw-mono cw-text-subtle",
-                                            style: "padding:2px 7px;border-radius:7px;font-size:11px;background:var(--cw-bg-subtle);",
-                                            "+{extra}"
-                                        }
-                                    }
+                                p {
+                                    class: "cw-mono cw-text-xs cw-text-muted",
+                                    style: "margin:0;line-height:1.5;",
+                                    "{summary}"
                                 }
                             }
                         }
