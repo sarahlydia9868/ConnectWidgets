@@ -19,8 +19,8 @@ pub use advanced_inputs::{
     TagInput,
 };
 pub use button::{
-    Button, ButtonVariant, ControlSize, DropDownButton, FloatingButton, HyperlinkButton,
-    IconButton, MenuActionItem, SplitButton, ToggleButton,
+    Button, ButtonVariant, ControlSize, DropDownButton, FloatingButton, FloatingButtonMode,
+    HyperlinkButton, IconButton, MenuActionItem, SplitButton, ToggleButton,
 };
 pub use color_studio::{ColorReadoutMode, ColorSwatchPopover, HsvColorPicker, HsvaColor};
 pub use fields::{PasswordBox, SearchBox, TextArea, TextBox};

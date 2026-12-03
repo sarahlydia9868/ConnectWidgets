@@ -3,8 +3,8 @@ use connect_widgets::{
     normalize_range_bounds, sanitize_pin_value, try_append_tag, validate_field,
     validate_form_fields, Button, ButtonVariant, Checkbox, ColorHarmonyStrip, ColorSwatchPicker,
     ColorSwatchPopover, ComboBox, ConnectThemeProvider, ControlSize, DropDownButton,
-    FloatingButton, Form, FormField, HarmonyRule, HotkeyRecorder, IconName, LevelsHistogram,
-    LevelsParams,
+    FloatingButton, FloatingButtonMode, Form, FormField, HarmonyRule, HotkeyRecorder, IconName,
+    LevelsHistogram, LevelsParams,
     MenuActionItem, PinInput, RadioGroup, RadioOption, RangeSlider, RatingControl, RotaryKnob,
     SelectOption, ShortcutChord, Slider, SplitButton, TagInput, TextBox, ToggleButton,
     ToggleSwitch, ValidationRule, XyVectorPad,
@@ -27,6 +27,11 @@ fn InputsShowcase() -> Element {
                 "Bookmarked"
             }
             FloatingButton {
+                label: "Quick Refresh".to_string(),
+                icon: IconName::RotateCcw,
+            }
+            FloatingButton {
+                mode: FloatingButtonMode::Toggle,
                 label: "Quick Palette".to_string(),
                 icon: IconName::Palette,
                 active: true,
@@ -184,6 +189,8 @@ fn renders_all_basic_input_controls() {
     assert!(html.contains("Submit Action"));
     assert!(html.contains("cw-btn-accent"));
     assert!(html.contains("cw-floating-btn"));
+    assert!(html.contains("data-mode=\"action\""));
+    assert!(html.contains("data-mode=\"toggle\""));
     assert!(html.contains("Quick Palette"));
     assert!(html.contains("Auto-save enabled"));
     assert!(html.contains("aria-checked=\"mixed\""));

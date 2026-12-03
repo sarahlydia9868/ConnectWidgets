@@ -271,3 +271,59 @@
   transition: none !important;
   transform: none !important;
 }
+
+/* FloatingButton (Action & Toggle modes) */
+.cw-floating-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  user-select: none;
+  cursor: pointer;
+  background: rgba(14, 16, 28, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  color: var(--cw-text-primary);
+  outline: none;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cw-floating-btn-sm { width: 38px; height: 38px; border-radius: 12px; }
+.cw-floating-btn-md { width: 44px; height: 44px; border-radius: 14px; }
+.cw-floating-btn-lg { width: 52px; height: 52px; border-radius: 16px; }
+.cw-floating-btn:hover:not(:disabled) {
+  background: rgba(24, 27, 44, 0.48);
+  border-color: rgba(255, 255, 255, 0.24);
+  transform: translateY(-1px);
+}
+.cw-floating-btn:active:not(:disabled) { transform: translateY(0.5px) scale(0.96); }
+.cw-floating-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.cw-floating-btn[data-active="true"] {
+  background: rgba(var(--cw-accent-rgb), 0.42);
+  border: 1.5px solid rgba(var(--cw-accent-border-rgb), 0.8);
+  color: var(--cw-on-accent);
+}
+.cw-floating-btn[data-active="true"]:hover:not(:disabled) {
+  background: rgba(var(--cw-accent-rgb), 0.54);
+  border-color: var(--cw-accent-light);
+}
+[data-cw-mode="light"] .cw-floating-btn {
+  background: rgba(255, 255, 255, 0.48);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+[data-cw-mode="light"] .cw-floating-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(15, 23, 42, 0.2);
+}
+[data-cw-mode="light"] .cw-floating-btn[data-active="true"] {
+  background: rgba(var(--cw-accent-rgb), 0.78);
+  border-color: var(--cw-accent-dark);
+  color: var(--cw-on-accent);
+}
+[data-cw-mode="light"] .cw-floating-btn[data-active="true"]:hover:not(:disabled) {
+  background: rgba(var(--cw-accent-rgb), 0.9);
+  border-color: var(--cw-accent-dark);
+}

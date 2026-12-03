@@ -1,7 +1,8 @@
 use connect_widgets::{
     Button, ButtonVariant, Checkbox, ComboBox, ControlSize, DropDownButton, FloatingButton,
-    HyperlinkButton, IconButton, IconName, MenuActionItem, RadioGroup, RadioOption, RangeSlider,
-    RatingControl, SelectOption, Slider, SplitButton, ToggleButton, ToggleSwitch,
+    FloatingButtonMode, HyperlinkButton, IconButton, IconName, MenuActionItem, RadioGroup,
+    RadioOption, RangeSlider, RatingControl, SelectOption, Slider, SplitButton, ToggleButton,
+    ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -13,7 +14,8 @@ pub fn BasicControlsSection() -> Element {
     let mut btn_size = use_signal(|| ControlSize::Md);
     let mut btn_loading = use_signal(|| false);
     let mut bookmarked = use_signal(|| true);
-    let mut active_float = use_signal(|| "palette");
+    let mut float_action_log = use_signal(|| "Click an action".to_string());
+    let mut float_toggles = use_signal(|| vec!["palette".to_string()]);
     let mut split_status = use_signal(|| "Ready".to_string());
 
     let mut checks = use_signal(|| [true, false, true]);
@@ -117,24 +119,71 @@ pub fn BasicControlsSection() -> Element {
 
             ControlSampleCard {
                 title: "FloatingButton".to_string(),
-                code: "FloatingButton {\n    label: \"Palette\".into(),\n    icon: IconName::Palette,\n    active: selected,\n    onclick: move |_| {},\n}".to_string(),
+                code: "FloatingButton { label: \"Refresh\".into(), icon: IconName::RotateCcw, onclick: move |_| {} }\nFloatingButton { mode: FloatingButtonMode::Toggle, label: \"Palette\".into(), icon: IconName::Palette, active: on(), on_toggle: move |v| on.set(v) }".to_string(),
                 div {
-                    class: "cw-row-wrap",
-                    style: "gap:10px;",
-                    for (id, lbl, ic) in [
-                        ("tasks", "Tasks", IconName::CheckCircle),
-                        ("media", "Media", IconName::Volume),
-                        ("effects", "Effects", IconName::Sliders),
-                        ("palette", "Palette", IconName::Palette),
-                        ("alerts", "Alerts", IconName::Bell),
-                        ("display", "Display", IconName::AppWindow),
-                    ] {
-                        FloatingButton {
-                            key: "{id}",
-                            label: lbl.to_string(),
-                            icon: ic,
-                            active: active_float() == id,
-                            onclick: move |_| active_float.set(id),
+                    class: "cw-stack-md cw-w-full",
+                    div {
+                        class: "cw-stack-xs",
+                        div {
+                            class: "cw-row-between",
+                            span { class: "cw-text-xs cw-text-muted", style: "font-weight:600;", "Action" }
+                            span { class: "cw-mono cw-text-xs cw-text-muted", "{float_action_log()}" }
+                        }
+                        div {
+                            class: "cw-row-wrap",
+                            style: "gap:10px;",
+                            for (lbl, ic) in [
+                                ("Refresh", IconName::RotateCcw),
+                                ("Download", IconName::Download),
+                                ("Share", IconName::Send),
+                            ] {
+                                FloatingButton {
+                                    key: "{lbl}",
+                                    mode: FloatingButtonMode::Action,
+                                    label: lbl.to_string(),
+                                    icon: ic,
+                                    onclick: move |_| float_action_log.set(format!("Triggered: {lbl}")),
+                                }
+                            }
+                        }
+                    }
+                    div {
+                        class: "cw-stack-xs",
+                        span { class: "cw-text-xs cw-text-muted", style: "font-weight:600;", "Toggle" }
+                        div {
+                            class: "cw-row-wrap",
+                            style: "gap:10px;",
+                            for (id, lbl, ic) in [
+                                ("tasks", "Tasks", IconName::CheckCircle),
+                                ("media", "Media", IconName::Volume),
+                                ("effects", "Effects", IconName::Sliders),
+                                ("palette", "Palette", IconName::Palette),
+                                ("alerts", "Alerts", IconName::Bell),
+                                ("display", "Display", IconName::AppWindow),
+                            ] {
+                                {
+                                    let is_on = float_toggles.read().iter().any(|x| x == id);
+                                    rsx! {
+                                        FloatingButton {
+                                            key: "{id}",
+                                            mode: FloatingButtonMode::Toggle,
+                                            label: lbl.to_string(),
+                                            icon: ic,
+                                            active: is_on,
+                                            on_toggle: move |next| {
+                                                let mut cur = float_toggles.write();
+                                                if next {
+                                                    if !cur.iter().any(|x| x == id) {
+                                                        cur.push(id.to_string());
+                                                    }
+                                                } else {
+                                                    cur.retain(|x| x != id);
+                                                }
+                                            },
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
