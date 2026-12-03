@@ -232,40 +232,6 @@
   border-color: var(--cw-accent-border);
 }
 
-/* v0.39.0 SpringPhysicsPlayground & ParticleEmitterCard */
-
-.cw-spring-card,
-.cw-emitter-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 18px;
-  background: var(--cw-bg-card);
-  border: 1px solid var(--cw-border);
-  backdrop-filter: blur(var(--cw-surface-blur, 18px));
-}
-
-.cw-spring-stage {
-  position: relative;
-  height: 38px;
-  border-radius: 999px;
-  padding: 0 16px;
-  display: flex;
-  align-items: center;
-  background: rgba(127, 134, 156, 0.12);
-  border: 1px solid var(--cw-border);
-  overflow: hidden;
-}
-
-.cw-spring-puck {
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  background: var(--cw-accent-primary);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--cw-accent-primary) 55%, transparent);
-}
-
 /* v0.40.0 TimelineMarkerBar & SubtitleCueEditor */
 
 .cw-marker-bar,
