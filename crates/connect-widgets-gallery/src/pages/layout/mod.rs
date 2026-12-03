@@ -1,9 +1,8 @@
 pub mod bento_carousel;
 
 use connect_widgets::{
-    Accordion, AccordionItem, AnimatedBackdrop, BackdropSettings, BackdropStyle, Card, Divider,
-    Expander, IconName, MouseEffect, Panel, ResizableSplitPane, SectionHeader, SplitDirection,
-    ToggleSwitch,
+    Accordion, AccordionItem, Card, Divider, DotBackdrop, Expander, IconName, Panel,
+    ResizableSplitPane, SectionHeader, SplitDirection, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -14,9 +13,6 @@ use bento_carousel::LayoutBentoSection;
 pub fn LayoutPage() -> Element {
     let mut split_vert = use_signal(|| false);
     let mut selected_card = use_signal(|| "a");
-    let mut demo_ambient = use_signal(|| true);
-    let mut demo_backdrop = use_signal(|| BackdropStyle::Aurora);
-    let mut demo_mouse = use_signal(|| MouseEffect::Trail);
 
     rsx! {
         div {
@@ -25,92 +21,12 @@ pub fn LayoutPage() -> Element {
 
             SampleGrid {
                 ControlSampleCard {
-                    full_span: true,
-                    title: "AnimatedBackdrop".to_string(),
-                    code: "AnimatedBackdrop {\n    settings: Some(BackdropSettings {\n        ambient_enabled: true,\n        style: BackdropStyle::Snow,\n        ..Default::default()\n    }),\n}".to_string(),
-                    div {
-                        class: "cw-stack-md cw-w-full",
-                        div {
-                            class: "cw-row-between",
-                            style: "gap:12px;flex-wrap:wrap;",
-                            div {
-                                class: "cw-preset-grid",
-                                for preset in BackdropStyle::ALL {
-                                    button {
-                                        key: "{preset.as_id()}",
-                                        r#type: "button",
-                                        aria_pressed: "{demo_backdrop() == preset}",
-                                        class: if demo_backdrop() == preset {
-                                            "cw-btn-accent cw-text-xs"
-                                        } else {
-                                            "cw-btn-standard cw-text-xs"
-                                        },
-                                        style: "height:28px;padding:0 11px;border-radius:8px;font-weight:600;cursor:pointer;",
-                                        onclick: move |_| demo_backdrop.set(preset),
-                                        "{preset.label()}"
-                                    }
-                                }
-                            }
-                            ToggleSwitch {
-                                small: true,
-                                checked: demo_ambient(),
-                                on_label: Some("Ambient".to_string()),
-                                off_label: Some("Ambient".to_string()),
-                                on_toggle: move |v| demo_ambient.set(v),
-                            }
-                        }
-                        div {
-                            class: "cw-preset-grid",
-                            for fx in MouseEffect::ALL {
-                                button {
-                                    key: "{fx.as_id()}",
-                                    r#type: "button",
-                                    aria_pressed: "{demo_mouse() == fx}",
-                                    class: if demo_mouse() == fx {
-                                        "cw-btn-accent cw-text-xs"
-                                    } else {
-                                        "cw-btn-standard cw-text-xs"
-                                    },
-                                    style: "height:26px;padding:0 10px;border-radius:8px;font-weight:600;cursor:pointer;",
-                                    onclick: move |_| demo_mouse.set(fx),
-                                    "{fx.label()}"
-                                }
-                            }
-                        }
-                        div {
-                            style: "position:relative;height:210px;border-radius:18px;overflow:hidden;\
-                                    border:1px solid var(--cw-border);display:flex;align-items:center;\
-                                    justify-content:center;padding:20px;",
-                            AnimatedBackdrop {
-                                settings: Some(BackdropSettings {
-                                    ambient_enabled: demo_ambient(),
-                                    style: demo_backdrop(),
-                                    mouse_effect: demo_mouse(),
-                                    intensity_pct: 84.0,
-                                    speed_pct: 100.0,
-                                    mouse_reactive: true,
-                                    pause_on_blur: true,
-                                }),
-                            }
-                            Panel {
-                                style: "padding:14px 22px;border-radius:14px;".to_string(),
-                                span {
-                                    class: "cw-text-sm cw-text-fg",
-                                    style: "font-weight:700;",
-                                    "{demo_backdrop().label()} · {demo_mouse().label()}"
-                                }
-                            }
-                        }
-                    }
-                }
-
-                ControlSampleCard {
-                    title: "Panel & Card".to_string(),
-                    code: "Panel { \"Elevated Panel\" }\nCard { interactive: true, active: selected, \"Interactive Card\" }".to_string(),
-                    div {
-                        class: "cw-stack-md cw-w-full",
+                    title: "DotBackdrop, Panel & Card".to_string(),
+                    code: "DotBackdrop {\n    Panel { \"Elevated Panel\" }\n    Card { interactive: true, active: selected, \"Interactive Card\" }\n}".to_string(),
+                    DotBackdrop {
+                        class: "cw-stack-md".to_string(),
                         Panel {
-                            style: "padding:16px;".to_string(),
+                            style: "padding:14px 16px;".to_string(),
                             span { class: "cw-text-sm cw-text-fg", style: "font-weight:700;", "Panel" }
                         }
                         div {
@@ -118,14 +34,14 @@ pub fn LayoutPage() -> Element {
                             Card {
                                 interactive: true,
                                 active: selected_card() == "a",
-                                style: "padding:16px;".to_string(),
+                                style: "padding:14px 16px;".to_string(),
                                 onclick: move |_| selected_card.set("a"),
                                 div { class: "cw-text-sm cw-text-fg", style: "font-weight:700;", "Card A" }
                             }
                             Card {
                                 interactive: true,
                                 active: selected_card() == "b",
-                                style: "padding:16px;".to_string(),
+                                style: "padding:14px 16px;".to_string(),
                                 onclick: move |_| selected_card.set("b"),
                                 div { class: "cw-text-sm cw-text-fg", style: "font-weight:700;", "Card B" }
                             }
@@ -135,12 +51,12 @@ pub fn LayoutPage() -> Element {
 
                 ControlSampleCard {
                     title: "Expander & Accordion".to_string(),
-                    code: "Expander {\n    title: \"Details\",\n    default_expanded: true,\n    \"Expanded content\"\n}".to_string(),
+                    code: "Expander {\n    title: \"Surface Options\",\n    default_expanded: true,\n    \"Expanded content\"\n}".to_string(),
                     div {
                         class: "cw-stack-sm cw-w-full",
                         Expander {
                             title: "Surface Options".to_string(),
-                            icon: Some(IconName::Sparkles),
+                            icon: Some(IconName::Sliders),
                             default_expanded: true,
                             "Scoped CSS custom properties adapt across dark and light modes."
                         }
@@ -156,37 +72,41 @@ pub fn LayoutPage() -> Element {
                 }
 
                 ControlSampleCard {
-                    title: "Divider".to_string(),
-                    code: "Divider {}\nDivider { label: Some(\"Section\".into()) }".to_string(),
-                    div {
-                        class: "cw-stack-md cw-w-full",
-                        Divider {}
-                        Divider { label: Some("Section".to_string()) }
-                    }
-                }
-
-                ControlSampleCard {
                     full_span: true,
-                    title: "ResizableSplitPane".to_string(),
-                    code: "ResizableSplitPane {\n    direction: SplitDirection::Horizontal,\n    default_ratio: 0.38,\n    first: rsx! { LeftPane {} },\n    second: rsx! { RightPane {} },\n}".to_string(),
+                    title: "ResizableSplitPane & Divider".to_string(),
+                    code: "ResizableSplitPane {\n    direction: SplitDirection::Horizontal,\n    default_ratio: 0.36,\n    first: rsx! { LeftPane {} },\n    second: rsx! { RightPane {} },\n}".to_string(),
                     div {
                         class: "cw-stack-md cw-w-full",
-                        ToggleSwitch {
-                            small: true,
-                            checked: split_vert(),
-                            on_toggle: move |v| split_vert.set(v),
-                            on_label: Some("Vertical".to_string()),
-                            off_label: Some("Horizontal".to_string()),
+                        div {
+                            class: "cw-row-between",
+                            span { class: "cw-text-xs cw-text-muted", "Drag handle to resize" }
+                            ToggleSwitch {
+                                small: true,
+                                checked: split_vert(),
+                                on_toggle: move |v| split_vert.set(v),
+                                on_label: Some("Vertical".to_string()),
+                                off_label: Some("Horizontal".to_string()),
+                            }
                         }
                         ResizableSplitPane {
                             direction: if split_vert() { SplitDirection::Vertical } else { SplitDirection::Horizontal },
-                            default_ratio: 0.38,
-                            min_height_px: 200,
+                            default_ratio: 0.36,
+                            min_height_px: 180,
                             first: rsx! {
-                                div { class: "cw-text-xs cw-text-fg", style: "font-weight:700;", "Primary Pane" }
+                                div {
+                                    class: "cw-stack-xs",
+                                    div { class: "cw-text-xs cw-text-fg", style: "font-weight:700;", "Primary Pane" }
+                                    Divider {}
+                                    span { class: "cw-text-xs cw-text-muted", "Navigation or inspector list" }
+                                }
                             },
                             second: rsx! {
-                                div { class: "cw-text-xs cw-text-fg", style: "font-weight:700;", "Secondary Pane" }
+                                div {
+                                    class: "cw-stack-xs",
+                                    div { class: "cw-text-xs cw-text-fg", style: "font-weight:700;", "Secondary Pane" }
+                                    Divider { label: Some("Content".to_string()) }
+                                    span { class: "cw-text-xs cw-text-muted", "Main document surface" }
+                                }
                             },
                         }
                     }

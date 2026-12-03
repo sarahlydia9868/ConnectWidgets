@@ -106,9 +106,8 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 9] = [
         title: "Layout & Surfaces",
         icon: IconName::Layers,
         controls: &[
-            "AnimatedBackdrop", "Panel", "Card", "SectionHeader", "Divider", "Expander",
-            "Accordion", "ResizableSplitPane", "Carousel", "BentoGrid",
-            "BentoTile", "ResponsiveViewportFrame", "AspectRatioBox",
+            "AnimatedBackdrop", "DotBackdrop", "Panel", "Card", "SectionHeader", "Divider",
+            "Expander", "Accordion", "ResizableSplitPane", "Carousel", "BentoGrid", "BentoTile",
         ],
     },
     CategoryMeta {

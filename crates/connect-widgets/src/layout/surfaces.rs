@@ -5,6 +5,21 @@ pub fn compute_relative_spot(client: (f64, f64), origin: (f64, f64)) -> (f64, f6
 }
 
 #[component]
+pub fn DotBackdrop(
+    #[props(default)] class: String,
+    #[props(default)] style: String,
+    children: Element,
+) -> Element {
+    rsx! {
+        div {
+            class: "cw-dot-surface {class}",
+            style: "{style}",
+            {children}
+        }
+    }
+}
+
+#[component]
 pub fn Panel(
     #[props(default)] class: String,
     #[props(default)] style: String,

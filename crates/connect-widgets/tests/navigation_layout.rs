@@ -1,12 +1,11 @@
 use connect_widgets::{
     compute_dock_item_scale, compute_relative_spot, compute_split_ratio, resolve_carousel_swipe,
-    resolve_viewport_dimensions, wrap_carousel_index, Accordion, AccordionItem, AnimatedBackdrop,
-    AnnouncementBar, AspectRatioBox, BackdropSettings, BackdropStyle, BentoGrid, BentoTile,
-    BreadcrumbBar, BreadcrumbEntry, Card, Carousel, CarouselSlide, CommandAction, CommandBar,
-    ConnectThemeProvider, DevicePreset, Divider, DockAppItem, DockEdge, Expander, FloatingDock,
-    IconName, MouseEffect, NavGroup, NavItem, NavigationView, Pagination, Panel, PivotTabs,
-    ResizableSplitPane, ResponsiveViewportFrame, SectionHeader, SegmentedControl, SplitDirection,
-    StepItem, Stepper, TabOption, TabView, TabViewItem,
+    wrap_carousel_index, Accordion, AccordionItem, AnimatedBackdrop, AnnouncementBar,
+    BackdropSettings, BackdropStyle, BentoGrid, BentoTile, BreadcrumbBar, BreadcrumbEntry, Card,
+    Carousel, CarouselSlide, CommandAction, CommandBar, ConnectThemeProvider, Divider, DockAppItem,
+    DockEdge, DotBackdrop, Expander, FloatingDock, IconName, MouseEffect, NavGroup, NavItem,
+    NavigationView, Pagination, Panel, PivotTabs, ResizableSplitPane, SectionHeader,
+    SegmentedControl, SplitDirection, StepItem, Stepper, TabOption, TabView, TabViewItem,
 };
 use dioxus::prelude::*;
 
@@ -113,9 +112,8 @@ fn NavLayoutProbe() -> Element {
                     active_id: "code".to_string(),
                     on_select: move |_| {},
                 }
-                ResponsiveViewportFrame {
-                    default_preset: DevicePreset::Mobile,
-                    AspectRatioBox { ratio: 1.5, "Viewport Child" }
+                DotBackdrop {
+                    div { "Dotted Surface Child" }
                 }
                 AnimatedBackdrop {
                     settings: Some(BackdropSettings {
@@ -179,17 +177,8 @@ fn renders_navigation_and_layout_components() {
     assert_eq!(resolve_carousel_swipe(20.0, 44.0), 0);
     assert_eq!(wrap_carousel_index(0, -1, 3), 2);
     assert_eq!(wrap_carousel_index(2, 1, 3), 0);
-    assert_eq!(
-        resolve_viewport_dimensions(DevicePreset::Mobile, false),
-        Some((375, 420))
-    );
-    assert_eq!(
-        resolve_viewport_dimensions(DevicePreset::Mobile, true),
-        Some((420, 375))
-    );
-    assert_eq!(resolve_viewport_dimensions(DevicePreset::Desktop, false), None);
-    assert!(html.contains("Responsive Breakpoint Simulator"));
-    assert!(html.contains("Viewport Child"));
+    assert!(html.contains("cw-dot-surface"));
+    assert!(html.contains("Dotted Surface Child"));
     assert!(html.contains("cw-backdrop-stage"));
     assert!(html.contains("data-ambient=\"true\""));
     assert!(html.contains("data-style=\"aurora\""));
