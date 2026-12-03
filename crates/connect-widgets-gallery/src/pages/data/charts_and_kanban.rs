@@ -13,25 +13,26 @@ pub fn ChartsAndTelemetrySection() -> Element {
         ControlSampleCard {
             full_span: true,
             title: "LineAreaChart, BarChart, DonutChart & GaugeMeter".to_string(),
-            code: "LineAreaChart { title: Some(\"Throughput\".into()), points, unit: \" fps\".into() }\nBarChart { title: Some(\"Pass Budget\".into()), bars, unit: \" ms\".into() }\nDonutChart { title: Some(\"Memory\".into()), slices }".to_string(),
+            code: "LineAreaChart { title: Some(\"Throughput\".into()), points, unit: \" fps\".into(), height_px: 148.0 }\nBarChart { title: Some(\"Pass Budget\".into()), bars, unit: \" ms\".into() }\nDonutChart { title: Some(\"Memory\".into()), slices }".to_string(),
             div {
                 class: "cw-stack-md cw-w-full",
-                LineAreaChart {
-                    title: Some("Frame Throughput".to_string()),
-                    unit: " fps".to_string(),
-                    points: vec![
-                        ChartPoint::new("00s", 58.0),
-                        ChartPoint::new("05s", 60.0),
-                        ChartPoint::new("10s", 59.4),
-                        ChartPoint::new("15s", 61.2),
-                        ChartPoint::new("20s", 60.0),
-                        ChartPoint::new("25s", 62.5),
-                        ChartPoint::new("30s", 60.8),
-                        ChartPoint::new("35s", 63.0),
-                    ],
-                }
                 div {
                     class: "cw-grid-2",
+                    LineAreaChart {
+                        title: Some("Frame Throughput".to_string()),
+                        unit: " fps".to_string(),
+                        height_px: 148.0,
+                        points: vec![
+                            ChartPoint::new("00s", 58.0),
+                            ChartPoint::new("05s", 60.0),
+                            ChartPoint::new("10s", 59.4),
+                            ChartPoint::new("15s", 61.2),
+                            ChartPoint::new("20s", 60.0),
+                            ChartPoint::new("25s", 62.5),
+                            ChartPoint::new("30s", 60.8),
+                            ChartPoint::new("35s", 63.0),
+                        ],
+                    }
                     BarChart {
                         title: Some("Pass Budget".to_string()),
                         unit: " ms".to_string(),
@@ -43,6 +44,9 @@ pub fn ChartsAndTelemetrySection() -> Element {
                             ChartPoint::new("Comp", 0.9),
                         ],
                     }
+                }
+                div {
+                    class: "cw-grid-2",
                     DonutChart {
                         title: Some("Asset Memory".to_string()),
                         center_label: Some("MB".to_string()),
@@ -53,32 +57,24 @@ pub fn ChartsAndTelemetrySection() -> Element {
                             DonutSlice::new("Fonts", 11.0, "#f59e0b"),
                         ],
                     }
-                }
-                div {
-                    class: "cw-grid-3",
-                    GaugeMeter {
-                        label: "GPU Budget".to_string(),
-                        value: 5.4,
-                        min: 0.0,
-                        max: 16.6,
-                        unit: " ms".to_string(),
-                        subtitle: Some("60 FPS".to_string()),
-                    }
-                    GaugeMeter {
-                        label: "VRAM Pool".to_string(),
-                        value: 81.0,
-                        min: 0.0,
-                        max: 100.0,
-                        unit: "%".to_string(),
-                        subtitle: Some("Warning".to_string()),
-                    }
-                    GaugeMeter {
-                        label: "DSP Headroom".to_string(),
-                        value: 34.0,
-                        min: 0.0,
-                        max: 100.0,
-                        unit: "%".to_string(),
-                        subtitle: Some("Nominal".to_string()),
+                    div {
+                        class: "cw-grid-2",
+                        GaugeMeter {
+                            label: "GPU Budget".to_string(),
+                            value: 5.4,
+                            min: 0.0,
+                            max: 16.6,
+                            unit: " ms".to_string(),
+                            subtitle: Some("60 FPS".to_string()),
+                        }
+                        GaugeMeter {
+                            label: "VRAM Pool".to_string(),
+                            value: 81.0,
+                            min: 0.0,
+                            max: 100.0,
+                            unit: "%".to_string(),
+                            subtitle: Some("Warning".to_string()),
+                        }
                     }
                 }
             }
@@ -118,7 +114,7 @@ pub fn ChartsAndTelemetrySection() -> Element {
                         TimelineItem::new("e2", "Keyboard Navigation Verified", "12m ago")
                             .with_description("Focus rings and Escape dismissal active.")
                             .with_severity(BadgeSeverity::Accent)
-                            .with_icon(IconName::Sparkles),
+                            .with_icon(IconName::CheckCircle),
                         TimelineItem::new("e3", "Workspace Hygiene Check", "28m ago")
                             .with_description("All source modules within 560-line modular cap.")
                             .with_severity(BadgeSeverity::Neutral),

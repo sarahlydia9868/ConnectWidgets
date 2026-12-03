@@ -95,7 +95,7 @@ pub fn RadarMetricsDemoSection() -> Element {
                     title: Some("Runtime Telemetry".to_string()),
                     axes,
                     series,
-                    size_px: 248,
+                    size_px: 196,
                 }
                 SparkBarList {
                     title: Some("Frame Budget (3.42 ms)".to_string()),
