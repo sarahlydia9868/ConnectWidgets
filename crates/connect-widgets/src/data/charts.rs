@@ -67,13 +67,13 @@ pub fn LineAreaChart(
     #[props(default)] title: Option<String>,
     points: Vec<ChartPoint>,
     #[props(default)] unit: String,
-    #[props(default = 200.0)] height_px: f64,
+    #[props(default = 156.0)] height_px: f64,
 ) -> Element {
     let mut hovered_idx: Signal<Option<usize>> = use_signal(|| None);
-    let vb_w = 520.0;
-    let vb_h = height_px.max(130.0);
-    let pad_x = 26.0;
-    let pad_y = 22.0;
+    let vb_w = 480.0;
+    let vb_h = height_px.clamp(110.0, 260.0);
+    let pad_x = 22.0;
+    let pad_y = 18.0;
     let (line_d, area_d, coords) = build_area_chart_geometry(&points, vb_w, vb_h, pad_x, pad_y);
     let cur_h = hovered_idx();
 
@@ -106,6 +106,7 @@ pub fn LineAreaChart(
             svg {
                 "aria-label": "Interactive line area chart",
                 class: "cw-chart-svg",
+                style: "height:{vb_h:.0}px;",
                 view_box: "0 0 {vb_w:.0} {vb_h:.0}",
                 onmouseleave: move |_| hovered_idx.set(None),
                 defs {

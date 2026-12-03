@@ -73,7 +73,7 @@
 .cw-dock-float-btn {
   padding: 2px;
   border-radius: 5px;
-  color: var(--cw-text-subtle);
+  color: var(--cw-text-muted);
   cursor: pointer;
   display: inline-flex;
 }
@@ -124,7 +124,7 @@
   background: var(--cw-bg-subtle);
   border: 1px solid var(--cw-border);
   cursor: pointer;
-  transition: all 0.12s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.12s ease;
 }
 
 .cw-dock-compass-target[data-hovered="true"] {

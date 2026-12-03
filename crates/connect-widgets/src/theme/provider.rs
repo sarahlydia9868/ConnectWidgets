@@ -23,34 +23,48 @@ const BACKDROP_CSS: &str = include_str!("../../assets/backdrop.css");
 const CONTROLS_CSS: &str = include_str!("../../assets/controls.css");
 #[cfg(feature = "studio")]
 const TIMELINE_CSS: &str = include_str!("../../assets/timeline.css");
-#[cfg(feature = "studio")]
-const STUDIO_CSS: &str = include_str!("../../assets/studio.css");
 const STUDIO_PANELS_CSS: &str = include_str!("../../assets/studio_panels.css");
 const COLOR_STUDIO_CSS: &str = include_str!("../../assets/color_studio.css");
 #[cfg(feature = "studio")]
 const NODE_GRAPH_CSS: &str = include_str!("../../assets/node_graph.css");
 const STUDIO_SHELL_CSS: &str = include_str!("../../assets/studio_shell.css");
+#[cfg(feature = "data")]
 const DATA_MEDIA_CSS: &str = include_str!("../../assets/data_media.css");
+#[cfg(feature = "data")]
 const EXPLORER_MEDIA_CSS: &str = include_str!("../../assets/explorer_media.css");
+#[cfg(feature = "data")]
 const HEX_VIEWER_CSS: &str = include_str!("../../assets/hex_viewer.css");
 const STUDIO_EXTRA_CSS: &str = include_str!("../../assets/studio_extra.css");
 const STUDIO_PRO_CSS: &str = include_str!("../../assets/studio_pro.css");
 const STUDIO_WIDGETS_CSS: &str = include_str!("../../assets/studio_widgets.css");
 
 pub fn embedded_stylesheet() -> String {
-    let base = format!(
-        "{TOKENS_CSS}\n{SURFACES_CSS}\n{KEYFRAMES_CSS}\n{LAYOUT_CSS}\n{DOCK_CSS}\n{BACKDROP_CSS}\n\
-         {CONTROLS_CSS}\n{STUDIO_PANELS_CSS}\n{COLOR_STUDIO_CSS}\n{STUDIO_SHELL_CSS}\n\
-         {DATA_MEDIA_CSS}\n{EXPLORER_MEDIA_CSS}\n{HEX_VIEWER_CSS}\n{STUDIO_EXTRA_CSS}\n{STUDIO_PRO_CSS}\n{STUDIO_WIDGETS_CSS}"
-    );
-    #[cfg(feature = "studio")]
-    {
-        format!("{base}\n{TIMELINE_CSS}\n{STUDIO_CSS}\n{NODE_GRAPH_CSS}")
-    }
-    #[cfg(not(feature = "studio"))]
-    {
-        base
-    }
+    let parts: &[&str] = &[
+        TOKENS_CSS,
+        SURFACES_CSS,
+        KEYFRAMES_CSS,
+        LAYOUT_CSS,
+        DOCK_CSS,
+        BACKDROP_CSS,
+        CONTROLS_CSS,
+        STUDIO_PANELS_CSS,
+        COLOR_STUDIO_CSS,
+        STUDIO_SHELL_CSS,
+        STUDIO_EXTRA_CSS,
+        STUDIO_PRO_CSS,
+        STUDIO_WIDGETS_CSS,
+        #[cfg(feature = "data")]
+        DATA_MEDIA_CSS,
+        #[cfg(feature = "data")]
+        EXPLORER_MEDIA_CSS,
+        #[cfg(feature = "data")]
+        HEX_VIEWER_CSS,
+        #[cfg(feature = "studio")]
+        TIMELINE_CSS,
+        #[cfg(feature = "studio")]
+        NODE_GRAPH_CSS,
+    ];
+    parts.join("\n")
 }
 
 #[derive(Clone, Copy)]

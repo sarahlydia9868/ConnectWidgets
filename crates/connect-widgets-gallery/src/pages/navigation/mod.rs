@@ -1,8 +1,9 @@
 use connect_widgets::{
-    AnnouncementBar, AppMenuBar, AppMenuEntry, AppTopMenu, BreadcrumbBar, BreadcrumbEntry, Button,
-    ButtonVariant, CommandAction, CommandBar, ControlSize, DockAppItem, DockEdge, FloatingDock,
-    IconName, Pagination, PivotTabs, SectionHeader, SegmentedControl, StatusSegment, StepItem,
-    Stepper, StudioStatusBar, TabOption, TabView, TabViewItem, ToggleDock, ToggleSwitch,
+    AnnouncementBar, AppMenuBar, AppMenuEntry, AppTopMenu, BadgeSeverity, BreadcrumbBar,
+    BreadcrumbEntry, Button, ButtonVariant, CommandAction, CommandBar, ControlSize, DockAppItem,
+    DockEdge, FloatingDock, IconName, InfoBadge, Pagination, PivotTabs, SectionHeader,
+    SegmentedControl, StatusSegment, StepItem, Stepper, StudioStatusBar, TabOption, TabView,
+    TabViewItem, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -29,8 +30,6 @@ pub fn NavigationPage() -> Element {
     let mut snap_checked = use_signal(|| true);
     let mut dock_active = use_signal(|| "code".to_string());
     let mut dock_edge = use_signal(|| DockEdge::Bottom);
-    let mut tool_selected = use_signal(|| vec!["snap".to_string(), "guides".to_string()]);
-    let mut tool_vertical = use_signal(|| false);
 
     let current_buf = tabs
         .read()
@@ -274,7 +273,14 @@ pub fn NavigationPage() -> Element {
                                     last_cmd.set(id);
                                 })),
                             }
-                            span { class: "cw-mono cw-text-xs cw-text-muted", "{last_cmd}" }
+                            InfoBadge {
+                                value: last_cmd(),
+                                severity: if last_cmd() == "Ready" {
+                                    BadgeSeverity::Success
+                                } else {
+                                    BadgeSeverity::Accent
+                                },
+                            }
                         }
 
                         CommandBar {
@@ -342,53 +348,6 @@ pub fn NavigationPage() -> Element {
                                     };
                                     dock_edge.set(next);
                                 },
-                            }
-                        }
-                    }
-                }
-
-                ControlSampleCard {
-                    full_span: true,
-                    title: "ToggleDock".to_string(),
-                    code: "ToggleDock {\n    vertical: tool_vertical(),\n    items,\n    selected_ids: tool_selected(),\n    on_change: Some(EventHandler::new(move |next| tool_selected.set(next))),\n}".to_string(),
-                    div {
-                        class: "cw-stack-md cw-w-full",
-                        div {
-                            style: "display:flex;align-items:center;min-height:80px;padding:8px 0 4px;width:100%;min-width:0;",
-                            ToggleDock {
-                                vertical: tool_vertical(),
-                                items: vec![
-                                    DockAppItem::new("select", "Select", IconName::MousePointer).with_shortcut("V"),
-                                    DockAppItem::new("layers", "Layers", IconName::Layers).with_shortcut("L"),
-                                    DockAppItem::new("snap", "Snap", IconName::Compass)
-                                        .with_shortcut("S")
-                                        .with_divider_before(),
-                                    DockAppItem::new("guides", "Guides", IconName::Eye).with_shortcut("G"),
-                                    DockAppItem::new("onion", "Onion", IconName::Sparkles).with_shortcut("O"),
-                                    DockAppItem::new("lock", "Lock", IconName::Lock)
-                                        .with_shortcut("X")
-                                        .with_divider_before(),
-                                ],
-                                selected_ids: tool_selected(),
-                                on_change: Some(EventHandler::new(move |next| tool_selected.set(next))),
-                            }
-                        }
-                        div {
-                            class: "cw-row-between",
-                            span {
-                                class: "cw-mono cw-text-xs cw-text-muted",
-                                if tool_selected().is_empty() {
-                                    "Selected: None"
-                                } else {
-                                    "Selected: {tool_selected().join(\", \")}"
-                                }
-                            }
-                            ToggleSwitch {
-                                small: true,
-                                checked: tool_vertical(),
-                                on_toggle: move |v| tool_vertical.set(v),
-                                on_label: Some("Vertical".to_string()),
-                                off_label: Some("Horizontal".to_string()),
                             }
                         }
                     }

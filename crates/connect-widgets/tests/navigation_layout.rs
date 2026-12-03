@@ -1,13 +1,11 @@
 use connect_widgets::{
     compute_dock_item_scale, compute_relative_spot, compute_split_ratio, resolve_carousel_swipe,
-    resolve_viewport_dimensions, toggle_dock_selection, wrap_carousel_index, Accordion,
-    AccordionItem, AnimatedBackdrop, AnnouncementBar, AspectRatioBox, BackdropSettings,
-    BackdropStyle, BentoGrid, BentoTile, BreadcrumbBar, BreadcrumbEntry, Card, Carousel,
-    CarouselSlide, CommandAction, CommandBar, ConnectThemeProvider, DevicePreset, Divider,
-    DockAppItem, DockEdge, Expander, FloatingDock, IconName, MouseEffect, NavGroup, NavItem,
-    NavigationView, Pagination, Panel, PivotTabs, ResizableSplitPane, ResponsiveViewportFrame,
-    SectionHeader, SegmentedControl, SplitDirection, SplitView, StepItem, Stepper, TabOption,
-    TabView, TabViewItem, ToggleDock,
+    wrap_carousel_index, Accordion, AccordionItem, AnimatedBackdrop, AnnouncementBar,
+    BackdropSettings, BackdropStyle, BentoGrid, BentoTile, BreadcrumbBar, BreadcrumbEntry, Card,
+    Carousel, CarouselSlide, CommandAction, CommandBar, ConnectThemeProvider, Divider, DockAppItem,
+    DockEdge, DotBackdrop, Expander, FloatingDock, IconName, MouseEffect, NavGroup, NavItem,
+    NavigationView, Pagination, Panel, PivotTabs, ResizableSplitPane, SectionHeader,
+    SegmentedControl, SplitDirection, StepItem, Stepper, TabOption, TabView, TabViewItem,
 };
 use dioxus::prelude::*;
 
@@ -69,11 +67,6 @@ fn NavLayoutProbe() -> Element {
                     items: vec![AccordionItem::new("sec", "Transport Security", "TLS 1.3 enabled")],
                     default_open_id: Some("sec".to_string()),
                 }
-                SplitView {
-                    pane_open: true,
-                    pane: rsx! { div { "Explorer Pane" } },
-                    div { "Main Pane" }
-                }
                 Stepper {
                     current_step: 1,
                     steps: vec![
@@ -119,17 +112,8 @@ fn NavLayoutProbe() -> Element {
                     active_id: "code".to_string(),
                     on_select: move |_| {},
                 }
-                ToggleDock {
-                    items: vec![
-                        DockAppItem::new("snap", "Snap", IconName::Compass).with_shortcut("S"),
-                        DockAppItem::new("guides", "Guides", IconName::Eye)
-                            .with_divider_before(),
-                    ],
-                    selected_ids: vec!["snap".to_string(), "guides".to_string()],
-                }
-                ResponsiveViewportFrame {
-                    default_preset: DevicePreset::Mobile,
-                    AspectRatioBox { ratio: 1.5, "Viewport Child" }
+                DotBackdrop {
+                    div { "Dotted Surface Child" }
                 }
                 AnimatedBackdrop {
                     settings: Some(BackdropSettings {
@@ -175,7 +159,6 @@ fn renders_navigation_and_layout_components() {
     assert!(html.contains("cw-tab-chip"));
     assert!(html.contains("Buffer Ready"));
     assert!(html.contains("Surface Elevation"));
-    assert!(html.contains("Explorer Pane"));
     assert!(html.contains("Embed stylesheet"));
     assert!(html.contains("Draggable Left"));
     assert!(html.contains("Slide Alpha"));
@@ -185,16 +168,7 @@ fn renders_navigation_and_layout_components() {
     assert!(html.contains("data-vertical=\"true\""));
     assert!(html.contains("data-edge=\"right\""));
     assert!(html.contains("cw-floating-dock-sep"));
-    assert!(html.contains("Multi-select tool dock"));
     assert!(html.contains("Alerts"));
-    assert_eq!(
-        toggle_dock_selection(&["snap".to_string()], "guides"),
-        vec!["snap".to_string(), "guides".to_string()]
-    );
-    assert_eq!(
-        toggle_dock_selection(&["snap".to_string(), "guides".to_string()], "snap"),
-        vec!["guides".to_string()]
-    );
     assert_eq!(compute_dock_item_scale(2, Some(2)), (1.22, -7.0));
     assert_eq!(compute_dock_item_scale(1, Some(2)), (1.10, -3.0));
     assert_eq!(compute_dock_item_scale(5, None), (1.0, 0.0));
@@ -203,17 +177,8 @@ fn renders_navigation_and_layout_components() {
     assert_eq!(resolve_carousel_swipe(20.0, 44.0), 0);
     assert_eq!(wrap_carousel_index(0, -1, 3), 2);
     assert_eq!(wrap_carousel_index(2, 1, 3), 0);
-    assert_eq!(
-        resolve_viewport_dimensions(DevicePreset::Mobile, false),
-        Some((375, 420))
-    );
-    assert_eq!(
-        resolve_viewport_dimensions(DevicePreset::Mobile, true),
-        Some((420, 375))
-    );
-    assert_eq!(resolve_viewport_dimensions(DevicePreset::Desktop, false), None);
-    assert!(html.contains("Responsive Breakpoint Simulator"));
-    assert!(html.contains("Viewport Child"));
+    assert!(html.contains("cw-dot-surface"));
+    assert!(html.contains("Dotted Surface Child"));
     assert!(html.contains("cw-backdrop-stage"));
     assert!(html.contains("data-ambient=\"true\""));
     assert!(html.contains("data-style=\"aurora\""));

@@ -42,7 +42,7 @@ pub fn ControlSampleCard(
             }
 
             Card {
-                style: "border-radius:24px;".to_string(),
+                style: "border-radius:var(--cw-radius-lg, 16px);".to_string(),
                 div {
                     "data-has-props": "{has_props}",
                     class: "cw-sample-split",
@@ -53,7 +53,7 @@ pub fn ControlSampleCard(
                     if let Some(opts) = options_slot {
                         div {
                             class: "cw-sample-props",
-                            div { class: "cw-label-caps", "Properties" }
+                            div { class: "cw-text-xs cw-text-muted", style: "font-weight:600;", "Properties" }
                             {opts}
                         }
                     }
@@ -62,7 +62,7 @@ pub fn ControlSampleCard(
                 Expander {
                     title: "Source Code".to_string(),
                     icon: Some(IconName::Code),
-                    style: "border-left:0;border-right:0;border-bottom:0;border-top-left-radius:0;border-top-right-radius:0;border-bottom-left-radius:24px;border-bottom-right-radius:24px;box-shadow:none;".to_string(),
+                    style: "border-left:0;border-right:0;border-bottom:0;border-top-left-radius:0;border-top-right-radius:0;border-bottom-left-radius:var(--cw-radius-lg, 16px);border-bottom-right-radius:var(--cw-radius-lg, 16px);box-shadow:none;".to_string(),
                     CodeBlock {
                         code: code,
                         language: "rust".to_string(),

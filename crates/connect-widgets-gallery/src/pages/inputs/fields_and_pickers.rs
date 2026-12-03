@@ -1,7 +1,7 @@
 use connect_widgets::{
     validate_field, ActivityHeatmap, AutoSuggestBox, Button, ButtonVariant, CalendarView,
-    ControlSize, DatePicker, DateRangePicker, DateRangeValue, FloatingDateTimePicker, Form,
-    FormField, HeatmapDay, IconName, Kbd, NumberBox, PasswordBox, PinInput, Select, SelectOption,
+    ComboBox, ControlSize, DatePicker, DateRangePicker, DateRangeValue, FloatingDateTimePicker,
+    Form, FormField, HeatmapDay, IconName, Kbd, NumberBox, PasswordBox, PinInput, SelectOption,
     SuggestionItem, TagInput, TextArea, TextBox, TimePicker, ToggleSwitch, ValidationRule,
 };
 use dioxus::prelude::*;
@@ -122,7 +122,7 @@ pub fn FieldsAndPickersSection() -> Element {
                         }
                         FormField {
                             label: "Release Channel".to_string(),
-                            Select {
+                            ComboBox {
                                 options: vec![
                                     SelectOption::new("stable", "Stable"),
                                     SelectOption::new("beta", "Beta"),

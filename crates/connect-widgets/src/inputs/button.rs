@@ -153,6 +153,61 @@ pub fn IconButton(
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum FloatingButtonMode {
+    #[default]
+    Action,
+    Toggle,
+}
+
+#[component]
+pub fn FloatingButton(
+    label: String,
+    icon: IconName,
+    #[props(default)] mode: FloatingButtonMode,
+    #[props(default)] size: ControlSize,
+    #[props(default = false)] active: bool,
+    #[props(default = false)] disabled: bool,
+    #[props(default)] class: String,
+    #[props(default)] on_toggle: Option<EventHandler<bool>>,
+    #[props(default)] onclick: Option<EventHandler<MouseEvent>>,
+) -> Element {
+    let (size_cls, icon_px) = match size {
+        ControlSize::Sm => ("cw-floating-btn-sm", 16),
+        ControlSize::Md => ("cw-floating-btn-md", 18),
+        ControlSize::Lg => ("cw-floating-btn-lg", 20),
+    };
+    let is_toggle = mode == FloatingButtonMode::Toggle;
+    let is_active = is_toggle && active;
+    let mode_str = if is_toggle { "toggle" } else { "action" };
+
+    rsx! {
+        button {
+            r#type: "button",
+            aria_label: "{label}",
+            aria_pressed: if is_toggle { Some(if active { "true" } else { "false" }) } else { None },
+            title: "{label}",
+            "data-mode": "{mode_str}",
+            "data-active": "{is_active}",
+            disabled: disabled,
+            class: "cw-floating-btn {size_cls} {class}",
+            onclick: move |evt| {
+                if !disabled {
+                    if is_toggle {
+                        if let Some(cb) = &on_toggle {
+                            cb.call(!active);
+                        }
+                    }
+                    if let Some(handler) = &onclick {
+                        handler.call(evt);
+                    }
+                }
+            },
+            Icon { name: icon, size: icon_px }
+        }
+    }
+}
+
 #[component]
 pub fn ToggleButton(
     pressed: bool,

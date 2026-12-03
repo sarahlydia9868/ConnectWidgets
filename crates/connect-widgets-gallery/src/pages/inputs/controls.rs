@@ -1,8 +1,8 @@
 use connect_widgets::{
-    Button, ButtonVariant, Checkbox, ComboBox, ControlSize, DropDownButton, HyperlinkButton,
-    IconButton, IconName, MenuActionItem, MorphButtonState, MorphingButton, RadioGroup,
-    RadioOption, RangeSlider, RatingControl, SelectOption, Slider, SplitButton, ToggleButton,
-    ToggleSwitch,
+    BadgeSeverity, Button, ButtonVariant, Checkbox, ComboBox, ControlSize, DropDownButton,
+    FloatingButton, FloatingButtonMode, HyperlinkButton, IconButton, IconName, InfoBadge,
+    MenuActionItem, RadioGroup, RadioOption, RangeSlider, RatingControl, SelectOption, Slider,
+    SplitButton, ToggleButton, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -13,8 +13,9 @@ pub fn BasicControlsSection() -> Element {
     let mut btn_variant = use_signal(|| ButtonVariant::Accent);
     let mut btn_size = use_signal(|| ControlSize::Md);
     let mut btn_loading = use_signal(|| false);
-    let mut morph_state = use_signal(MorphButtonState::default);
     let mut bookmarked = use_signal(|| true);
+    let mut float_action_log = use_signal(|| "Click an action".to_string());
+    let mut float_toggles = use_signal(|| vec!["palette".to_string()]);
     let mut split_status = use_signal(|| "Ready".to_string());
 
     let mut checks = use_signal(|| [true, false, true]);
@@ -117,48 +118,78 @@ pub fn BasicControlsSection() -> Element {
             }
 
             ControlSampleCard {
-                title: "MorphingButton".to_string(),
-                code: "MorphingButton {\n    state: morph_state(),\n    idle_label: \"Publish\".into(),\n    loading_label: \"Building...\".into(),\n    success_label: \"Published\".into(),\n    onclick: move |_| trigger_build(),\n}".to_string(),
+                title: "FloatingButton".to_string(),
+                code: "FloatingButton { label: \"Refresh\".into(), icon: IconName::RotateCcw, onclick: move |_| {} }\nFloatingButton { mode: FloatingButtonMode::Toggle, label: \"Palette\".into(), icon: IconName::Palette, active: on(), on_toggle: move |v| on.set(v) }".to_string(),
                 div {
-                    class: "cw-stack-sm cw-w-full",
+                    class: "cw-stack-md cw-w-full",
                     div {
-                        class: "cw-row-wrap",
-                        MorphingButton {
-                            state: morph_state(),
-                            idle_label: "Publish Release".to_string(),
-                            loading_label: "Compiling...".to_string(),
-                            success_label: "Published".to_string(),
-                            error_label: "Failed · Retry".to_string(),
-                            idle_icon: Some(IconName::Rocket),
-                            onclick: move |_| {
-                                let next = match morph_state() {
-                                    MorphButtonState::Idle => MorphButtonState::Loading,
-                                    MorphButtonState::Loading => MorphButtonState::Success,
-                                    MorphButtonState::Success => MorphButtonState::Idle,
-                                    MorphButtonState::Error => MorphButtonState::Loading,
-                                };
-                                morph_state.set(next);
-                            },
+                        class: "cw-stack-xs",
+                        div {
+                            class: "cw-row-between",
+                            span { class: "cw-text-xs cw-text-muted", style: "font-weight:600;", "Action" }
+                            InfoBadge {
+                                value: float_action_log(),
+                                severity: if float_action_log().starts_with("Triggered") {
+                                    BadgeSeverity::Accent
+                                } else {
+                                    BadgeSeverity::Neutral
+                                },
+                            }
+                        }
+                        div {
+                            class: "cw-row-wrap",
+                            style: "gap:10px;",
+                            for (lbl, ic) in [
+                                ("Refresh", IconName::RotateCcw),
+                                ("Download", IconName::Download),
+                                ("Share", IconName::Send),
+                            ] {
+                                FloatingButton {
+                                    key: "{lbl}",
+                                    mode: FloatingButtonMode::Action,
+                                    label: lbl.to_string(),
+                                    icon: ic,
+                                    onclick: move |_| float_action_log.set(format!("Triggered: {lbl}")),
+                                }
+                            }
                         }
                     }
                     div {
-                        class: "cw-row-wrap",
-                        for (st, lbl) in [
-                            (MorphButtonState::Idle, "Idle"),
-                            (MorphButtonState::Loading, "Loading"),
-                            (MorphButtonState::Success, "Success"),
-                            (MorphButtonState::Error, "Error"),
-                        ] {
-                            Button {
-                                key: "{lbl}",
-                                size: ControlSize::Sm,
-                                variant: if morph_state() == st {
-                                    ButtonVariant::Accent
-                                } else {
-                                    ButtonVariant::Standard
-                                },
-                                onclick: move |_| morph_state.set(st),
-                                "{lbl}"
+                        class: "cw-stack-xs",
+                        span { class: "cw-text-xs cw-text-muted", style: "font-weight:600;", "Toggle" }
+                        div {
+                            class: "cw-row-wrap",
+                            style: "gap:10px;",
+                            for (id, lbl, ic) in [
+                                ("tasks", "Tasks", IconName::CheckCircle),
+                                ("media", "Media", IconName::Volume),
+                                ("effects", "Effects", IconName::Sliders),
+                                ("palette", "Palette", IconName::Palette),
+                                ("alerts", "Alerts", IconName::Bell),
+                                ("display", "Display", IconName::AppWindow),
+                            ] {
+                                {
+                                    let is_on = float_toggles.read().iter().any(|x| x == id);
+                                    rsx! {
+                                        FloatingButton {
+                                            key: "{id}",
+                                            mode: FloatingButtonMode::Toggle,
+                                            label: lbl.to_string(),
+                                            icon: ic,
+                                            active: is_on,
+                                            on_toggle: move |next| {
+                                                let mut cur = float_toggles.write();
+                                                if next {
+                                                    if !cur.iter().any(|x| x == id) {
+                                                        cur.push(id.to_string());
+                                                    }
+                                                } else {
+                                                    cur.retain(|x| x != id);
+                                                }
+                                            },
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -196,7 +227,14 @@ pub fn BasicControlsSection() -> Element {
                     onclick: move |_| split_status.set("Opened Docs".to_string()),
                     "Docs"
                 }
-                span { class: "cw-mono cw-text-xs cw-text-muted", "{split_status}" }
+                InfoBadge {
+                    value: split_status(),
+                    severity: if split_status() == "Ready" || split_status().starts_with("Deployed") {
+                        BadgeSeverity::Success
+                    } else {
+                        BadgeSeverity::Accent
+                    },
+                }
             }
 
             ControlSampleCard {

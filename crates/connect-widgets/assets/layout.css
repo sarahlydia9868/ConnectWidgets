@@ -351,7 +351,7 @@
   .cw-sample-split[data-has-props="true"] .cw-sample-props {
     border-top: 0;
     border-left: 1px solid var(--cw-border);
-    border-top-right-radius: 24px;
+    border-top-right-radius: var(--cw-radius-lg, 16px);
   }
 }
 

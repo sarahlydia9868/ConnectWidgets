@@ -3,9 +3,10 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 use super::backdrop_model::{BackdropStyle, MouseEffect};
+use super::palette::ThemePreference;
 use super::provider::use_connect_theme;
 use crate::icons::{Icon, IconName};
-use crate::inputs::ToggleSwitch;
+use crate::inputs::{ColorSwatchPopover, ComboBox, SelectOption, ToggleSwitch};
 use crate::overlays::AnchoredFlyout;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -228,8 +229,19 @@ pub fn AppearancePopover() -> Element {
     let mut anchor_data: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let mut theme = use_connect_theme();
     let is_open = open();
-    let s = *theme.surface.read();
     let b = *theme.backdrop.read();
+    let cur_pref = *theme.mode_preference.read();
+    let accent_hex = theme.accent_hex.read().clone();
+    let is_auto_accent = *theme.auto_accent.read();
+
+    let style_options: Vec<SelectOption> = BackdropStyle::ALL
+        .iter()
+        .map(|preset| SelectOption::new(preset.as_id(), preset.label()))
+        .collect();
+    let effect_options: Vec<SelectOption> = MouseEffect::ALL
+        .iter()
+        .map(|fx| SelectOption::new(fx.as_id(), fx.label()))
+        .collect();
 
     rsx! {
         div {
@@ -255,117 +267,102 @@ pub fn AppearancePopover() -> Element {
                 anchor: anchor_data,
                 align_end: true,
                 min_width: 280.0,
-                estimated_height: 410.0,
+                estimated_height: 320.0,
                 role: "dialog".to_string(),
-                extra_style: "width:min(288px,calc(100vw - 24px));padding:14px;gap:11px;".to_string(),
+                extra_style: "width:min(288px,calc(100vw - 24px));padding:14px;gap:12px;".to_string(),
                 on_close: move |_| open.set(false),
                 div {
                     class: "cw-row-between",
                     span { class: "cw-text-xs cw-text-fg", style: "font-weight:700;", "Appearance" }
-                    span { class: "cw-mono cw-text-xs cw-text-accent", "{s.opacity_pct:.0}% · {s.blur_px:.0}px" }
-                }
-                div {
-                    class: "cw-stack-xs",
-                    span { class: "cw-text-xs cw-text-muted", "Opacity" }
-                    input {
-                        r#type: "range",
-                        min: "25",
-                        max: "92",
-                        value: "{s.opacity_pct:.0}",
-                        aria_label: "Quick surface opacity",
-                        class: "cw-range",
-                        oninput: move |evt| {
-                            if let Ok(v) = evt.value().parse::<f64>() {
-                                theme.surface.write().opacity_pct = v.clamp(25.0, 92.0);
-                            }
-                        },
-                    }
-                }
-                div {
-                    class: "cw-stack-xs",
-                    span { class: "cw-text-xs cw-text-muted", "Blur ({s.blur_px:.0}px)" }
-                    input {
-                        r#type: "range",
-                        min: "6",
-                        max: "44",
-                        value: "{s.blur_px:.0}",
-                        aria_label: "Quick backdrop blur",
-                        class: "cw-range",
-                        oninput: move |evt| {
-                            if let Ok(v) = evt.value().parse::<f64>() {
-                                theme.surface.write().blur_px = v.clamp(6.0, 44.0);
-                            }
-                        },
-                    }
-                }
-                div {
-                    class: "cw-stack-xs",
-                    style: "padding-top:6px;border-top:1px solid var(--cw-border);",
                     div {
-                        class: "cw-row-between cw-text-xs",
-                        span { class: "cw-text-muted", "Background" }
-                        ToggleSwitch {
-                            small: true,
-                            checked: b.ambient_enabled,
-                            on_label: Some("Ambient".to_string()),
-                            off_label: Some("Ambient".to_string()),
-                            aria_label: Some("Ambient background layer".to_string()),
-                            on_toggle: move |next| theme.backdrop.write().ambient_enabled = next,
-                        }
-                    }
-                    div {
-                        class: "cw-preset-grid",
-                        for preset in BackdropStyle::ALL {
+                        class: "cw-row",
+                        style: "gap:4px;",
+                        for (pref, lbl) in [
+                            (ThemePreference::Dark, "Dark"),
+                            (ThemePreference::Light, "Light"),
+                            (ThemePreference::Auto, "Auto"),
+                        ] {
                             button {
-                                key: "{preset.as_id()}",
+                                key: "{lbl}",
                                 r#type: "button",
-                                aria_pressed: "{b.style == preset}",
-                                class: if b.style == preset {
+                                aria_pressed: "{cur_pref == pref}",
+                                class: if cur_pref == pref {
                                     "cw-btn-accent cw-text-xs"
                                 } else {
                                     "cw-btn-standard cw-text-xs"
                                 },
-                                style: "height:25px;padding:0 8px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;",
-                                onclick: move |_| theme.backdrop.write().style = preset,
-                                "{preset.label()}"
+                                style: "height:24px;padding:0 8px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;",
+                                onclick: move |_| theme.set_mode_preference(pref),
+                                "{lbl}"
                             }
                         }
                     }
+                }
+
+                div {
+                    class: "cw-stack-sm",
+                    style: "padding-top:8px;border-top:1px solid var(--cw-border);",
                     div {
                         class: "cw-row-between cw-text-xs",
-                        style: "padding-top:4px;",
-                        span { class: "cw-text-muted", "Mouse Hover" }
-                        ToggleSwitch {
-                            small: true,
-                            checked: b.mouse_reactive,
-                            on_label: Some("On".to_string()),
-                            off_label: Some("Off".to_string()),
-                            aria_label: Some("Mouse hover effects".to_string()),
-                            on_toggle: move |next| theme.backdrop.write().mouse_reactive = next,
-                        }
-                    }
-                    div {
-                        class: "cw-preset-grid",
-                        style: if !b.mouse_reactive { "opacity:0.62;" } else { "" },
-                        for fx in MouseEffect::ALL {
-                            button {
-                                key: "{fx.as_id()}",
-                                r#type: "button",
-                                aria_pressed: "{b.mouse_reactive && b.mouse_effect == fx}",
-                                class: if b.mouse_reactive && b.mouse_effect == fx {
-                                    "cw-btn-accent cw-text-xs"
-                                } else {
-                                    "cw-btn-standard cw-text-xs"
-                                },
-                                style: "height:25px;padding:0 8px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;",
-                                onclick: move |_| {
-                                    let mut bd = theme.backdrop.write();
-                                    bd.mouse_reactive = true;
-                                    bd.mouse_effect = fx;
-                                },
-                                "{fx.label()}"
+                        span { class: "cw-text-muted", style: "font-weight:600;", "Background" }
+                        div {
+                            class: "cw-row",
+                            style: "gap:10px;",
+                            ToggleSwitch {
+                                small: true,
+                                checked: b.ambient_enabled,
+                                on_label: Some("Ambient".to_string()),
+                                off_label: Some("Ambient".to_string()),
+                                aria_label: Some("Ambient background layer".to_string()),
+                                on_toggle: move |next| theme.backdrop.write().ambient_enabled = next,
+                            }
+                            ToggleSwitch {
+                                small: true,
+                                checked: b.mouse_reactive,
+                                on_label: Some("Mouse".to_string()),
+                                off_label: Some("Mouse".to_string()),
+                                aria_label: Some("Mouse hover effects".to_string()),
+                                on_toggle: move |next| theme.backdrop.write().mouse_reactive = next,
                             }
                         }
+                    }
+                    ComboBox {
+                        label: Some("Style".to_string()),
+                        options: style_options,
+                        value: b.style.as_id().to_string(),
+                        on_change: move |id: String| {
+                            theme.backdrop.write().style = BackdropStyle::from_id(&id);
+                        },
+                    }
+                    ComboBox {
+                        label: Some("Mouse Hover".to_string()),
+                        options: effect_options,
+                        value: b.mouse_effect.as_id().to_string(),
+                        disabled: !b.mouse_reactive,
+                        on_change: move |id: String| {
+                            let mut bd = theme.backdrop.write();
+                            bd.mouse_reactive = true;
+                            bd.mouse_effect = MouseEffect::from_id(&id);
+                        },
+                    }
+                }
+
+                div {
+                    class: "cw-row-between",
+                    style: "padding-top:8px;border-top:1px solid var(--cw-border);",
+                    ToggleSwitch {
+                        small: true,
+                        checked: is_auto_accent,
+                        on_label: Some("Auto Accent".to_string()),
+                        off_label: Some("Auto Accent".to_string()),
+                        aria_label: Some("Auto system accent".to_string()),
+                        on_toggle: move |next| theme.set_auto_accent(next),
+                    }
+                    ColorSwatchPopover {
+                        value_hex: accent_hex,
+                        label: "Accent color".to_string(),
+                        size_px: 26,
+                        on_change: move |hex: String| theme.set_custom_accent(hex),
                     }
                 }
             }

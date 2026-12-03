@@ -1,9 +1,8 @@
 use connect_widgets::{
-    use_connect_theme, AppearancePopover, AutoSuggestBox, BadgeSeverity, BreadcrumbBar,
-    BreadcrumbEntry, Button, ButtonVariant, CommandPalette, CommandPaletteItem,
-    ConnectThemeProvider, ControlSize, IconButton, IconName, InfoBadge, Kbd, NavGroup, NavItem,
-    NavigationView, NotificationCenterPopover, ShortcutBinding, ShortcutGroup, ShortcutSheetModal,
-    SuggestionItem, ThemeMode, ToastProvider, CONNECT_WIDGETS_VERSION,
+    use_connect_theme, AppearancePopover, BreadcrumbBar, BreadcrumbEntry, Button, ButtonVariant,
+    CommandPalette, CommandPaletteItem, ConnectThemeProvider, ControlSize, IconButton, IconName,
+    Kbd, NavGroup, NavItem, NavigationView, NotificationCenterPopover, ShortcutBinding,
+    ShortcutGroup, ShortcutSheetModal, ToastProvider,
 };
 use dioxus::prelude::*;
 
@@ -43,7 +42,6 @@ pub fn PlaygroundApp() -> Element {
 fn GalleryShell() -> Element {
     let mut theme = use_connect_theme();
     let mut active_page = use_signal(|| GalleryPageId::Home);
-    let mut search_query = use_signal(String::new);
     let mut palette_open = use_signal(|| false);
     let mut shortcuts_open = use_signal(|| false);
     let win_maximized = use_signal(|| {
@@ -68,15 +66,6 @@ fn GalleryShell() -> Element {
             )
             .with_icon(IconName::Compass),
             ShortcutGroup::new(
-                "Canvas & Studio",
-                vec![
-                    ShortcutBinding::new(vec!["Shift", "Drag"], "Snap Rotation 15° / Skew 5°"),
-                    ShortcutBinding::new(vec!["Alt", "Drag"], "Symmetric Resize"),
-                    ShortcutBinding::new(vec!["Double-Click"], "Reset Pivot / Toggle Keyframe"),
-                ],
-            )
-            .with_icon(IconName::Sparkles),
-            ShortcutGroup::new(
                 "Windows",
                 vec![
                     ShortcutBinding::new(vec!["Drag Edge"], "Snap Left / Right / Maximize"),
@@ -98,10 +87,10 @@ fn GalleryShell() -> Element {
                 .with_icon(IconName::Palette),
             CommandPaletteItem::new("cmd:toggle-auto-accent", "Toggle Auto System Accent")
                 .with_group("Appearance")
-                .with_icon(IconName::Sparkles),
+                .with_icon(IconName::Palette),
             CommandPaletteItem::new("cmd:toggle-motion", "Toggle Reduced Motion")
                 .with_group("Appearance")
-                .with_icon(IconName::Sparkles),
+                .with_icon(IconName::Sliders),
             CommandPaletteItem::new("nav:home", "Overview")
                 .with_group("Categories")
                 .with_icon(IconName::Home),
@@ -115,18 +104,6 @@ fn GalleryShell() -> Element {
             );
         }
         items
-    });
-
-    let suggestions: Vec<SuggestionItem> = use_hook(|| {
-        GALLERY_CATEGORIES
-            .iter()
-            .flat_map(|cat| {
-                cat.controls.iter().map(move |ctrl| {
-                    SuggestionItem::new(format!("{}:{}", cat.id.as_id(), ctrl), *ctrl)
-                        .with_subtitle(cat.title)
-                })
-            })
-            .collect()
     });
 
     let current = active_page();
@@ -152,9 +129,6 @@ fn GalleryShell() -> Element {
             .collect()
     });
 
-    let is_dark = *theme.mode.read() == ThemeMode::Dark;
-    let mode_lbl = if is_dark { "Light mode" } else { "Dark mode" };
-
     rsx! {
         div {
             onkeydown: move |evt| {
@@ -179,20 +153,6 @@ fn GalleryShell() -> Element {
                         alt: "ConnectWidgets icon",
                         style: "width:24px;height:24px;border-radius:7px;object-fit:cover;\
                                 border:1px solid var(--cw-border);flex-shrink:0;pointer-events:none;",
-                    }
-                }),
-                search_slot: Some(rsx! {
-                    AutoSuggestBox {
-                        placeholder: "Search controls...".to_string(),
-                        value: search_query(),
-                        on_change: move |q| search_query.set(q),
-                        suggestions: suggestions,
-                        on_select_suggestion: Some(EventHandler::new(move |item: SuggestionItem| {
-                            if let Some((page_str, _)) = item.id.split_once(':') {
-                                active_page.set(GalleryPageId::from_id(page_str));
-                            }
-                            search_query.set(String::new());
-                        })),
                     }
                 }),
                 groups: vec![
@@ -253,28 +213,6 @@ fn GalleryShell() -> Element {
                                     label: "Keyboard shortcuts".to_string(),
                                     icon: IconName::HelpCircle,
                                     onclick: move |_| shortcuts_open.set(true),
-                                }
-                            }
-
-                            IconButton {
-                                size: ControlSize::Sm,
-                                label: mode_lbl.to_string(),
-                                icon: if is_dark { IconName::Sun } else { IconName::Moon },
-                                onclick: move |_| {
-                                    let next = (*theme.mode.read()).toggle();
-                                    theme.set_mode_preference(match next {
-                                        ThemeMode::Dark => connect_widgets::ThemePreference::Dark,
-                                        ThemeMode::Light => connect_widgets::ThemePreference::Light,
-                                    });
-                                },
-                            }
-
-                            span {
-                                class: "cw-topbar-badge",
-                                style: "display:inline-flex;",
-                                InfoBadge {
-                                    value: format!("v{CONNECT_WIDGETS_VERSION}"),
-                                    severity: BadgeSeverity::Neutral,
                                 }
                             }
 
@@ -375,6 +313,7 @@ mod tests {
         assert!(html.contains("Close window"));
         assert!(html.contains("cw-backdrop-stage"));
         assert!(html.contains("AnimatedBackdrop"));
+        assert!(html.contains("<button") && html.contains("cw-card-interactive"));
     }
 
     #[test]
@@ -394,7 +333,6 @@ mod tests {
             "Select Folder",
             "Select Files",
             "FloatingDock",
-            "ToggleDock",
         ] {
             let plain = marker.replace("&amp;", "&");
             assert!(

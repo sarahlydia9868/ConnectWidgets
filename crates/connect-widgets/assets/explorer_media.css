@@ -421,6 +421,12 @@
   animation: cw-eq-pulse 0.78s ease-in-out var(--cw-eq-delay, 0ms) infinite;
 }
 
-[data-cw-motion="reduced"] .cw-audio-eq-bar {
+[data-cw-reduced-motion="true"] .cw-audio-eq-bar {
   animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cw-audio-eq-bar {
+    animation: none !important;
+  }
 }

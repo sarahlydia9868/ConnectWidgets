@@ -3,8 +3,8 @@
 .cw-waveform-card,
 .cw-log-console {
   width: 100%;
-  padding: 16px;
-  border-radius: 18px;
+  padding: 14px;
+  border-radius: var(--cw-radius-lg, 16px);
   background: var(--cw-bg-subtle);
   border: 1px solid var(--cw-border);
   display: flex;
@@ -15,6 +15,7 @@
 .cw-chart-svg {
   width: 100%;
   height: auto;
+  max-height: 220px;
   display: block;
   overflow: visible;
 }
@@ -24,19 +25,19 @@
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  background: rgba(var(--cw-accent-rgb), 0.22);
-  border: 1px solid rgba(var(--cw-accent-border-rgb), 0.5);
-  color: var(--cw-accent-light);
+  background: var(--cw-bg-card);
+  border: 1px solid var(--cw-border-strong);
+  color: var(--cw-text-primary);
 }
 
 .cw-barchart-bars {
-  height: 168px;
+  height: 132px;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: 8px;
   align-items: end;
-  padding-top: 8px;
+  padding-top: 6px;
 }
 
 .cw-barchart-col {
@@ -50,9 +51,9 @@
 
 .cw-barchart-track {
   width: 100%;
-  max-width: 38px;
+  max-width: 32px;
   flex: 1 1 0%;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--cw-bg-input);
   border: 1px solid var(--cw-border);
   display: flex;
@@ -62,7 +63,7 @@
 
 .cw-barchart-fill {
   width: 100%;
-  border-radius: 8px;
+  border-radius: 6px;
   background: linear-gradient(180deg, var(--cw-accent-light), var(--cw-accent-primary));
   transform-origin: bottom center;
   animation: cw-bar-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) var(--cw-bar-delay, 0ms) backwards;
@@ -70,21 +71,20 @@
 }
 
 .cw-barchart-fill[data-hovered="true"] {
-  filter: brightness(1.18);
-  box-shadow: 0 0 14px var(--cw-accent-glow);
+  filter: brightness(1.12);
 }
 
 .cw-donut-layout {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 14px;
 }
 
 .cw-donut-ring-wrap {
   position: relative;
-  width: 140px;
-  height: 140px;
+  width: 116px;
+  height: 116px;
   flex-shrink: 0;
 }
 
@@ -139,9 +139,20 @@
   animation: none !important;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .cw-svg-line-draw,
+  .cw-svg-area-fade,
+  .cw-barchart-fill,
+  .cw-donut-svg,
+  .cw-input-surface[data-invalid="true"],
+  .cw-form-field[data-invalid="true"] .cw-input-surface {
+    animation: none !important;
+  }
+}
+
 .cw-donut-center {
   position: absolute;
-  inset: 28px;
+  inset: 22px;
   display: flex;
   flex-direction: column;
   align-items: center;

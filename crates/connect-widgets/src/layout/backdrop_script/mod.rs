@@ -56,37 +56,56 @@ const HELPERS_JS: &str = r#"
         return [px, py];
     };
 
-    const drawSnowflake = (px, py, rad, ang, col, haloCol, alpha) => {
-        drawGlow(px, py, rad * 1.55, haloCol, alpha * 0.42);
-        ctx.strokeStyle = `rgba(${col}, ${alpha.toFixed(3)})`;
-        ctx.lineWidth = rad > 9.5 ? 1.65 : (rad > 6.0 ? 1.35 : 1.1);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        for (let k = 0; k < 6; k++) {
-            const a = ang + k * 1.04719755;
-            const ux = Math.cos(a), uy = Math.sin(a);
-            const nx = -uy, ny = ux;
-            ctx.moveTo(px, py);
-            ctx.lineTo(px + ux * rad, py + uy * rad);
-            if (rad >= 4.4) {
+    const snowCache = new Map();
+    const getSnowSprite = (col) => {
+        let sp = snowCache.get(col);
+        if (sp) return sp;
+        if (snowCache.size > 8) snowCache.clear();
+        sp = document.createElement('canvas');
+        sp.width = 64; sp.height = 64;
+        const sctx = sp.getContext('2d');
+        if (sctx) {
+            const c = 32, rad = 26;
+            sctx.strokeStyle = `rgba(${col}, 1)`;
+            sctx.lineWidth = 2.6;
+            sctx.lineCap = 'round';
+            sctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+                const a = k * 1.04719755;
+                const ux = Math.cos(a), uy = Math.sin(a);
+                const nx = -uy, ny = ux;
+                sctx.moveTo(c, c);
+                sctx.lineTo(c + ux * rad, c + uy * rad);
                 const b1 = rad * 0.62, t1 = rad * 0.87, s1 = rad * 0.24;
-                ctx.moveTo(px + ux * t1 - nx * s1, py + uy * t1 - ny * s1);
-                ctx.lineTo(px + ux * b1, py + uy * b1);
-                ctx.lineTo(px + ux * t1 + nx * s1, py + uy * t1 + ny * s1);
-            }
-            if (rad >= 7.2) {
+                sctx.moveTo(c + ux * t1 - nx * s1, c + uy * t1 - ny * s1);
+                sctx.lineTo(c + ux * b1, c + uy * b1);
+                sctx.lineTo(c + ux * t1 + nx * s1, c + uy * t1 + ny * s1);
                 const b2 = rad * 0.34, t2 = rad * 0.57, s2 = rad * 0.27;
-                ctx.moveTo(px + ux * t2 - nx * s2, py + uy * t2 - ny * s2);
-                ctx.lineTo(px + ux * b2, py + uy * b2);
-                ctx.lineTo(px + ux * t2 + nx * s2, py + uy * t2 + ny * s2);
+                sctx.moveTo(c + ux * t2 - nx * s2, c + uy * t2 - ny * s2);
+                sctx.lineTo(c + ux * b2, c + uy * b2);
+                sctx.lineTo(c + ux * t2 + nx * s2, c + uy * t2 + ny * s2);
             }
+            sctx.stroke();
+            sctx.fillStyle = `rgba(${col}, 1)`;
+            sctx.beginPath();
+            sctx.arc(c, c, 3.4, 0, 6.283);
+            sctx.fill();
         }
-        ctx.stroke();
+        snowCache.set(col, sp);
+        return sp;
+    };
 
-        ctx.fillStyle = `rgba(${col}, ${Math.min(0.98, alpha * 1.12).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(px, py, Math.max(1.2, rad * 0.14), 0, 6.283);
-        ctx.fill();
+    const drawSnowflake = (px, py, rad, ang, col, haloCol, alpha) => {
+        if (alpha <= 0.004 || rad <= 0.5) return;
+        drawGlow(px, py, rad * 1.55, haloCol, alpha * 0.42);
+        const sp = getSnowSprite(col);
+        const sz = rad * 2.46;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, alpha);
+        ctx.translate(px, py);
+        ctx.rotate(ang);
+        ctx.drawImage(sp, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
     };
 
     const drawAmbientOrbs = (intensity, isLight, rgb, lightRgb) => {
@@ -96,34 +115,45 @@ const HELPERS_JS: &str = r#"
             h * (0.16 + 0.07 * Math.cos(phase * 0.314)),
             diag * 0.50,
             rgb,
-            (isLight ? 0.24 : 0.31) * intensity
-        );
-        drawGlow(
-            w * (0.84 - 0.07 * Math.sin(phase * 0.251 + 1.2)),
-            h * (0.28 + 0.08 * Math.cos(phase * 0.251 + 1.2)),
-            diag * 0.45,
-            '99, 102, 241',
-            (isLight ? 0.16 : 0.23) * intensity
+            (isLight ? 0.22 : 0.29) * intensity
         );
         drawGlow(
             w * (0.48 - 0.06 * Math.cos(phase * 0.285 + 2.4)),
             h * (0.86 - 0.07 * Math.sin(phase * 0.285 + 2.4)),
             diag * 0.50,
             lightRgb,
-            (isLight ? 0.20 : 0.25) * intensity
+            (isLight ? 0.18 : 0.24) * intensity
         );
     };
 
+    const sparkleCache = new Map();
+    const getSparkleSprite = (col) => {
+        let sp = sparkleCache.get(col);
+        if (sp) return sp;
+        if (sparkleCache.size > 12) sparkleCache.clear();
+        sp = document.createElement('canvas');
+        sp.width = 48; sp.height = 48;
+        const sctx = sp.getContext('2d');
+        if (sctx) {
+            const c = 24, arm = 22, w0 = arm * 0.22;
+            sctx.fillStyle = `rgba(${col}, 1)`;
+            sctx.beginPath();
+            sctx.moveTo(c, c - arm);
+            sctx.quadraticCurveTo(c + w0, c - w0, c + arm, c);
+            sctx.quadraticCurveTo(c + w0, c + w0, c, c + arm);
+            sctx.quadraticCurveTo(c - w0, c + w0, c - arm, c);
+            sctx.quadraticCurveTo(c - w0, c - w0, c, c - arm);
+            sctx.fill();
+        }
+        sparkleCache.set(col, sp);
+        return sp;
+    };
+
     const drawStarSparkle = (px, py, arm, col, alpha) => {
-        const w0 = arm * 0.22;
-        ctx.fillStyle = `rgba(${col}, ${alpha.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.moveTo(px, py - arm);
-        ctx.quadraticCurveTo(px + w0, py - w0, px + arm, py);
-        ctx.quadraticCurveTo(px + w0, py + w0, px, py + arm);
-        ctx.quadraticCurveTo(px - w0, py + w0, px - arm, py);
-        ctx.quadraticCurveTo(px - w0, py - w0, px, py - arm);
-        ctx.fill();
+        if (alpha <= 0.004 || arm <= 0.5) return;
+        ctx.globalAlpha = Math.min(1, alpha);
+        ctx.drawImage(getSparkleSprite(col), px - arm, py - arm, arm * 2, arm * 2);
+        ctx.globalAlpha = 1;
     };
 "#;
 
@@ -136,11 +166,11 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
             host.__cwBdInit = true;
             const canvas = host.querySelector('canvas');
             if (!canvas) return;
-            const ctx = canvas.getContext('2d');
+            const ctx = canvas.getContext('2d', {{ alpha: true, desynchronized: true }}) || canvas.getContext('2d');
             if (!ctx) return;
 
             let w = 1, h = 1, hostLeft = 0, hostTop = 0, rectDirty = false, dpr = 1, isMobile = false, pScale = 1;
-            let tx = -9999, ty = -9999, mx = -9999, my = -9999, pmx = -9999, pmy = -9999, hasPtr = false;
+            let tx = -9999, ty = -9999, mx = -9999, my = -9999, pmx = -9999, pmy = -9999, hasPtr = false, lastMoveTs = 0;
             let phase = 0, lastTs = 0, lastDrawTs = 0, rafId = 0, resumeTimer = 0, canvasClean = true;
             let touchBusy = false, scrollBusyUntil = 0;
             let winFocused = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
@@ -172,7 +202,7 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                 isMobile = typeof window.matchMedia === 'function'
                     && window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
                 pScale = isMobile ? 0.42 : 1.0;
-                dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 0.85 : 1.5);
+                dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 0.85 : 1.15);
                 const nw = Math.floor(w * dpr), nh = Math.floor(h * dpr);
                 if (canvas.width !== nw || canvas.height !== nh) {{
                     canvas.width = nw;
@@ -282,9 +312,10 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                     scheduleResume(140);
                     return;
                 }}
-                const minInterval = (host.dataset.style === 'none' && !hasPtr)
-                    ? 34.0
-                    : (isMobile && !hasPtr ? 32.0 : 15.8);
+                const ptrActive = hasPtr && (ts - lastMoveTs < 450);
+                const minInterval = (host.dataset.style === 'none' && !ptrActive)
+                    ? 36.0
+                    : (ptrActive ? 15.8 : 33.0);
                 if (lastDrawTs && ts - lastDrawTs < minInterval) {{
                     rafId = requestAnimationFrame(loop);
                     return;
@@ -335,6 +366,7 @@ pub fn build_backdrop_init_script(host_id: &str) -> String {
                         hasPtr = true;
                     }}
                     tx = x; ty = y;
+                    lastMoveTs = performance.now();
                     if (host.dataset.mouse === 'true') ensureLoop();
                 }} else if (hasPtr) {{
                     hasPtr = false;
@@ -381,6 +413,8 @@ mod tests {
         assert_eq!(js.chars().filter(|&c| c == '[').count(), js.chars().filter(|&c| c == ']').count());
         assert!(!js.contains("style === 'waves'"));
         assert!(js.contains("getGlowSprite"));
+        assert!(js.contains("getSnowSprite"));
+        assert!(js.contains("getSparkleSprite"));
         for token in [
             "aurora", "constellation", "meteors", "rain", "embers", "prism",
             "spotlight", "trail", "ripples", "sparkles", "snow", "petals", "bubbles",

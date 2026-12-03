@@ -2,11 +2,12 @@ use connect_widgets::{
     capture_chord_from_key, compute_harmony_swatches, compute_rotary_arc_path, map_levels_value,
     normalize_range_bounds, sanitize_pin_value, try_append_tag, validate_field,
     validate_form_fields, Button, ButtonVariant, Checkbox, ColorHarmonyStrip, ColorSwatchPicker,
-    ColorSwatchPopover, ComboBox, ConnectThemeProvider, ControlSize, DropDownButton, Form,
-    FormField, HarmonyRule, HotkeyRecorder, IconName, LevelsHistogram, LevelsParams,
-    MenuActionItem, MorphButtonState, MorphingButton, PinInput, RadioGroup, RadioOption,
-    RangeSlider, RatingControl, RotaryKnob, SelectOption, ShortcutChord, Slider, SplitButton,
-    TagInput, TextBox, ToggleButton, ToggleSwitch, ValidationRule, XyVectorPad,
+    ColorSwatchPopover, ComboBox, ConnectThemeProvider, ControlSize, DropDownButton,
+    FloatingButton, FloatingButtonMode, Form, FormField, HarmonyRule, HotkeyRecorder, IconName,
+    LevelsHistogram, LevelsParams,
+    MenuActionItem, PinInput, RadioGroup, RadioOption, RangeSlider, RatingControl, RotaryKnob,
+    SelectOption, ShortcutChord, Slider, SplitButton, TagInput, TextBox, ToggleButton,
+    ToggleSwitch, ValidationRule, XyVectorPad,
 };
 use dioxus::prelude::*;
 
@@ -24,6 +25,16 @@ fn InputsShowcase() -> Element {
                 pressed: true,
                 on_toggle: move |_| {},
                 "Bookmarked"
+            }
+            FloatingButton {
+                label: "Quick Refresh".to_string(),
+                icon: IconName::RotateCcw,
+            }
+            FloatingButton {
+                mode: FloatingButtonMode::Toggle,
+                label: "Quick Palette".to_string(),
+                icon: IconName::Palette,
+                active: true,
             }
             SplitButton {
                 label: "Deploy".to_string(),
@@ -98,10 +109,6 @@ fn InputsShowcase() -> Element {
                 length: 6,
                 value: "482910".to_string(),
                 on_change: move |_| {},
-            }
-            MorphingButton {
-                state: MorphButtonState::Success,
-                success_label: "Release Ready".to_string(),
             }
             ColorSwatchPopover {
                 value_hex: "#6366f1".to_string(),
@@ -181,6 +188,10 @@ fn renders_all_basic_input_controls() {
     let html = dioxus_ssr::render(&vdom);
     assert!(html.contains("Submit Action"));
     assert!(html.contains("cw-btn-accent"));
+    assert!(html.contains("cw-floating-btn"));
+    assert!(html.contains("data-mode=\"action\""));
+    assert!(html.contains("data-mode=\"toggle\""));
+    assert!(html.contains("Quick Palette"));
     assert!(html.contains("Auto-save enabled"));
     assert!(html.contains("aria-checked=\"mixed\""));
     assert!(html.contains("Dioxus 0.6"));
@@ -188,8 +199,6 @@ fn renders_all_basic_input_controls() {
     assert!(html.contains("Frequency Window"));
     assert!(html.contains("2 / 5"));
     assert!(html.contains("Verification PIN"));
-    assert!(html.contains("Release Ready"));
-    assert!(html.contains("data-state=\"success\""));
     assert!(html.contains("Stop Swatch"));
     assert!(!html.contains("type=\"color\""));
     assert!(html.contains("Bloom Gain"));

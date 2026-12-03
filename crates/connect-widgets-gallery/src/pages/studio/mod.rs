@@ -1,11 +1,5 @@
-pub mod canvas_stage;
 pub mod code_views;
-pub mod ik_rig;
 pub mod media_transport;
-pub mod node_curves;
-pub mod panels;
-pub mod pixel_nineslice;
-pub mod spring_physics;
 pub mod terminal_env;
 pub mod timeline;
 pub mod undo_macro;
@@ -28,7 +22,6 @@ pub fn StudioPage() -> Element {
                 PivotTabs {
                     tabs: vec![
                         TabOption::new("code", "Code & Terminal"),
-                        TabOption::new("canvas", "Canvas & Rigging"),
                         TabOption::new("timeline", "Timeline & Audio"),
                     ],
                     active_tab: section(),
@@ -37,7 +30,6 @@ pub fn StudioPage() -> Element {
             }
 
             match section().as_str() {
-                "canvas" => rsx! { canvas_stage::CanvasStageSection {} },
                 "timeline" => rsx! {
                     SampleGrid {
                         timeline::StudioTimelineSampleCard {}

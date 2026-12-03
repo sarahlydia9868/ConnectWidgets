@@ -33,7 +33,7 @@ pub fn GaugeMeter(
     let fill_d = compute_gauge_arc_path(frac, 80.0, 74.0, 60.0);
 
     let stroke_color = if frac >= crit_at_fraction {
-        "var(--cw-status-error)"
+        "var(--cw-status-danger)"
     } else if frac >= warn_at_fraction {
         "var(--cw-status-warning)"
     } else {

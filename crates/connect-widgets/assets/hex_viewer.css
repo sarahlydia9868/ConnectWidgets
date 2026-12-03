@@ -55,7 +55,11 @@
   background: var(--cw-bg-input);
   font-size: 12px;
   line-height: 1.55;
-  outline: none;
+}
+
+.cw-hex-scroll:focus-visible {
+  outline: 2px solid var(--cw-accent-border);
+  outline-offset: -2px;
 }
 
 .cw-hex-grid {
@@ -159,9 +163,14 @@
 .cw-hex-ascii-ch[data-selected="true"] {
   background: var(--cw-accent-primary) !important;
   color: var(--cw-on-accent) !important;
-  outline: none;
   opacity: 1;
   font-weight: 700;
+}
+
+.cw-hex-cell:focus-visible,
+.cw-hex-ascii-ch:focus-visible {
+  outline: 2px solid var(--cw-accent-border);
+  outline-offset: 1px;
 }
 
 .cw-hex-ascii-col {

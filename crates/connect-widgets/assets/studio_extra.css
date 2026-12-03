@@ -65,7 +65,7 @@
   width: 36px;
   padding: 0 6px;
   text-align: right;
-  color: var(--cw-text-subtle);
+  color: var(--cw-text-muted);
   user-select: none;
   flex-shrink: 0;
   border-right: 1px solid rgba(128, 128, 128, 0.12);
@@ -80,7 +80,7 @@
 }
 
 .cw-diff-row[data-op="insert"] .cw-diff-sig { color: var(--cw-status-success); }
-.cw-diff-row[data-op="delete"] .cw-diff-sig { color: var(--cw-status-error); }
+.cw-diff-row[data-op="delete"] .cw-diff-sig { color: var(--cw-status-danger); }
 
 .cw-md-card {
   padding: 18px 20px;
@@ -248,7 +248,7 @@
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  background: var(--cw-bg-elevated);
+  background: var(--cw-bg-card);
   border: 1.5px solid var(--cw-accent-primary);
   color: var(--cw-text-primary);
   font-size: 10.5px;

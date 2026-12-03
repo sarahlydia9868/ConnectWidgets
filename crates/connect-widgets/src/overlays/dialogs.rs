@@ -2,7 +2,6 @@ use dioxus::prelude::*;
 
 use super::focus_trap::{use_dialog_focus_trap, use_presence};
 use crate::icons::{Icon, IconName};
-use crate::inputs::{Button, ButtonVariant};
 
 #[component]
 pub fn ModalDialog(
@@ -98,63 +97,6 @@ pub fn ModalDialog(
                     }
                 }
             }
-        }
-    }
-}
-
-#[component]
-pub fn ContentDialog(
-    is_open: bool,
-    on_close: EventHandler<MouseEvent>,
-    #[props(default)] on_dismiss: Option<EventHandler<()>>,
-    title: String,
-    #[props(default)] description: Option<String>,
-    #[props(default)] icon: Option<IconName>,
-    #[props(default)] primary_button_text: Option<String>,
-    #[props(default)] secondary_button_text: Option<String>,
-    #[props(default = "Cancel".to_string())] close_button_text: String,
-    #[props(default)] on_primary_click: Option<EventHandler<MouseEvent>>,
-    #[props(default)] on_secondary_click: Option<EventHandler<MouseEvent>>,
-    children: Element,
-) -> Element {
-    rsx! {
-        ModalDialog {
-            is_open: is_open,
-            on_close: on_close,
-            on_dismiss: on_dismiss,
-            title: title,
-            description: description,
-            icon: icon,
-            footer: Some(rsx! {
-                Button {
-                    variant: ButtonVariant::Standard,
-                    onclick: move |evt| on_close.call(evt),
-                    "{close_button_text}"
-                }
-                if let Some(sec_lbl) = secondary_button_text {
-                    Button {
-                        variant: ButtonVariant::Outline,
-                        onclick: move |evt| {
-                            if let Some(cb) = &on_secondary_click {
-                                cb.call(evt);
-                            }
-                        },
-                        "{sec_lbl}"
-                    }
-                }
-                if let Some(pri_lbl) = primary_button_text {
-                    Button {
-                        variant: ButtonVariant::Accent,
-                        onclick: move |evt| {
-                            if let Some(cb) = &on_primary_click {
-                                cb.call(evt);
-                            }
-                        },
-                        "{pri_lbl}"
-                    }
-                }
-            }),
-            {children}
         }
     }
 }
