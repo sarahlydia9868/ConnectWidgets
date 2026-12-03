@@ -1,7 +1,7 @@
 use connect_widgets::{
-    Button, ButtonVariant, Checkbox, ComboBox, ControlSize, DropDownButton, HyperlinkButton,
-    IconButton, IconName, MenuActionItem, RadioGroup, RadioOption, RangeSlider, RatingControl,
-    SelectOption, Slider, SplitButton, ToggleButton, ToggleSwitch,
+    Button, ButtonVariant, Checkbox, ComboBox, ControlSize, DropDownButton, FloatingButton,
+    HyperlinkButton, IconButton, IconName, MenuActionItem, RadioGroup, RadioOption, RangeSlider,
+    RatingControl, SelectOption, Slider, SplitButton, ToggleButton, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -13,6 +13,7 @@ pub fn BasicControlsSection() -> Element {
     let mut btn_size = use_signal(|| ControlSize::Md);
     let mut btn_loading = use_signal(|| false);
     let mut bookmarked = use_signal(|| true);
+    let mut active_float = use_signal(|| "palette");
     let mut split_status = use_signal(|| "Ready".to_string());
 
     let mut checks = use_signal(|| [true, false, true]);
@@ -111,6 +112,31 @@ pub fn BasicControlsSection() -> Element {
                     size: btn_size(),
                     label: "Delete item".to_string(),
                     icon: IconName::Trash,
+                }
+            }
+
+            ControlSampleCard {
+                title: "FloatingButton".to_string(),
+                code: "FloatingButton {\n    label: \"Palette\".into(),\n    icon: IconName::Palette,\n    active: selected,\n    onclick: move |_| {},\n}".to_string(),
+                div {
+                    class: "cw-row-wrap",
+                    style: "gap:10px;",
+                    for (id, lbl, ic) in [
+                        ("tasks", "Tasks", IconName::CheckCircle),
+                        ("media", "Media", IconName::Volume),
+                        ("effects", "Effects", IconName::Sliders),
+                        ("palette", "Palette", IconName::Palette),
+                        ("alerts", "Alerts", IconName::Bell),
+                        ("display", "Display", IconName::AppWindow),
+                    ] {
+                        FloatingButton {
+                            key: "{id}",
+                            label: lbl.to_string(),
+                            icon: ic,
+                            active: active_float() == id,
+                            onclick: move |_| active_float.set(id),
+                        }
+                    }
                 }
             }
 

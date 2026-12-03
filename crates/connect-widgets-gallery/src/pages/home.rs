@@ -60,7 +60,7 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 9] = [
         title: "Inputs & Pickers",
         icon: IconName::MousePointer,
         controls: &[
-            "Button", "IconButton", "ToggleButton", "SplitButton",
+            "Button", "IconButton", "FloatingButton", "ToggleButton", "SplitButton",
             "DropDownButton", "HyperlinkButton", "Checkbox", "ToggleSwitch", "RadioGroup",
             "ComboBox", "Slider", "RangeSlider", "RatingControl",
             "TextBox", "PasswordBox", "SearchBox", "AutoSuggestBox", "NumberBox",

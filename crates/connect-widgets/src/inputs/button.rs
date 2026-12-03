@@ -154,6 +154,43 @@ pub fn IconButton(
 }
 
 #[component]
+pub fn FloatingButton(
+    label: String,
+    icon: IconName,
+    #[props(default)] size: ControlSize,
+    #[props(default = false)] active: bool,
+    #[props(default = false)] disabled: bool,
+    #[props(default)] class: String,
+    #[props(default)] onclick: Option<EventHandler<MouseEvent>>,
+) -> Element {
+    let (size_cls, icon_px) = match size {
+        ControlSize::Sm => ("cw-floating-btn-sm", 16),
+        ControlSize::Md => ("cw-floating-btn-md", 18),
+        ControlSize::Lg => ("cw-floating-btn-lg", 20),
+    };
+
+    rsx! {
+        button {
+            r#type: "button",
+            aria_label: "{label}",
+            aria_pressed: "{active}",
+            title: "{label}",
+            "data-active": "{active}",
+            disabled: disabled,
+            class: "cw-floating-btn {size_cls} {class}",
+            onclick: move |evt| {
+                if !disabled {
+                    if let Some(handler) = &onclick {
+                        handler.call(evt);
+                    }
+                }
+            },
+            Icon { name: icon, size: icon_px }
+        }
+    }
+}
+
+#[component]
 pub fn ToggleButton(
     pressed: bool,
     on_toggle: EventHandler<bool>,
