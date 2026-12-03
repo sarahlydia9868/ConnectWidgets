@@ -2,12 +2,13 @@ use connect_widgets::{
     boundary_enabled_menu_index, clamp_context_menu_coords, compute_pie_wedge_path,
     compute_resized_rect, compute_snapped_rect, detect_window_snap_zone, embedded_stylesheet,
     filter_palette_items, filter_shortcut_groups, hit_test_pie_sector, nearest_pip_corner,
-    push_history_branch, step_enabled_menu_index, step_history_cursor, Button, CommandPalette, CommandPaletteItem, ConnectThemeProvider, ContentDialog, ContextMenuArea,
-    DrawerShell, DrawerTab, FloatingPosition, FloatingWindow, FlyoutMenuItem, HistoryEntry,
-    IconName, MacroActionItem, MacroActionStrip, MenuFlyout, MinimizedWindowShelf, PieSliceItem,
-    PipCorner, PipMiniPlayer, Popover, RadialPieMenu, ResizableWindow, ResizeDirection,
-    ShelfWindowItem, ShortcutBinding, ShortcutGroup, ShortcutSheetModal, TeachingTip, Tooltip,
-    TourSpotlightCard, TourStep, UndoHistoryPanel, WindowRect, WindowSnapZone,
+    push_history_branch, step_enabled_menu_index, step_history_cursor, Button, CommandPalette,
+    CommandPaletteItem, ConnectThemeProvider, ContextMenuArea, DrawerShell, DrawerTab,
+    FloatingPosition, FloatingWindow, FlyoutMenuItem, HistoryEntry, IconName, MacroActionItem,
+    MacroActionStrip, MenuFlyout, MinimizedWindowShelf, ModalDialog, PieSliceItem, PipCorner,
+    PipMiniPlayer, Popover, RadialPieMenu, ResizableWindow, ResizeDirection, ShelfWindowItem,
+    ShortcutBinding, ShortcutGroup, ShortcutSheetModal, TeachingTip, Tooltip, UndoHistoryPanel,
+    WindowRect, WindowSnapZone,
 };
 use dioxus::prelude::*;
 
@@ -88,11 +89,10 @@ fn WindowsOverlaysProbe() -> Element {
                 title: "Workspace Tasks".to_string(),
                 div { "Task List Body" }
             }
-            ContentDialog {
+            ModalDialog {
                 is_open: true,
                 on_close: move |_| {},
                 title: "Publish Release?".to_string(),
-                primary_button_text: Some("Publish".to_string()),
                 "All verification checks green."
             }
             DrawerShell {
@@ -244,9 +244,6 @@ fn ShelfDockProbe() -> Element {
                     vec![ShortcutBinding::new(vec!["Shift", "Drag"], "Snap Rotation 15°")],
                 )],
             }
-            TourSpotlightCard {
-                steps: vec![TourStep::new("t1", "Welcome Tour", "Interactive workspace guide")],
-            }
             PipMiniPlayer {
                 is_open: true,
                 title: "PiP Monitor".to_string(),
@@ -285,7 +282,6 @@ fn renders_minimized_window_shelf_pills() {
     assert_eq!(hit_test_pie_sector(0.0, 80.0, 6, 30.0), Some(3));
     assert!(html.contains("Keyboard Shortcuts"));
     assert!(html.contains("Snap Rotation 15°"));
-    assert!(html.contains("Welcome Tour"));
     assert!(html.contains("PiP Monitor"));
     assert_eq!(nearest_pip_corner(100.0, 80.0, 1280.0, 800.0), PipCorner::TopLeft);
     assert_eq!(nearest_pip_corner(1100.0, 720.0, 1280.0, 800.0), PipCorner::BottomRight);

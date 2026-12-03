@@ -1,8 +1,7 @@
 use connect_widgets::{
     Button, ButtonVariant, Checkbox, ComboBox, ControlSize, DropDownButton, HyperlinkButton,
-    IconButton, IconName, MenuActionItem, MorphButtonState, MorphingButton, RadioGroup,
-    RadioOption, RangeSlider, RatingControl, SelectOption, Slider, SplitButton, ToggleButton,
-    ToggleSwitch,
+    IconButton, IconName, MenuActionItem, RadioGroup, RadioOption, RangeSlider, RatingControl,
+    SelectOption, Slider, SplitButton, ToggleButton, ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -13,7 +12,6 @@ pub fn BasicControlsSection() -> Element {
     let mut btn_variant = use_signal(|| ButtonVariant::Accent);
     let mut btn_size = use_signal(|| ControlSize::Md);
     let mut btn_loading = use_signal(|| false);
-    let mut morph_state = use_signal(MorphButtonState::default);
     let mut bookmarked = use_signal(|| true);
     let mut split_status = use_signal(|| "Ready".to_string());
 
@@ -113,55 +111,6 @@ pub fn BasicControlsSection() -> Element {
                     size: btn_size(),
                     label: "Delete item".to_string(),
                     icon: IconName::Trash,
-                }
-            }
-
-            ControlSampleCard {
-                title: "MorphingButton".to_string(),
-                code: "MorphingButton {\n    state: morph_state(),\n    idle_label: \"Publish\".into(),\n    loading_label: \"Building...\".into(),\n    success_label: \"Published\".into(),\n    onclick: move |_| trigger_build(),\n}".to_string(),
-                div {
-                    class: "cw-stack-sm cw-w-full",
-                    div {
-                        class: "cw-row-wrap",
-                        MorphingButton {
-                            state: morph_state(),
-                            idle_label: "Publish Release".to_string(),
-                            loading_label: "Compiling...".to_string(),
-                            success_label: "Published".to_string(),
-                            error_label: "Failed · Retry".to_string(),
-                            idle_icon: Some(IconName::Rocket),
-                            onclick: move |_| {
-                                let next = match morph_state() {
-                                    MorphButtonState::Idle => MorphButtonState::Loading,
-                                    MorphButtonState::Loading => MorphButtonState::Success,
-                                    MorphButtonState::Success => MorphButtonState::Idle,
-                                    MorphButtonState::Error => MorphButtonState::Loading,
-                                };
-                                morph_state.set(next);
-                            },
-                        }
-                    }
-                    div {
-                        class: "cw-row-wrap",
-                        for (st, lbl) in [
-                            (MorphButtonState::Idle, "Idle"),
-                            (MorphButtonState::Loading, "Loading"),
-                            (MorphButtonState::Success, "Success"),
-                            (MorphButtonState::Error, "Error"),
-                        ] {
-                            Button {
-                                key: "{lbl}",
-                                size: ControlSize::Sm,
-                                variant: if morph_state() == st {
-                                    ButtonVariant::Accent
-                                } else {
-                                    ButtonVariant::Standard
-                                },
-                                onclick: move |_| morph_state.set(st),
-                                "{lbl}"
-                            }
-                        }
-                    }
                 }
             }
 

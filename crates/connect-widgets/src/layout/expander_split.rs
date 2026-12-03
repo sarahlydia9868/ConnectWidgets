@@ -185,36 +185,3 @@ pub fn Accordion(
         }
     }
 }
-
-#[component]
-pub fn SplitView(
-    pane_open: bool,
-    #[props(default = 220)] pane_width_px: u32,
-    pane: Element,
-    children: Element,
-) -> Element {
-    let pane_style = if pane_open {
-        format!(
-            "width:{pane_width_px}px;padding:14px;border-right:1px solid var(--cw-border);\
-             background:var(--cw-bg-subtle);transition:all 0.22s cubic-bezier(0.22,1,0.36,1);overflow:hidden;flex-shrink:0;"
-        )
-    } else {
-        "width:0px;padding:0px;border-right:0;opacity:0;transition:all 0.22s cubic-bezier(0.22,1,0.36,1);overflow:hidden;flex-shrink:0;".to_string()
-    };
-
-    rsx! {
-        div {
-            class: "cw-card cw-w-full",
-            style: "border-radius:18px;display:flex;min-height:180px;overflow:hidden;",
-            div {
-                style: "{pane_style}",
-                {pane}
-            }
-            div {
-                class: "cw-flex-1",
-                style: "padding:16px 18px;",
-                {children}
-            }
-        }
-    }
-}

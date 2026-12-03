@@ -1,9 +1,9 @@
 pub mod bento_carousel;
 
 use connect_widgets::{
-    Accordion, AccordionItem, AnimatedBackdrop, BackdropSettings, BackdropStyle, Button,
-    ButtonVariant, Card, Divider, Expander, IconName, MouseEffect, Panel, ResizableSplitPane,
-    SectionHeader, SplitDirection, SplitView, ToggleSwitch,
+    Accordion, AccordionItem, AnimatedBackdrop, BackdropSettings, BackdropStyle, Card, Divider,
+    Expander, IconName, MouseEffect, Panel, ResizableSplitPane, SectionHeader, SplitDirection,
+    ToggleSwitch,
 };
 use dioxus::prelude::*;
 
@@ -12,14 +12,11 @@ use bento_carousel::LayoutBentoSection;
 
 #[component]
 pub fn LayoutPage() -> Element {
-    let mut pane_open = use_signal(|| true);
     let mut split_vert = use_signal(|| false);
     let mut selected_card = use_signal(|| "a");
     let mut demo_ambient = use_signal(|| true);
     let mut demo_backdrop = use_signal(|| BackdropStyle::Aurora);
     let mut demo_mouse = use_signal(|| MouseEffect::Trail);
-
-    let split_btn_lbl = if pane_open() { "Hide Pane" } else { "Show Pane" };
 
     rsx! {
         div {
@@ -159,37 +156,12 @@ pub fn LayoutPage() -> Element {
                 }
 
                 ControlSampleCard {
-                    full_span: true,
-                    title: "SplitView & Divider".to_string(),
-                    code: "SplitView {\n    pane_open: pane_open(),\n    pane: rsx! { SidePane {} },\n    MainContent {}\n}".to_string(),
+                    title: "Divider".to_string(),
+                    code: "Divider {}\nDivider { label: Some(\"Section\".into()) }".to_string(),
                     div {
                         class: "cw-stack-md cw-w-full",
-                        div {
-                            Button {
-                                variant: ButtonVariant::Standard,
-                                left_icon: Some(IconName::PanelLeft),
-                                onclick: move |_| pane_open.set(!pane_open()),
-                                "{split_btn_lbl}"
-                            }
-                        }
-                        SplitView {
-                            pane_open: pane_open(),
-                            pane: rsx! {
-                                div {
-                                    class: "cw-stack-sm cw-text-xs",
-                                    div { class: "cw-text-fg", style: "font-weight:700;", "Explorer" }
-                                    Divider {}
-                                    Card { style: "padding:10px;border-radius:12px;".to_string(), "Crate A" }
-                                    Card { style: "padding:10px;border-radius:12px;".to_string(), "Crate B" }
-                                }
-                            },
-                            div {
-                                class: "cw-stack-sm cw-text-sm cw-text-muted",
-                                div { class: "cw-text-fg", style: "font-weight:700;", "Content Region" }
-                                Divider { label: Some("Section".to_string()) }
-                                span { class: "cw-text-xs", "Main workspace pane." }
-                            }
-                        }
+                        Divider {}
+                        Divider { label: Some("Section".to_string()) }
                     }
                 }
 

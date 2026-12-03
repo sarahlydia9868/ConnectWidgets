@@ -60,9 +60,9 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 9] = [
         title: "Inputs & Pickers",
         icon: IconName::MousePointer,
         controls: &[
-            "Button", "MorphingButton", "IconButton", "ToggleButton", "SplitButton",
+            "Button", "IconButton", "ToggleButton", "SplitButton",
             "DropDownButton", "HyperlinkButton", "Checkbox", "ToggleSwitch", "RadioGroup",
-            "ComboBox", "Select", "Slider", "RangeSlider", "RatingControl",
+            "ComboBox", "Slider", "RangeSlider", "RatingControl",
             "TextBox", "PasswordBox", "SearchBox", "AutoSuggestBox", "NumberBox",
             "TextArea", "TagInput", "PinInput", "DatePicker", "TimePicker",
             "FloatingDateTimePicker", "CalendarView", "DateRangePicker", "ActivityHeatmap",
@@ -86,9 +86,9 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 9] = [
         title: "Overlays & Menus",
         icon: IconName::MessageSquare,
         controls: &[
-            "ModalDialog", "ContentDialog", "CommandPalette", "ContextMenuArea",
+            "ModalDialog", "CommandPalette", "ContextMenuArea",
             "RadialPieMenu", "RadialPieMenuArea", "Popover", "MenuFlyout",
-            "Tooltip", "TeachingTip", "ShortcutSheetModal", "TourSpotlightCard",
+            "Tooltip", "TeachingTip", "ShortcutSheetModal",
         ],
     },
     CategoryMeta {
@@ -96,7 +96,7 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 9] = [
         title: "Navigation",
         icon: IconName::Compass,
         controls: &[
-            "NavigationView", "FloatingDock", "ToggleDock", "AppMenuBar",
+            "NavigationView", "FloatingDock", "AppMenuBar",
             "StudioStatusBar", "AnnouncementBar", "SegmentedControl", "PivotTabs",
             "TabView", "Stepper", "BreadcrumbBar", "CommandBar", "Pagination",
         ],
@@ -107,7 +107,7 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 9] = [
         icon: IconName::Layers,
         controls: &[
             "AnimatedBackdrop", "Panel", "Card", "SectionHeader", "Divider", "Expander",
-            "Accordion", "SplitView", "ResizableSplitPane", "Carousel", "BentoGrid",
+            "Accordion", "ResizableSplitPane", "Carousel", "BentoGrid",
             "BentoTile", "ResponsiveViewportFrame", "AspectRatioBox",
         ],
     },

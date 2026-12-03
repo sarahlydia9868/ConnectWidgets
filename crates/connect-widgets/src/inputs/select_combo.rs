@@ -276,24 +276,3 @@ pub fn ComboBox(
         }
     }
 }
-
-#[component]
-pub fn Select(
-    #[props(default)] label: Option<String>,
-    #[props(default = "Select an option...".to_string())] placeholder: String,
-    options: Vec<SelectOption>,
-    #[props(default)] value: String,
-    on_change: EventHandler<String>,
-    #[props(default = false)] disabled: bool,
-) -> Element {
-    rsx! {
-        ComboBox {
-            label: label,
-            placeholder: placeholder,
-            options: options,
-            value: value,
-            on_change: on_change,
-            disabled: disabled,
-        }
-    }
-}

@@ -1,8 +1,8 @@
 use connect_widgets::{
-    Button, ButtonVariant, CommandPalette, CommandPaletteItem, ContentDialog, ContextMenuArea,
-    FlyoutMenuItem, Icon, IconName, MenuFlyout, PieSliceItem, Popover, RadialPieMenu,
+    Button, ButtonVariant, CommandPalette, CommandPaletteItem, ContextMenuArea, FlyoutMenuItem,
+    Icon, IconName, MenuFlyout, ModalDialog, PieSliceItem, Popover, RadialPieMenu,
     RadialPieMenuArea, SectionHeader, ShortcutBinding, ShortcutGroup, ShortcutSheetModal,
-    TeachingTip, Tooltip, TourSpotlightCard, TourStep,
+    TeachingTip, Tooltip,
 };
 use dioxus::prelude::*;
 
@@ -18,8 +18,6 @@ pub fn OverlaysPage() -> Element {
     let mut ctx_result = use_signal(|| "Right-click area below".to_string());
     let mut radial_center: Signal<Option<(f64, f64)>> = use_signal(|| None);
     let mut radial_result = use_signal(|| "Right-click area below".to_string());
-    let mut tour_open = use_signal(|| true);
-    let mut tour_step = use_signal(|| 0_usize);
 
     let pie_slices = vec![
         PieSliceItem::new("Duplicate", "Duplicate")
@@ -50,12 +48,12 @@ pub fn OverlaysPage() -> Element {
 
             SampleGrid {
                 ControlSampleCard {
-                    title: "ContentDialog, ModalDialog & ShortcutSheetModal".to_string(),
-                    code: "ContentDialog {\n    is_open: open(),\n    on_close: move |_| open.set(false),\n    title: \"Publish Release?\",\n    primary_button_text: Some(\"Publish\".into()),\n    \"Checks passed.\"\n}".to_string(),
+                    title: "ModalDialog & ShortcutSheetModal".to_string(),
+                    code: "ModalDialog {\n    is_open: open(),\n    on_close: move |_| open.set(false),\n    title: \"Publish Release?\",\n    \"Checks passed.\"\n}".to_string(),
                     Button {
                         variant: ButtonVariant::Accent,
                         onclick: move |_| dialog_open.set(true),
-                        "Open ContentDialog"
+                        "Open ModalDialog"
                     }
                     Button {
                         variant: ButtonVariant::Standard,
@@ -194,43 +192,6 @@ pub fn OverlaysPage() -> Element {
                         }
                     }
                 }
-
-                ControlSampleCard {
-                    full_span: true,
-                    title: "TourSpotlightCard".to_string(),
-                    code: "TourSpotlightCard {\n    is_open: tour_open(),\n    steps,\n    active_step: tour_step(),\n}".to_string(),
-                    div {
-                        class: "cw-stack-sm cw-w-full",
-                        if !tour_open() {
-                            Button {
-                                variant: ButtonVariant::Accent,
-                                left_icon: Some(IconName::Sparkles),
-                                onclick: move |_| {
-                                    tour_step.set(0);
-                                    tour_open.set(true);
-                                },
-                                "Restart Tour"
-                            }
-                        }
-                        TourSpotlightCard {
-                            is_open: tour_open(),
-                            active_step: tour_step(),
-                            on_step_change: Some(EventHandler::new(move |i| tour_step.set(i))),
-                            on_finish: Some(EventHandler::new(move |_| tour_open.set(false))),
-                            steps: vec![
-                                TourStep::new("s1", "Appearance Settings", "Adjust surface opacity, blur, and density from the top bar.")
-                                    .with_icon(IconName::Sliders)
-                                    .with_badge("1 / 3"),
-                                TourStep::new("s2", "System Accent", "Sync Windows and Android accent palettes automatically.")
-                                    .with_icon(IconName::Palette)
-                                    .with_badge("2 / 3"),
-                                TourStep::new("s3", "Quick Search", "Press Ctrl+K anywhere to jump directly to any component.")
-                                    .with_icon(IconName::Search)
-                                    .with_badge("3 / 3"),
-                            ],
-                        }
-                    }
-                }
             }
 
             CommandPalette {
@@ -261,16 +222,24 @@ pub fn OverlaysPage() -> Element {
                 )],
             }
 
-            ContentDialog {
+            ModalDialog {
                 is_open: dialog_open(),
                 on_close: move |_| dialog_open.set(false),
                 on_dismiss: Some(EventHandler::new(move |_| dialog_open.set(false))),
                 icon: Some(IconName::Rocket),
                 title: "Publish Release?".to_string(),
-                primary_button_text: Some("Publish".to_string()),
-                secondary_button_text: Some("Save Draft".to_string()),
-                on_primary_click: Some(EventHandler::new(move |_| dialog_open.set(false))),
-                on_secondary_click: Some(EventHandler::new(move |_| dialog_open.set(false))),
+                footer: Some(rsx! {
+                    Button {
+                        variant: ButtonVariant::Standard,
+                        onclick: move |_| dialog_open.set(false),
+                        "Cancel"
+                    }
+                    Button {
+                        variant: ButtonVariant::Accent,
+                        onclick: move |_| dialog_open.set(false),
+                        "Publish"
+                    }
+                }),
                 "All workspace verification checks passed."
             }
         }

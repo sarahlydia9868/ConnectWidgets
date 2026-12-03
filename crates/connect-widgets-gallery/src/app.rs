@@ -333,7 +333,6 @@ mod tests {
             "Select Folder",
             "Select Files",
             "FloatingDock",
-            "ToggleDock",
         ] {
             let plain = marker.replace("&amp;", "&");
             assert!(

@@ -4,9 +4,9 @@ use connect_widgets::{
     validate_form_fields, Button, ButtonVariant, Checkbox, ColorHarmonyStrip, ColorSwatchPicker,
     ColorSwatchPopover, ComboBox, ConnectThemeProvider, ControlSize, DropDownButton, Form,
     FormField, HarmonyRule, HotkeyRecorder, IconName, LevelsHistogram, LevelsParams,
-    MenuActionItem, MorphButtonState, MorphingButton, PinInput, RadioGroup, RadioOption,
-    RangeSlider, RatingControl, RotaryKnob, SelectOption, ShortcutChord, Slider, SplitButton,
-    TagInput, TextBox, ToggleButton, ToggleSwitch, ValidationRule, XyVectorPad,
+    MenuActionItem, PinInput, RadioGroup, RadioOption, RangeSlider, RatingControl, RotaryKnob,
+    SelectOption, ShortcutChord, Slider, SplitButton, TagInput, TextBox, ToggleButton,
+    ToggleSwitch, ValidationRule, XyVectorPad,
 };
 use dioxus::prelude::*;
 
@@ -99,10 +99,6 @@ fn InputsShowcase() -> Element {
                 value: "482910".to_string(),
                 on_change: move |_| {},
             }
-            MorphingButton {
-                state: MorphButtonState::Success,
-                success_label: "Release Ready".to_string(),
-            }
             ColorSwatchPopover {
                 value_hex: "#6366f1".to_string(),
                 label: "Stop Swatch".to_string(),
@@ -188,8 +184,6 @@ fn renders_all_basic_input_controls() {
     assert!(html.contains("Frequency Window"));
     assert!(html.contains("2 / 5"));
     assert!(html.contains("Verification PIN"));
-    assert!(html.contains("Release Ready"));
-    assert!(html.contains("data-state=\"success\""));
     assert!(html.contains("Stop Swatch"));
     assert!(!html.contains("type=\"color\""));
     assert!(html.contains("Bloom Gain"));
