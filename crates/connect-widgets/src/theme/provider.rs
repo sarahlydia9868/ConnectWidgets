@@ -23,8 +23,6 @@ const BACKDROP_CSS: &str = include_str!("../../assets/backdrop.css");
 const CONTROLS_CSS: &str = include_str!("../../assets/controls.css");
 #[cfg(feature = "studio")]
 const TIMELINE_CSS: &str = include_str!("../../assets/timeline.css");
-#[cfg(feature = "studio")]
-const STUDIO_CSS: &str = include_str!("../../assets/studio.css");
 const STUDIO_PANELS_CSS: &str = include_str!("../../assets/studio_panels.css");
 const COLOR_STUDIO_CSS: &str = include_str!("../../assets/color_studio.css");
 #[cfg(feature = "studio")]
@@ -45,7 +43,7 @@ pub fn embedded_stylesheet() -> String {
     );
     #[cfg(feature = "studio")]
     {
-        format!("{base}\n{TIMELINE_CSS}\n{STUDIO_CSS}\n{NODE_GRAPH_CSS}")
+        format!("{base}\n{TIMELINE_CSS}\n{NODE_GRAPH_CSS}")
     }
     #[cfg(not(feature = "studio"))]
     {

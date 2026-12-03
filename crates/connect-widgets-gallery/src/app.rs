@@ -66,15 +66,6 @@ fn GalleryShell() -> Element {
             )
             .with_icon(IconName::Compass),
             ShortcutGroup::new(
-                "Canvas & Studio",
-                vec![
-                    ShortcutBinding::new(vec!["Shift", "Drag"], "Snap Rotation 15° / Skew 5°"),
-                    ShortcutBinding::new(vec!["Alt", "Drag"], "Symmetric Resize"),
-                    ShortcutBinding::new(vec!["Double-Click"], "Reset Pivot / Toggle Keyframe"),
-                ],
-            )
-            .with_icon(IconName::Layers),
-            ShortcutGroup::new(
                 "Windows",
                 vec![
                     ShortcutBinding::new(vec!["Drag Edge"], "Snap Left / Right / Maximize"),

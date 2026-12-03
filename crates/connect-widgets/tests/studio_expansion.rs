@@ -1,14 +1,11 @@
 use connect_widgets::{
-    build_area_chart_geometry, build_motion_path_svg, build_node_wire_path, compute_donut_arcs,
-    compute_minimap_lens, compute_ruler_ticks, compute_virtual_window, detect_system_theme_mode,
-    embedded_stylesheet, items_intersecting_marquee, move_kanban_card, normalize_marquee_rect,
-    relocate_dock_tab, AppMenuBar, AppMenuEntry, AppTopMenu, AudioWaveformScrubber, BadgeSeverity,
-    BarChart, CanvasItem, ChartPoint, ColorReadoutMode, ConnectThemeProvider, DockPanelTab,
-    DockZone, DockableWorkspace, DonutChart, DonutSlice, GradientBarEditor, GradientKind,
-    GradientSpec, GraphEdge, GraphNode, GraphPort, HsvColorPicker, HsvaColor, IconName,
-    InteractiveCanvas, KanbanBoard, KanbanCard, KanbanColumn, LineAreaChart, LogConsoleViewer,
-    MotionPathPoint, NodeGraphEditor, OnionSkinRangeBar, StatusSegment, StatusSeverity,
-    StudioStatusBar, ThemePreference, VirtualLogEntry,
+    build_area_chart_geometry, compute_donut_arcs, compute_virtual_window,
+    detect_system_theme_mode, embedded_stylesheet, move_kanban_card, relocate_dock_tab,
+    AppMenuBar, AppMenuEntry, AppTopMenu, AudioWaveformScrubber, BadgeSeverity, BarChart,
+    ChartPoint, ColorReadoutMode, ConnectThemeProvider, DockPanelTab, DockZone, DockableWorkspace,
+    DonutChart, DonutSlice, GradientBarEditor, GradientKind, GradientSpec, HsvColorPicker,
+    HsvaColor, IconName, KanbanBoard, KanbanCard, KanbanColumn, LineAreaChart, LogConsoleViewer,
+    StatusSegment, StatusSeverity, StudioStatusBar, ThemePreference, VirtualLogEntry,
 };
 use dioxus::prelude::*;
 
@@ -29,35 +26,6 @@ fn converts_hsva_gradients_and_auto_theme_preferences() {
 
     assert_eq!(ThemePreference::from_id("auto"), ThemePreference::Auto);
     let _ = detect_system_theme_mode();
-}
-
-#[test]
-fn computes_marquee_rulers_motion_path_minimap_and_node_wires() {
-    let items = vec![
-        CanvasItem::new("a", "Hero", 40.0, 40.0, 80.0, 60.0).with_flip(true, false),
-        CanvasItem::new("b", "Banner", 260.0, 180.0, 100.0, 50.0),
-    ];
-    assert!(items[0].css_transform().contains("scale(-1, 1)"));
-
-    let mrect = normalize_marquee_rect(150.0, 120.0, 20.0, 20.0);
-    let hits = items_intersecting_marquee(&items, mrect);
-    assert_eq!(hits, vec!["a".to_string()]);
-
-    let ticks = compute_ruler_ticks(200.0, 100.0);
-    assert!(!ticks.is_empty());
-    assert_eq!(ticks[0].1, Some(0));
-
-    let path_svg = build_motion_path_svg(&[
-        MotionPathPoint::new(10.0, 20.0, 15.0, 0.0),
-        MotionPathPoint::new(110.0, 80.0, 15.0, 0.0),
-    ]);
-    assert!(path_svg.starts_with("M 10.0 20.0 C "));
-
-    let (lx, ly, lw, lh) = compute_minimap_lens(560.0, 315.0, 0.0, 0.0, 2.0, 140.0, 80.0);
-    assert!(lw > 0.0 && lh > 0.0 && lx >= 0.0 && ly >= 0.0);
-
-    let wire = build_node_wire_path(186.0, 60.0, 320.0, 120.0);
-    assert!(wire.contains(" C "));
 }
 
 #[test]
@@ -139,25 +107,6 @@ fn ExpansionProbe() -> Element {
                     DockPanelTab::new("stage", "Stage", DockZone::Center, "Viewport"),
                 ],
             }
-            OnionSkinRangeBar {}
-            InteractiveCanvas {
-                items: vec![CanvasItem::new("sp", "Sprite", 40.0, 40.0, 90.0, 70.0)],
-                show_rulers: true,
-                show_minimap: true,
-                motion_path: vec![
-                    MotionPathPoint::new(40.0, 40.0, 20.0, 0.0),
-                    MotionPathPoint::new(180.0, 120.0, 20.0, 0.0),
-                ],
-            }
-            NodeGraphEditor {
-                nodes: vec![
-                    GraphNode::new("n1", "Oscillator", "#38bdf8", 20.0, 20.0)
-                        .with_outputs(vec![GraphPort::new("out", "Wave", "f32")]),
-                    GraphNode::new("n2", "Output", "#10b981", 260.0, 40.0)
-                        .with_inputs(vec![GraphPort::new("in", "Surface", "f32")]),
-                ],
-                edges: vec![GraphEdge::new("e1", "n1", "out", "n2", "in")],
-            }
             LineAreaChart {
                 title: Some("Throughput".to_string()),
                 points: vec![ChartPoint::new("T1", 60.0), ChartPoint::new("T2", 62.0)],
@@ -196,12 +145,6 @@ fn renders_all_studio_and_productivity_expansion_widgets() {
     assert!(html.contains("cw-menubar"));
     assert!(html.contains("cw-statusbar"));
     assert!(html.contains("cw-dock-workspace"));
-    assert!(html.contains("cw-onion-bar"));
-    assert!(html.contains("cw-canvas-ruler"));
-    assert!(html.contains("cw-canvas-minimap"));
-    assert!(html.contains("cw-motion-path-svg"));
-    assert!(html.contains("cw-nodegraph-shell"));
-    assert!(html.contains("Oscillator"));
     assert!(html.contains("cw-chart-svg"));
     assert!(html.contains("cw-barchart-bars"));
     assert!(html.contains("cw-donut-svg"));
@@ -211,7 +154,6 @@ fn renders_all_studio_and_productivity_expansion_widgets() {
 
     let css = embedded_stylesheet();
     assert!(css.contains(".cw-hsv-card"));
-    assert!(css.contains(".cw-nodegraph-shell"));
     assert!(css.contains(".cw-dock-workspace"));
     assert!(css.contains(".cw-kanban-board"));
 }

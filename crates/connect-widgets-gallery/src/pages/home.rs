@@ -142,15 +142,9 @@ pub const GALLERY_CATEGORIES: [CategoryMeta; 9] = [
         controls: &[
             "SyntaxCodeEditor", "CommandTerminal", "EnvVarEditor", "DiffViewer",
             "MarkdownPreview", "CodeBlock", "Kbd", "UndoHistoryPanel", "MacroActionStrip",
-            "InteractiveCanvas", "ContextualFloatingBar", "TransformInspector",
-            "ScrubNumberInput", "CubicBezierEditor", "HierarchyTree", "ToolDock",
-            "LayerStackPanel", "AssetTileGrid", "GridSlicePreview", "NodeGraphEditor",
-            "KeyframeCurveEditor", "IkChainPreview", "SpringPhysicsPlayground",
-            "ParticleEmitterCard", "SafeFrameOverlay", "SafeFrameViewportCard",
-            "TileGridEditor", "NineSliceEditor", "CanvasMinimap", "CanvasRuler",
-            "MotionPathOverlay", "OnionSkinRangeBar", "StudioTimeline",
-            "TransportControlBar", "TimelineMarkerBar", "SubtitleCueEditor",
-            "ParametricEqGraph", "SpectrumBars", "AudioWaveformScrubber",
+            "KeyframeCurveEditor", "StudioTimeline", "TransportControlBar",
+            "TimelineMarkerBar", "SubtitleCueEditor", "ParametricEqGraph",
+            "SpectrumBars", "AudioWaveformScrubber",
         ],
     },
     CategoryMeta {
