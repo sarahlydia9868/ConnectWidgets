@@ -28,24 +28,38 @@ pub fn Card(
     #[props(default)] onclick: Option<EventHandler<MouseEvent>>,
     children: Element,
 ) -> Element {
-    let base = if active {
+    let base = if active && (interactive || onclick.is_some()) {
+        "cw-card-active cw-card-interactive"
+    } else if active {
         "cw-card-active"
-    } else if interactive {
+    } else if interactive || onclick.is_some() {
         "cw-card cw-card-interactive"
     } else {
         "cw-card"
     };
 
-    rsx! {
-        div {
-            class: "{base} {class}",
-            style: "border-radius: var(--cw-radius-lg, 20px); {style}",
-            onclick: move |evt| {
-                if let Some(handler) = &onclick {
-                    handler.call(evt);
-                }
-            },
-            {children}
+    if interactive || onclick.is_some() {
+        rsx! {
+            button {
+                r#type: "button",
+                "data-active": "{active}",
+                class: "{base} {class}",
+                style: "border-radius: var(--cw-radius-lg, 16px); {style}",
+                onclick: move |evt| {
+                    if let Some(handler) = &onclick {
+                        handler.call(evt);
+                    }
+                },
+                {children}
+            }
+        }
+    } else {
+        rsx! {
+            div {
+                class: "{base} {class}",
+                style: "border-radius: var(--cw-radius-lg, 16px); {style}",
+                {children}
+            }
         }
     }
 }
