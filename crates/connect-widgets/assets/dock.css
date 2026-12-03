@@ -30,7 +30,7 @@
   padding: 8px 12px 6px;
   border-radius: var(--cw-radius-xl, 22px);
   border: 1px solid var(--cw-border-strong);
-  box-shadow: var(--cw-shadow-flyout), inset 1px 1px 0 0 var(--cw-specular);
+  box-shadow: var(--cw-shadow-window), inset 1px 1px 0 0 var(--cw-specular);
   user-select: none;
 }
 

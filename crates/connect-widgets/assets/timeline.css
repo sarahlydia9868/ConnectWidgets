@@ -465,6 +465,16 @@
   animation: cw-playhead-pulse 1.2s ease-in-out infinite;
 }
 
+[data-cw-reduced-motion="true"] .cw-tl-playhead-cap[data-playing="true"] {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cw-tl-playhead-cap[data-playing="true"] {
+    animation: none !important;
+  }
+}
+
 .cw-tl-playhead-layer {
   position: absolute;
   top: 10px;

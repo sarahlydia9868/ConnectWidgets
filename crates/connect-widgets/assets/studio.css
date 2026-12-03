@@ -248,7 +248,7 @@
   gap: 6px;
   padding: 5px 8px;
   border-radius: 12px;
-  background: var(--cw-bg-elevated);
+  background: var(--cw-bg-card);
   border: 1px solid var(--cw-border-strong);
   box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.4);
   z-index: 25;
@@ -383,7 +383,7 @@
 .cw-scrub-suffix {
   padding-right: 7px;
   font-size: 11px;
-  color: var(--cw-text-subtle);
+  color: var(--cw-text-muted);
   pointer-events: none;
 }
 

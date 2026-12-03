@@ -73,7 +73,7 @@
 .cw-dock-float-btn {
   padding: 2px;
   border-radius: 5px;
-  color: var(--cw-text-subtle);
+  color: var(--cw-text-muted);
   cursor: pointer;
   display: inline-flex;
 }

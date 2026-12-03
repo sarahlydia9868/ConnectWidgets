@@ -1,7 +1,7 @@
 /* Canvas Rulers, Marquee, MotionPath, OnionSkin, Minimap & NodeGraphEditor */
 .cw-canvas-ruler {
   position: absolute;
-  background: var(--cw-bg-elevated);
+  background: var(--cw-bg-card);
   border-color: var(--cw-border-strong);
   z-index: 22;
   overflow: hidden;
@@ -141,7 +141,7 @@
   left: 12px;
   bottom: 12px;
   border-radius: 10px;
-  background: var(--cw-bg-elevated);
+  background: var(--cw-bg-card);
   border: 1px solid var(--cw-border-strong);
   box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.45);
   overflow: hidden;
@@ -350,7 +350,7 @@
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  background: var(--cw-bg-elevated);
+  background: var(--cw-bg-card);
   border: 1.5px solid var(--cw-border-strong);
   color: var(--cw-accent-light);
   display: inline-flex;
