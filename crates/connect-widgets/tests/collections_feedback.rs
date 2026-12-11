@@ -15,8 +15,9 @@ use connect_widgets::{
     PropertyEntry, PropertyGridEditor, PropertyList, RadarAxis, RadarSeries, RadarSpiderChart,
     Skeleton, SparkBarItem, SparkBarList, Sparkline, StatCard, StatusSeverity, StorageMeter,
     StorageSegment, TableCell, TableColumn, TableRow, TagChip, TextDataViewer, Timeline,
-    TimelineItem, ToastMessage, ToastProvider, TransferItem, TransferList, TreeNode, TreeView,
-    TrendDirection, VideoPlayer, MAX_VISIBLE_TOASTS,
+    TimelineItem, ToastMessage, ToastPlacement, ToastProvider, ToastVariant, Toaster, TransferItem,
+    TransferList, TreeNode, TreeView, TrendDirection, VideoPlayer, Icon, use_toast,
+    MAX_VISIBLE_TOASTS,
 };
 use dioxus::prelude::*;
 
@@ -437,4 +438,54 @@ fn renders_collections_and_feedback_controls() {
     let be = inspect_bytes_at(&[0x01, 0x02, 0x03, 0x04], 0, true).expect("be");
     assert_eq!(le.i32_val, Some(0x0403_0201));
     assert_eq!(be.i32_val, Some(0x0102_0304));
+}
+
+#[test]
+fn renders_centered_compact_toaster_and_material_symbols() {
+    #[component]
+    fn ToasterTrigger() -> Element {
+        let mut toast = use_toast();
+        use_hook(move || {
+            toast.push("Saved worldmap.json", None, StatusSeverity::Success);
+            toast.push(
+                "Load failed",
+                Some("Invalid JSON format".to_string()),
+                StatusSeverity::Error,
+            );
+        });
+        rsx! {
+            Icon { name: IconName::Hand, size: 19 }
+            Icon { name: IconName::Mountain, size: 19 }
+            Icon { name: IconName::Cloud, size: 19 }
+            Icon { name: IconName::KidStar, size: 19 }
+        }
+    }
+
+    #[component]
+    fn ToasterProbe() -> Element {
+        rsx! {
+            ConnectThemeProvider {
+                Toaster {
+                    bottom_offset_px: Some(38),
+                    ToasterTrigger {}
+                }
+            }
+        }
+    }
+
+    assert_eq!(ToastPlacement::BottomCenter.as_attr(), "bottom-center");
+    assert_eq!(ToastVariant::Compact.as_attr(), "compact");
+
+    let mut vdom = VirtualDom::new(ToasterProbe);
+    vdom.rebuild_in_place();
+    let html = dioxus_ssr::render(&vdom);
+    assert!(html.contains("data-placement=\"bottom-center\""));
+    assert!(html.contains("data-variant=\"compact\""));
+    assert!(html.contains("bottom:calc(38px + var(--cw-safe-bottom, 0px));"));
+    assert!(html.contains("cw-toaster-item"));
+    assert!(html.contains("cw-toaster-msg-only"));
+    assert!(html.contains("Saved worldmap.json"));
+    assert!(html.contains("cw-toaster-title"));
+    assert!(html.contains("Invalid JSON format"));
+    assert!(html.contains("viewBox=\"0 -960 960 960\""));
 }

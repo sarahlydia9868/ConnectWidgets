@@ -6,6 +6,40 @@ use crate::icons::{Icon, IconName};
 pub const MAX_VISIBLE_TOASTS: usize = 3;
 pub const MAX_TOAST_HISTORY: usize = 40;
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum ToastPlacement {
+    #[default]
+    BottomRight,
+    BottomCenter,
+    TopCenter,
+}
+
+impl ToastPlacement {
+    pub const fn as_attr(self) -> &'static str {
+        match self {
+            Self::BottomRight => "bottom-right",
+            Self::BottomCenter => "bottom-center",
+            Self::TopCenter => "top-center",
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum ToastVariant {
+    #[default]
+    Detailed,
+    Compact,
+}
+
+impl ToastVariant {
+    pub const fn as_attr(self) -> &'static str {
+        match self {
+            Self::Detailed => "detailed",
+            Self::Compact => "compact",
+        }
+    }
+}
+
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct ToastHistoryEntry {
     pub id: u64,
@@ -133,7 +167,12 @@ pub fn use_toast() -> ToastContext {
 struct MountLog(std::rc::Rc<std::cell::RefCell<Vec<u64>>>);
 
 #[component]
-pub fn ToastProvider(children: Element) -> Element {
+pub fn ToastProvider(
+    #[props(default)] placement: ToastPlacement,
+    #[props(default)] variant: ToastVariant,
+    #[props(default)] bottom_offset_px: Option<u32>,
+    children: Element,
+) -> Element {
     let entries = use_signal(Vec::<ToastMessage>::new);
     let next_id = use_signal(|| 0_u64);
     let history = use_signal(Vec::<ToastHistoryEntry>::new);
@@ -148,23 +187,55 @@ pub fn ToastProvider(children: Element) -> Element {
 
     rsx! {
         {children}
-        ToastViewport {}
+        ToastViewport { placement, variant, bottom_offset_px }
+    }
+}
+
+/// Centered compact toast host using translucent capsule styling and gentle fade-slide motion.
+#[component]
+pub fn Toaster(
+    #[props(default = ToastPlacement::BottomCenter)] placement: ToastPlacement,
+    #[props(default = ToastVariant::Compact)] variant: ToastVariant,
+    #[props(default)] bottom_offset_px: Option<u32>,
+    children: Element,
+) -> Element {
+    rsx! {
+        ToastProvider {
+            placement,
+            variant,
+            bottom_offset_px,
+            {children}
+        }
     }
 }
 
 #[component]
-fn ToastViewport() -> Element {
+fn ToastViewport(
+    placement: ToastPlacement,
+    variant: ToastVariant,
+    bottom_offset_px: Option<u32>,
+) -> Element {
     let ctx = use_toast();
     let list = ctx.entries.read().clone();
+    let stack_style = bottom_offset_px.map(|px| match placement {
+        ToastPlacement::TopCenter => format!("top:calc({px}px + var(--cw-safe-top, 0px));"),
+        ToastPlacement::BottomRight | ToastPlacement::BottomCenter => {
+            format!("bottom:calc({px}px + var(--cw-safe-bottom, 0px));")
+        }
+    });
 
     rsx! {
         div {
             aria_live: "polite",
             class: "cw-toast-stack",
+            "data-placement": placement.as_attr(),
+            "data-variant": variant.as_attr(),
+            style: stack_style.unwrap_or_default(),
             for item in list {
                 ToastItemSlot {
                     key: "{item.id}",
                     item: item.clone(),
+                    variant,
                 }
             }
         }
@@ -172,7 +243,7 @@ fn ToastViewport() -> Element {
 }
 
 #[component]
-fn ToastItemSlot(item: ToastMessage) -> Element {
+fn ToastItemSlot(item: ToastMessage, variant: ToastVariant) -> Element {
     let mut ctx = use_toast();
     let mut entered = use_signal(|| false);
 
@@ -211,7 +282,14 @@ fn ToastItemSlot(item: ToastMessage) -> Element {
         StatusSeverity::Informational => ("var(--cw-status-info)", "56, 189, 248", IconName::Info),
         StatusSeverity::Success => ("var(--cw-status-success)", "52, 211, 153", IconName::CheckCircle),
         StatusSeverity::Warning => ("var(--cw-status-warning)", "251, 191, 36", IconName::AlertTriangle),
-        StatusSeverity::Error => ("var(--cw-status-danger)", "251, 113, 133", IconName::AlertTriangle),
+        StatusSeverity::Error => ("var(--cw-status-danger)", "251, 113, 133", IconName::AlertCircle),
+    };
+    let compact_cls = if is_exiting {
+        "cw-flyout cw-toaster-item cw-toaster-out"
+    } else if is_entered {
+        "cw-flyout cw-toaster-item"
+    } else {
+        "cw-flyout cw-toaster-item cw-toaster-in"
     };
 
     rsx! {
@@ -230,60 +308,103 @@ fn ToastItemSlot(item: ToastMessage) -> Element {
                 class: "cw-toast-slot-inner",
                 div {
                     class: "cw-toast-pad",
-                    div {
-                        role: "status",
-                        class: "{anim_cls}",
-                        style: "box-shadow:var(--cw-shadow-window),0 10px 28px -8px rgba({glow_rgb},0.26),inset 1px 1px 0 0 var(--cw-specular);",
-                        onanimationend: move |evt| evt.stop_propagation(),
-                        span {
-                            style: "position:absolute;left:0;top:0;bottom:0;width:4px;background:{stripe_color};",
-                        }
-                        if !is_exiting {
-                            span {
-                                aria_hidden: "true",
-                                class: "cw-toast-timer",
-                                style: "position:absolute;left:4px;right:0;bottom:0;height:2px;background:{stripe_color};opacity:0.55;",
-                                onanimationend: move |evt| {
-                                    evt.stop_propagation();
-                                    ctx.dismiss(toast_id);
-                                },
-                            }
-                        }
+                    if variant == ToastVariant::Compact {
                         div {
-                            class: "cw-row cw-flex-1",
-                            style: "align-items:flex-start;",
+                            role: "status",
+                            class: "{compact_cls}",
+                            onanimationend: move |evt| evt.stop_propagation(),
+                            onclick: move |_| ctx.dismiss(toast_id),
+                            if !is_exiting {
+                                span {
+                                    aria_hidden: "true",
+                                    class: "cw-toaster-timer",
+                                    onanimationend: move |evt| {
+                                        evt.stop_propagation();
+                                        ctx.dismiss(toast_id);
+                                    },
+                                }
+                            }
                             span {
-                                style: "color:{stripe_color};display:flex;margin-top:2px;flex-shrink:0;",
-                                Icon { name: icon_name, size: 16 }
+                                class: "cw-toaster-icon",
+                                Icon { name: icon_name, size: 18 }
                             }
                             div {
-                                class: "cw-stack-xs cw-flex-1",
-                                div { class: "cw-text-sm cw-text-fg", style: "font-weight:700;", "{title}" }
+                                class: "cw-toaster-body",
                                 if let Some(d) = desc {
-                                    p { class: "cw-text-xs cw-text-muted", "{d}" }
+                                    div { class: "cw-toaster-title", "{title}" }
+                                    div { class: "cw-toaster-msg", "{d}" }
+                                } else {
+                                    div { class: "cw-toaster-msg cw-toaster-msg-only", "{title}" }
                                 }
-                                if let Some(act_lbl) = act {
-                                    div {
-                                        style: "padding-top:2px;",
-                                        button {
-                                            r#type: "button",
-                                            class: "cw-btn-subtle cw-text-xs cw-text-accent",
-                                            style: "padding:3px 9px;border-radius:8px;font-weight:700;cursor:pointer;\
-                                                    border:1px solid rgba(var(--cw-accent-border-rgb),0.4);",
-                                            onclick: move |_| ctx.dismiss(toast_id),
-                                            "{act_lbl}"
+                            }
+                            if let Some(act_lbl) = act {
+                                button {
+                                    r#type: "button",
+                                    class: "cw-btn-subtle cw-text-accent cw-toaster-action",
+                                    onclick: move |evt| {
+                                        evt.stop_propagation();
+                                        ctx.dismiss(toast_id);
+                                    },
+                                    "{act_lbl}"
+                                }
+                            }
+                        }
+                    } else {
+                        div {
+                            role: "status",
+                            class: "{anim_cls}",
+                            style: "box-shadow:var(--cw-shadow-window),0 10px 28px -8px rgba({glow_rgb},0.26),inset 1px 1px 0 0 var(--cw-specular);",
+                            onanimationend: move |evt| evt.stop_propagation(),
+                            span {
+                                style: "position:absolute;left:0;top:0;bottom:0;width:4px;background:{stripe_color};",
+                            }
+                            if !is_exiting {
+                                span {
+                                    aria_hidden: "true",
+                                    class: "cw-toast-timer",
+                                    style: "position:absolute;left:4px;right:0;bottom:0;height:2px;background:{stripe_color};opacity:0.55;",
+                                    onanimationend: move |evt| {
+                                        evt.stop_propagation();
+                                        ctx.dismiss(toast_id);
+                                    },
+                                }
+                            }
+                            div {
+                                class: "cw-row cw-flex-1",
+                                style: "align-items:flex-start;",
+                                span {
+                                    style: "color:{stripe_color};display:flex;margin-top:2px;flex-shrink:0;",
+                                    Icon { name: icon_name, size: 16 }
+                                }
+                                div {
+                                    class: "cw-stack-xs cw-flex-1",
+                                    div { class: "cw-text-sm cw-text-fg", style: "font-weight:700;", "{title}" }
+                                    if let Some(d) = desc {
+                                        p { class: "cw-text-xs cw-text-muted", "{d}" }
+                                    }
+                                    if let Some(act_lbl) = act {
+                                        div {
+                                            style: "padding-top:2px;",
+                                            button {
+                                                r#type: "button",
+                                                class: "cw-btn-subtle cw-text-xs cw-text-accent",
+                                                style: "padding:3px 9px;border-radius:8px;font-weight:700;cursor:pointer;\
+                                                        border:1px solid rgba(var(--cw-accent-border-rgb),0.4);",
+                                                onclick: move |_| ctx.dismiss(toast_id),
+                                                "{act_lbl}"
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
-                        button {
-                            r#type: "button",
-                            aria_label: "Dismiss notification",
-                            class: "cw-text-subtle",
-                            style: "cursor:pointer;display:flex;padding:4px;",
-                            onclick: move |_| ctx.dismiss(toast_id),
-                            Icon { name: IconName::X, size: 14 }
+                            button {
+                                r#type: "button",
+                                aria_label: "Dismiss notification",
+                                class: "cw-text-subtle",
+                                style: "cursor:pointer;display:flex;padding:4px;",
+                                onclick: move |_| ctx.dismiss(toast_id),
+                                Icon { name: IconName::X, size: 14 }
+                            }
                         }
                     }
                 }

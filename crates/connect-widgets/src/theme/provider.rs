@@ -21,6 +21,7 @@ const LAYOUT_CSS: &str = include_str!("../../assets/layout.css");
 const DOCK_CSS: &str = include_str!("../../assets/dock.css");
 const BACKDROP_CSS: &str = include_str!("../../assets/backdrop.css");
 const CONTROLS_CSS: &str = include_str!("../../assets/controls.css");
+const TOASTER_CSS: &str = include_str!("../../assets/toaster.css");
 #[cfg(feature = "studio")]
 const TIMELINE_CSS: &str = include_str!("../../assets/timeline.css");
 const STUDIO_PANELS_CSS: &str = include_str!("../../assets/studio_panels.css");
@@ -47,6 +48,7 @@ pub fn embedded_stylesheet() -> String {
         DOCK_CSS,
         BACKDROP_CSS,
         CONTROLS_CSS,
+        TOASTER_CSS,
         STUDIO_PANELS_CSS,
         COLOR_STUDIO_CSS,
         STUDIO_SHELL_CSS,

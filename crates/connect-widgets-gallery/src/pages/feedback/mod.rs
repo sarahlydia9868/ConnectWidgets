@@ -1,11 +1,26 @@
 use connect_widgets::{
     use_toast, Avatar, AvatarGroup, BadgeSeverity, BeforeAfterSlider, Button, ButtonVariant,
     ControlSize, EmptyState, FileDropzone, IconName, InfoBadge, InfoBar, PresenceStatus,
-    ProgressBar, ProgressRing, SectionHeader, Skeleton, Slider, StatusSeverity,
+    ProgressBar, ProgressRing, SectionHeader, Skeleton, Slider, StatusSeverity, Toaster,
 };
 use dioxus::prelude::*;
 
 use crate::sample_card::{ControlSampleCard, SampleGrid};
+
+#[component]
+fn CenteredToasterDemoButton() -> Element {
+    let mut toaster = use_toast();
+    rsx! {
+        Button {
+            size: ControlSize::Sm,
+            variant: ButtonVariant::Standard,
+            onclick: move |_| {
+                toaster.push("Centered compact toaster", None, StatusSeverity::Informational);
+            },
+            "Center Toaster"
+        }
+    }
+}
 
 #[component]
 pub fn FeedbackPage() -> Element {
@@ -57,6 +72,9 @@ pub fn FeedbackPage() -> Element {
                                         variant: ButtonVariant::Subtle,
                                         onclick: move |_| toast.clear_all(),
                                         "Clear"
+                                    }
+                                    Toaster {
+                                        CenteredToasterDemoButton {}
                                     }
                                 }
                             }),

@@ -13,6 +13,6 @@ pub use media::{Avatar, AvatarGroup, EmptyState, FileDropzone, PresenceStatus, S
 pub use notification_center::NotificationCenterPopover;
 pub use status::{BadgeSeverity, InfoBadge, InfoBar, ProgressBar, ProgressRing, StatusSeverity};
 pub use toast::{
-    cap_active_toasts, use_toast, ToastContext, ToastHistoryEntry, ToastMessage, ToastProvider,
-    MAX_TOAST_HISTORY, MAX_VISIBLE_TOASTS,
+    cap_active_toasts, use_toast, ToastContext, ToastHistoryEntry, ToastMessage, ToastPlacement,
+    ToastProvider, ToastVariant, Toaster, MAX_TOAST_HISTORY, MAX_VISIBLE_TOASTS,
 };

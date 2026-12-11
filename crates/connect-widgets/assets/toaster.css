@@ -1,0 +1,152 @@
+/* Centered compact Toaster placement, capsule surface, and fade-slide motion. */
+.cw-toast-stack[data-placement="bottom-center"] {
+  left: 50%;
+  right: auto;
+  bottom: calc(16px + var(--cw-safe-bottom, 0px));
+  transform: translateX(-50%);
+  width: auto;
+  max-width: min(400px, calc(100vw - 32px));
+  align-items: center;
+}
+
+.cw-toast-stack[data-placement="top-center"] {
+  left: 50%;
+  right: auto;
+  top: calc(16px + var(--cw-safe-top, 0px));
+  bottom: auto;
+  transform: translateX(-50%);
+  width: auto;
+  max-width: min(400px, calc(100vw - 32px));
+  align-items: center;
+}
+
+.cw-toast-stack[data-placement="bottom-center"] .cw-toast-slot,
+.cw-toast-stack[data-placement="top-center"] .cw-toast-slot {
+  justify-items: center;
+}
+
+.cw-toast-stack[data-placement="bottom-center"] .cw-toast-slot-inner,
+.cw-toast-stack[data-placement="top-center"] .cw-toast-slot-inner {
+  align-items: center;
+}
+
+.cw-toaster-item {
+  pointer-events: auto;
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(400px, calc(100vw - 32px));
+  padding: 12px 16px;
+  border-radius: var(--cw-radius-lg, 16px);
+  box-shadow: 0 12px 32px -6px rgba(0, 0, 0, 0.34), inset 1px 1px 0 0 var(--cw-specular);
+  cursor: pointer;
+  user-select: none;
+}
+
+.cw-toaster-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--cw-text-primary);
+  opacity: 0.82;
+}
+
+.cw-toaster-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cw-toaster-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--cw-text-primary);
+}
+
+.cw-toaster-msg {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--cw-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.cw-toaster-msg-only {
+  font-weight: 500;
+  color: var(--cw-text-primary);
+  opacity: 0.92;
+}
+
+.cw-toaster-action {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgba(var(--cw-accent-border-rgb), 0.42);
+}
+
+@keyframes cw-toaster-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cw-toaster-exit {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+}
+
+.cw-toaster-in {
+  animation: cw-toaster-enter 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cw-toaster-out {
+  pointer-events: none !important;
+  animation: cw-toaster-exit 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.cw-toaster-timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: left center;
+  animation: cw-toast-lifetime 3s linear forwards;
+}
+
+.cw-toaster-item:hover .cw-toaster-timer {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cw-toaster-in,
+  .cw-toaster-out {
+    animation-duration: 0.01ms !important;
+  }
+}
+
+[data-cw-reduced-motion="true"] .cw-toaster-in,
+[data-cw-reduced-motion="true"] .cw-toaster-out {
+  animation-duration: 0.01ms !important;
+}
