@@ -74,26 +74,14 @@ impl DockAppItem {
 }
 
 pub fn compute_dock_item_scale(index: usize, hovered: Option<usize>) -> (f64, f64) {
-    let Some(h) = hovered else {
-        return (1.0, 0.0);
-    };
-    match index.abs_diff(h) {
-        0 => (1.22, -7.0),
-        1 => (1.10, -3.0),
-        2 => (1.03, -1.0),
+    match hovered {
+        Some(h) if h == index => (1.08, 0.0),
         _ => (1.0, 0.0),
     }
 }
 
-pub(crate) fn dock_item_transform_css(edge: DockEdge, scale: f64, lift: f64) -> String {
-    let mag = -lift;
-    let (dx, dy) = match edge {
-        DockEdge::Bottom => (0.0, -mag),
-        DockEdge::Top => (0.0, mag),
-        DockEdge::Left => (mag, 0.0),
-        DockEdge::Right => (-mag, 0.0),
-    };
-    format!("transform:translate3d({dx:.1}px, {dy:.1}px, 0) scale({scale:.2});")
+pub(crate) fn dock_item_scale_css(scale: f64) -> String {
+    format!("--cw-dock-scale:{scale:.2};")
 }
 
 #[component]
@@ -150,8 +138,8 @@ pub fn FloatingDock(
                     let show_sep = idx > 0 && item.divider_before;
                     let is_active = id == active_id;
                     let is_hovered = hovered_idx() == Some(idx);
-                    let (scale, lift) = compute_dock_item_scale(idx, hovered_idx());
-                    let btn_transform = dock_item_transform_css(resolved_edge, scale, lift);
+                    let (scale, _lift) = compute_dock_item_scale(idx, hovered_idx());
+                    let btn_transform = dock_item_scale_css(scale);
                     rsx! {
                         if show_sep {
                             DockDivider { key: "sep-{id}", vertical: is_vert }
@@ -196,12 +184,6 @@ pub fn FloatingDock(
                                         "{b}"
                                     }
                                 }
-                            }
-                            span {
-                                key: "dot",
-                                aria_hidden: "true",
-                                "data-active": "{is_active}",
-                                class: "cw-floating-dock-dot",
                             }
                         }
                     }

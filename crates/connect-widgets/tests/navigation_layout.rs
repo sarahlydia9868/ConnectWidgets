@@ -168,9 +168,10 @@ fn renders_navigation_and_layout_components() {
     assert!(html.contains("data-vertical=\"true\""));
     assert!(html.contains("data-edge=\"right\""));
     assert!(html.contains("cw-floating-dock-sep"));
+    assert!(!html.contains("cw-floating-dock-dot"));
     assert!(html.contains("Alerts"));
-    assert_eq!(compute_dock_item_scale(2, Some(2)), (1.22, -7.0));
-    assert_eq!(compute_dock_item_scale(1, Some(2)), (1.10, -3.0));
+    assert_eq!(compute_dock_item_scale(2, Some(2)), (1.08, 0.0));
+    assert_eq!(compute_dock_item_scale(1, Some(2)), (1.0, 0.0));
     assert_eq!(compute_dock_item_scale(5, None), (1.0, 0.0));
     assert_eq!(resolve_carousel_swipe(-60.0, 44.0), 1);
     assert_eq!(resolve_carousel_swipe(60.0, 44.0), -1);
