@@ -15,36 +15,37 @@ pub enum FloatingPosition {
     Inline,
 }
 
+/// Computes the horizontal leftward shift (`>= 0`) needed so a floating window dodges an open
+/// right-edge sidebar without pushing its left edge past the safe viewport margin.
+pub fn compute_floating_dodge_x(
+    win_left: f64,
+    win_width: f64,
+    viewport_w: f64,
+    avoid_right_px: f64,
+) -> f64 {
+    if avoid_right_px <= 0.0 || viewport_w <= 80.0 {
+        return 0.0;
+    }
+    let overlap = (win_left + win_width) - (viewport_w - avoid_right_px);
+    if overlap <= 0.0 {
+        return 0.0;
+    }
+    overlap.min((win_left - 12.0).max(0.0))
+}
+
 #[derive(Clone, Copy, PartialEq)]
 enum FloatDrag {
     Idle,
-    MoveOffset {
-        start_x: f64,
-        start_y: f64,
-        orig_x: f64,
-        orig_y: f64,
-    },
-    MoveRect {
-        start_x: f64,
-        start_y: f64,
-        orig_x: f64,
-        orig_y: f64,
-    },
-    Resize {
-        dir: ResizeDirection,
-        start_x: f64,
-        start_y: f64,
-        origin: WindowRect,
-    },
+    MoveOffset { start_x: f64, start_y: f64, orig_x: f64, orig_y: f64 },
+    MoveRect { start_x: f64, start_y: f64, orig_x: f64, orig_y: f64 },
+    Resize { dir: ResizeDirection, start_x: f64, start_y: f64, origin: WindowRect },
 }
 
 fn touch_xy(evt: &TouchEvent) -> Option<(f64, f64)> {
-    evt.data().touches().first().map(|t| {
-        let c = t.client_coordinates();
-        (c.x, c.y)
-    })
+    evt.data().touches().first().map(|t| { let c = t.client_coordinates(); (c.x, c.y) })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn step_float_drag(
     mode: FloatDrag,
     cx: f64,
@@ -54,15 +55,22 @@ fn step_float_drag(
     mut offset_x: Signal<f64>,
     mut offset_y: Signal<f64>,
     mut custom_rect: Signal<Option<WindowRect>>,
+    mut user_moved: Signal<bool>,
 ) {
     let (vw, vh) = vp;
     match mode {
         FloatDrag::Idle => {}
         FloatDrag::MoveOffset { start_x, start_y, orig_x, orig_y } => {
+            if (cx - start_x).abs() > 2.0 || (cy - start_y).abs() > 2.0 {
+                user_moved.set(true);
+            }
             offset_x.set(orig_x + (cx - start_x));
             offset_y.set(orig_y + (cy - start_y));
         }
         FloatDrag::MoveRect { start_x, start_y, orig_x, orig_y } => {
+            if (cx - start_x).abs() > 2.0 || (cy - start_y).abs() > 2.0 {
+                user_moved.set(true);
+            }
             if let Some(mut r) = custom_rect() {
                 let min_x = (72.0 - r.width).min(8.0);
                 let max_x = if vw > 80.0 { (vw - 72.0).max(8.0) } else { 4000.0 };
@@ -73,6 +81,7 @@ fn step_float_drag(
             }
         }
         FloatDrag::Resize { dir, start_x, start_y, origin } => {
+            user_moved.set(true);
             let min_b = if is_inline { 0.0 } else { 8.0 };
             let min_w = if !is_inline && vw > 80.0 {
                 220.0_f64.min((vw - 48.0).max(180.0))
@@ -114,6 +123,10 @@ pub fn FloatingWindow(
     #[props(default)] subtitle: Option<String>,
     #[props(default)] icon: Option<IconName>,
     #[props(default)] position: FloatingPosition,
+    #[props(default)] anchor_inset: Option<(f64, f64)>,
+    #[props(default)] default_size: Option<(f64, f64)>,
+    #[props(default)] avoid_right_px: f64,
+    #[props(default)] viewport_width: Option<f64>,
     #[props(default = true)] collapsible: bool,
     #[props(default = true)] resizable: bool,
     #[props(default = 52)] z_index: u32,
@@ -123,8 +136,10 @@ pub fn FloatingWindow(
 ) -> Element {
     let theme_opt = try_use_context::<ConnectThemeContext>();
     let mut collapsed = use_signal(|| false);
-    let offset_x = use_signal(|| 0.0_f64);
+    let mut offset_x = use_signal(|| 0.0_f64);
     let offset_y = use_signal(|| 0.0_f64);
+    let mut user_moved = use_signal(|| false);
+    let mut locked_inset: Signal<Option<(f64, f64)>> = use_signal(|| None);
     let mut custom_rect: Signal<Option<WindowRect>> = use_signal(|| None);
     let mut dom_rect: Signal<Option<WindowRect>> = use_signal(|| None);
     let mut window_el: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
@@ -141,6 +156,38 @@ pub fn FloatingWindow(
     let active_drag = drag();
     let is_dragging = !matches!(active_drag, FloatDrag::Idle);
     let is_inline = position == FloatingPosition::Inline;
+    let live_vw = viewport_width.unwrap_or_else(|| vp_dims().0).max(320.0);
+    let eff_inset = if user_moved() { locked_inset().or(anchor_inset) } else { anchor_inset };
+    let est_w = custom_rect()
+        .map(|r| r.width)
+        .or_else(|| dom_rect().map(|r| r.width))
+        .or_else(|| default_size.map(|(w, _)| w))
+        .unwrap_or(400.0)
+        .min((live_vw - 24.0).max(200.0));
+    let dodge_x = if is_inline || is_dragging || avoid_right_px <= 0.0 {
+        0.0
+    } else if let Some(r) = custom_rect() {
+        compute_floating_dodge_x(r.x, r.width, live_vw, avoid_right_px)
+    } else if !user_moved() && position == FloatingPosition::Right && anchor_inset.is_some() {
+        0.0
+    } else {
+        let base_h = eff_inset.map(|(h, _)| h).unwrap_or(20.0_f64.min(live_vw * 0.04));
+        let win_left = match position {
+            FloatingPosition::Left => base_h + ox,
+            FloatingPosition::Right => live_vw - (base_h - ox) - est_w,
+            FloatingPosition::Center => (live_vw - est_w) * 0.5 + ox,
+            FloatingPosition::Inline => 0.0,
+        };
+        compute_floating_dodge_x(win_left, est_w, live_vw, avoid_right_px)
+    };
+    let size_css = match default_size {
+        Some((w, h)) if !is_collapsed => format!(
+            "width:min({:.0}px,calc(100vw - 24px));height:min({:.0}px,calc(100dvh - 156px));max-height:74dvh;",
+            w, h
+        ),
+        Some((w, _)) => format!("width:min({:.0}px,calc(100vw - 24px));", w),
+        None => "width:min(400px,calc(100vw - 36px));max-height:70dvh;".to_string(),
+    };
     let shield_cursor = match active_drag {
         FloatDrag::Idle => "",
         FloatDrag::MoveOffset { .. } | FloatDrag::MoveRect { .. } => "var(--cw-cursor-grabbing)",
@@ -148,51 +195,58 @@ pub fn FloatingWindow(
     };
 
     let frame_style = if let Some(r) = custom_rect() {
-        let rw = r.width.round();
-        let rh = r.height.round();
+        let (rw, rh) = (r.width.round(), r.height.round());
         if is_inline {
-            if is_collapsed {
-                format!("position:relative;width:{rw}px;max-width:100%;border-radius:22px;display:flex;flex-direction:column;")
-            } else {
-                format!("position:relative;width:{rw}px;height:{rh}px;max-width:100%;border-radius:22px;display:flex;flex-direction:column;")
-            }
+            let h_css = if is_collapsed { String::new() } else { format!("height:{rh}px;") };
+            format!("position:relative;width:{rw}px;{h_css}max-width:100%;border-radius:22px;display:flex;flex-direction:column;")
         } else {
-            let rx = r.x.round();
-            let ry = r.y.round();
-            if is_collapsed {
-                format!(
-                    "position:fixed;left:{rx}px;top:max({ry}px,calc(8px + var(--cw-safe-top, 0px)));z-index:{z_index};\
-                     width:{rw}px;max-width:calc(100vw - 16px);border-radius:22px;display:flex;flex-direction:column;"
-                )
+            let (rx, ry) = ((r.x - dodge_x).round(), r.y.round());
+            let h_css = if is_collapsed {
+                String::new()
             } else {
-                format!(
-                    "position:fixed;left:{rx}px;top:max({ry}px,calc(8px + var(--cw-safe-top, 0px)));z-index:{z_index};\
-                     width:{rw}px;height:{rh}px;max-width:calc(100vw - 16px);\
-                     max-height:calc(100dvh - var(--cw-safe-top, 0px) - var(--cw-safe-bottom, 0px) - 16px);\
-                     border-radius:22px;display:flex;flex-direction:column;"
-                )
-            }
+                format!("height:{rh}px;max-height:calc(100dvh - var(--cw-safe-top, 0px) - var(--cw-safe-bottom, 0px) - 16px);")
+            };
+            format!(
+                "position:fixed;left:{rx}px;top:max({ry}px,calc(8px + var(--cw-safe-top, 0px)));z-index:{z_index};\
+                 width:{rw}px;{h_css}max-width:calc(100vw - 16px);border-radius:22px;display:flex;flex-direction:column;"
+            )
         }
     } else {
         match position {
             FloatingPosition::Inline => {
-                "position:relative;width:min(420px,100%);border-radius:22px;display:flex;flex-direction:column;"
-                    .to_string()
+                "position:relative;width:min(420px,100%);border-radius:22px;display:flex;flex-direction:column;".to_string()
             }
-            FloatingPosition::Left => format!(
-                "position:fixed;left:calc(min(20px, 4vw) + {ox:.1}px);bottom:calc(36px + var(--cw-safe-bottom, 0px) - {oy:.1}px);\
-                 z-index:{z_index};width:min(400px,calc(100vw - 36px));max-height:70dvh;border-radius:22px;display:flex;flex-direction:column;"
-            ),
-            FloatingPosition::Right => format!(
-                "position:fixed;right:calc(min(20px, 4vw) - {ox:.1}px);bottom:calc(36px + var(--cw-safe-bottom, 0px) - {oy:.1}px);\
-                 z-index:{z_index};width:min(400px,calc(100vw - 36px));max-height:70dvh;border-radius:22px;display:flex;flex-direction:column;"
-            ),
-            FloatingPosition::Center => format!(
-                "position:fixed;left:calc(50vw - min(200px, 50vw - 18px) + {ox:.1}px);top:calc(88px + var(--cw-safe-top, 0px) + {oy:.1}px);\
-                 z-index:{z_index};width:min(420px,calc(100vw - 36px));max-height:70dvh;border-radius:22px;display:flex;flex-direction:column;"
-            ),
+            FloatingPosition::Left => {
+                let (h_expr, b_expr) = match eff_inset {
+                    Some((hx, by)) => (format!("{:.1}px", hx + ox - dodge_x), format!("{:.1}px", by - oy)),
+                    None => (format!("calc(min(20px, 4vw) + {:.1}px)", ox - dodge_x), format!("calc(36px - {oy:.1}px)")),
+                };
+                format!(
+                    "position:fixed;left:{h_expr};bottom:calc({b_expr} + var(--cw-safe-bottom, 0px));\
+                     z-index:{z_index};{size_css}border-radius:22px;display:flex;flex-direction:column;"
+                )
+            }
+            FloatingPosition::Right => {
+                let (h_expr, b_expr) = match eff_inset {
+                    Some((hx, by)) => (format!("{:.1}px", hx - ox + dodge_x), format!("{:.1}px", by - oy)),
+                    None => (format!("calc(min(20px, 4vw) - {:.1}px)", ox - dodge_x), format!("calc(36px - {oy:.1}px)")),
+                };
+                format!(
+                    "position:fixed;right:{h_expr};bottom:calc({b_expr} + var(--cw-safe-bottom, 0px));\
+                     z-index:{z_index};{size_css}border-radius:22px;display:flex;flex-direction:column;"
+                )
+            }
+            FloatingPosition::Center => {
+                let half_w = default_size.map(|(w, _)| w * 0.5).unwrap_or(200.0);
+                format!(
+                    "position:fixed;left:calc(50vw - min({half_w:.0}px, 50vw - 12px) + {:.1}px);top:calc(68px + var(--cw-safe-top, 0px) + {oy:.1}px);\
+                     z-index:{z_index};{size_css}border-radius:22px;display:flex;flex-direction:column;",
+                    ox - dodge_x
+                )
+            }
         }
     };
+    let animate_slide = !is_inline && (anchor_inset.is_some() || avoid_right_px > 0.0);
 
     let header_border = if is_collapsed { "" } else { "border-bottom:1px solid var(--cw-border);" };
     let header_cursor = if is_inline {
@@ -210,7 +264,11 @@ pub fn FloatingWindow(
     };
 
     let mut begin_move = move |cx: f64, cy: f64| {
-        if let Some(r) = custom_rect() {
+        if let Some(mut r) = custom_rect() {
+            if dodge_x > 0.0 {
+                r.x -= dodge_x;
+                custom_rect.set(Some(r));
+            }
             drag.set(FloatDrag::MoveRect {
                 start_x: cx,
                 start_y: cy,
@@ -218,10 +276,17 @@ pub fn FloatingWindow(
                 orig_y: r.y,
             });
         } else {
+            if !user_moved() {
+                locked_inset.set(anchor_inset);
+            }
+            let start_ox = offset_x() - dodge_x;
+            if dodge_x > 0.0 {
+                offset_x.set(start_ox);
+            }
             drag.set(FloatDrag::MoveOffset {
                 start_x: cx,
                 start_y: cy,
-                orig_x: offset_x(),
+                orig_x: start_ox,
                 orig_y: offset_y(),
             });
         }
@@ -242,7 +307,7 @@ pub fn FloatingWindow(
                         return;
                     }
                     let c = evt.data().client_coordinates();
-                    step_float_drag(drag(), c.x, c.y, vp_dims(), is_inline, offset_x, offset_y, custom_rect);
+                    step_float_drag(drag(), c.x, c.y, vp_dims(), is_inline, offset_x, offset_y, custom_rect, user_moved);
                 },
                 onmouseup: move |_| drag.set(FloatDrag::Idle),
             }
@@ -252,6 +317,7 @@ pub fn FloatingWindow(
             role: "dialog",
             aria_label: "{title}",
             "data-dragging": "{is_dragging}",
+            "data-floating-animated": "{animate_slide}",
             class: "cw-window cw-anim-pop",
             style: "{frame_style}",
             onmounted: move |evt| {
@@ -282,7 +348,7 @@ pub fn FloatingWindow(
                 if !matches!(drag(), FloatDrag::Idle) {
                     if let Some((cx, cy)) = touch_xy(&evt) {
                         evt.prevent_default();
-                        step_float_drag(drag(), cx, cy, vp_dims(), is_inline, offset_x, offset_y, custom_rect);
+                        step_float_drag(drag(), cx, cy, vp_dims(), is_inline, offset_x, offset_y, custom_rect, user_moved);
                     }
                 }
             },
@@ -388,6 +454,7 @@ pub fn FloatingWindow(
                         {
                             let d = dir;
                             let mut start_resize = move |cx: f64, cy: f64| {
+                                user_moved.set(true);
                                 let fallback = custom_rect().or(dom_rect()).unwrap_or(WindowRect {
                                     x: 20.0,
                                     y: 96.0,

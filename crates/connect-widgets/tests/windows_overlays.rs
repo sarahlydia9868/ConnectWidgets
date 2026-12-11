@@ -1,6 +1,7 @@
 use connect_widgets::{
-    boundary_enabled_menu_index, clamp_context_menu_coords, compute_pie_wedge_path,
-    compute_resized_rect, compute_snapped_rect, detect_window_snap_zone, embedded_stylesheet,
+    boundary_enabled_menu_index, clamp_context_menu_coords, compute_floating_dodge_x,
+    compute_pie_wedge_path, compute_resized_rect, compute_snapped_rect, detect_window_snap_zone,
+    embedded_stylesheet,
     filter_palette_items, filter_shortcut_groups, hit_test_pie_sector, nearest_pip_corner,
     push_history_branch, step_enabled_menu_index, step_history_cursor, Button, CommandPalette,
     CommandPaletteItem, ConnectThemeProvider, ContextMenuArea, DrawerShell, DrawerTab,
@@ -375,4 +376,11 @@ fn preserves_floating_window_drag_opacity_and_backdrop_root_invariants() {
     let flyout_end = flyout_slice.find('}').expect("closing brace for flyout");
     let flyout_rule = &flyout_slice[..=flyout_end];
     assert!(flyout_rule.contains("background: var(--cw-bg-window);"));
+
+    // Floating dock-anchor dodge math: clears right sidebar without pushing past left margin.
+    assert_eq!(compute_floating_dodge_x(100.0, 400.0, 1280.0, 357.0), 0.0);
+    assert_eq!(compute_floating_dodge_x(700.0, 324.0, 1280.0, 357.0), 101.0);
+    assert_eq!(compute_floating_dodge_x(100.0, 440.0, 820.0, 357.0), 77.0);
+    assert_eq!(compute_floating_dodge_x(20.0, 440.0, 600.0, 357.0), 8.0);
+    assert_eq!(compute_floating_dodge_x(700.0, 324.0, 1280.0, 0.0), 0.0);
 }
