@@ -51,7 +51,6 @@
   justify-content: center;
   flex-shrink: 0;
   color: var(--cw-text-primary);
-  opacity: 0.82;
 }
 
 .cw-toaster-body {

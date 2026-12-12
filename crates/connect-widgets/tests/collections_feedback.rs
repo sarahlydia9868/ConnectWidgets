@@ -447,6 +447,8 @@ fn renders_centered_compact_toaster_and_material_symbols() {
         let mut toast = use_toast();
         use_hook(move || {
             toast.push("Saved worldmap.json", None, StatusSeverity::Success);
+            toast.push("Synced preview", None, StatusSeverity::Informational);
+            toast.push("Unsaved edits", None, StatusSeverity::Warning);
             toast.push(
                 "Load failed",
                 Some("Invalid JSON format".to_string()),
@@ -487,5 +489,9 @@ fn renders_centered_compact_toaster_and_material_symbols() {
     assert!(html.contains("Saved worldmap.json"));
     assert!(html.contains("cw-toaster-title"));
     assert!(html.contains("Invalid JSON format"));
+    assert!(html.contains("color:var(--cw-status-success);"));
+    assert!(html.contains("color:var(--cw-status-info);"));
+    assert!(html.contains("color:var(--cw-status-warning);"));
+    assert!(html.contains("color:var(--cw-status-danger);"));
     assert!(html.contains("viewBox=\"0 -960 960 960\""));
 }

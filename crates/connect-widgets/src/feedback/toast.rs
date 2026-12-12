@@ -326,6 +326,7 @@ fn ToastItemSlot(item: ToastMessage, variant: ToastVariant) -> Element {
                             }
                             span {
                                 class: "cw-toaster-icon",
+                                style: "color:{stripe_color};",
                                 Icon { name: icon_name, size: 18 }
                             }
                             div {
