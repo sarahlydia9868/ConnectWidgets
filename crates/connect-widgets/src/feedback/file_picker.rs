@@ -1,6 +1,8 @@
 use std::any::Any;
 use std::future::Future;
-use std::path::{Path, PathBuf};
+#[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
+use std::path::Path;
+use std::path::PathBuf;
 use std::pin::Pin;
 
 use dioxus::html::FileEngine;
