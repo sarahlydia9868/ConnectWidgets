@@ -7,7 +7,25 @@
   flex-direction: column;
   gap: 8px;
   width: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
+
+.cw-tree-scroll {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--cw-text-muted) 42%, transparent) transparent;
+}
+.cw-tree-scroll::-webkit-scrollbar { width: 5px; }
+.cw-tree-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--cw-text-muted) 42%, transparent);
+  border-radius: 999px;
+}
+.cw-tree-scroll::-webkit-scrollbar-track { background: transparent; }
 
 /* Flatten inner cards inside ResizableSplitPane & sample frames to prevent multi-layer card nesting */
 .cw-split-pane > .cw-split-first > .cw-tree-card,

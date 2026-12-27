@@ -376,7 +376,7 @@ pub fn TreeView(
                 }
             } else {
                 div {
-                    class: "cw-stack-xs",
+                    class: "cw-tree-scroll cw-stack-xs",
                     style: "gap:2px;",
                     for node in visible_nodes.iter() {
                         {render_tree_branch(node, expanded_ids, filtering, show_guides, &selected_id, on_select_node, has_ctx, ctx_state, est_menu_h)}
