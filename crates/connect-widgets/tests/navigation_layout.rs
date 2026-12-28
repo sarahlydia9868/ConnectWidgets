@@ -4,8 +4,9 @@ use connect_widgets::{
     BackdropSettings, BackdropStyle, BentoGrid, BentoTile, BreadcrumbBar, BreadcrumbEntry, Card,
     Carousel, CarouselSlide, CommandAction, CommandBar, ConnectThemeProvider, Divider, DockAppItem,
     DockEdge, DotBackdrop, Expander, FloatingDock, IconName, MouseEffect, NavGroup, NavItem,
-    NavigationView, Pagination, Panel, PivotTabs, ResizableSplitPane, SectionHeader,
-    SegmentedControl, SplitDirection, StepItem, Stepper, TabOption, TabView, TabViewItem,
+    NavigationView, Pagination, Panel, PillNavVariant, PillTabs, PivotTabs, ResizableSplitPane,
+    SectionHeader, SegmentedControl, SplitDirection, StepItem, Stepper, TabOption, TabView,
+    TabViewItem,
 };
 use dioxus::prelude::*;
 
@@ -41,6 +42,33 @@ fn NavLayoutProbe() -> Element {
                 PivotTabs {
                     tabs: vec![TabOption::new("overview", "Overview")],
                     active_tab: "overview".to_string(),
+                    on_change: move |_| {},
+                }
+                PillTabs {
+                    tabs: vec![
+                        TabOption::new("sprite", "Sprite"),
+                        TabOption::new("atlas", "Atlas"),
+                    ],
+                    active_tab: "sprite".to_string(),
+                    on_change: move |_| {},
+                }
+                PillTabs {
+                    variant: PillNavVariant::Compact,
+                    tabs: vec![
+                        TabOption::new("smooth", "Smooth"),
+                        TabOption::new("pixel", "Pixel"),
+                    ],
+                    active_tab: "smooth".to_string(),
+                    on_change: move |_| {},
+                }
+                PillTabs {
+                    variant: PillNavVariant::Frosted,
+                    embedded: true,
+                    tabs: vec![
+                        TabOption::new("ed", "Ed"),
+                        TabOption::new("orig", "Orig"),
+                    ],
+                    active_tab: "ed".to_string(),
                     on_change: move |_| {},
                 }
                 TabView {
@@ -153,6 +181,11 @@ fn renders_navigation_and_layout_components() {
     assert!(html.contains("All Controls"));
     assert!(html.contains("cw-seg-glider"));
     assert!(html.contains("cw-pivot-glider"));
+    assert!(html.contains("cw-pill-nav--bar"));
+    assert!(html.contains("cw-pill-nav--compact"));
+    assert!(html.contains("cw-pill-nav--frosted is-embedded"));
+    assert!(html.contains("cw-pill-nav-tab"));
+    assert!(connect_widgets::embedded_stylesheet().contains(".cw-pill-nav--frosted"));
     assert!(html.contains("cw-tabview-glider"));
     assert!(html.contains("cw-view-stage"));
     assert!(html.contains("cw-tab-stage"));

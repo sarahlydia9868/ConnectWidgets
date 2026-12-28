@@ -16,6 +16,7 @@ use super::system_accent::{
 
 const TOKENS_CSS: &str = include_str!("../../assets/tokens.css");
 const SURFACES_CSS: &str = include_str!("../../assets/surfaces.css");
+const PILL_NAV_CSS: &str = include_str!("../../assets/pill_nav.css");
 const KEYFRAMES_CSS: &str = include_str!("../../assets/keyframes.css");
 const LAYOUT_CSS: &str = include_str!("../../assets/layout.css");
 const DOCK_CSS: &str = include_str!("../../assets/dock.css");
@@ -43,6 +44,7 @@ pub fn embedded_stylesheet() -> String {
     let parts: &[&str] = &[
         TOKENS_CSS,
         SURFACES_CSS,
+        PILL_NAV_CSS,
         KEYFRAMES_CSS,
         LAYOUT_CSS,
         DOCK_CSS,
